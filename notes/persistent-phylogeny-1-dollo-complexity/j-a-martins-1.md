@@ -914,3 +914,102 @@ if __name__=='__main__':
         verify_catalogue(m,anchored(m),entries[m])
 
 ```
+
+---
+
+## Better error correction can prefer the wrong 1-Dollo topology
+
+**Supplementary mathematical stress test.** This is a four-leaf abstract example, not a result about an assay, a clinical pipeline, or patient outcomes. It isolates one failure mode of the minimum unweighted number of corrections on the 1-Dollo compatibility model. [Satas, Myers and Shah, WABI 2026](https://doi.org/10.4230/LIPIcs.WABI.2026.23) establish the analogous kind of inconsistency for binary perfect phylogeny **without losses**. The combinatorial setting here permits one gain and at most one loss per column; see [Wicke and Fischer](https://arxiv.org/abs/1802.02520) and [PR #537](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/537). No priority claim is made.
+
+### Population comparison
+
+Let $T=(a,(b,(c,d)))$ be the true rooted binary tree. Every nonempty support except $ac,ad$ is legal on $T$: the allowed nontrivial supports are clades or differences of two nested clades. Assign mass $t$ to each of the 13 legal nonempty supports and add mass $1-13t$ to $abd$, with $0<t<1/13$. A rival $S=(c,(b,(a,d)))$ instead forbids $ac,cd$. Both combs have the same number of legal supports. A balanced four-leaf tree has fewer; a comb retaining its two legal pair supports retains all its legal supports. All rooted binary combs are specified by their two forbidden pairs, which meet at the outside leaf and have a unique remaining leaf. Thus the **noiseless** support of the given distribution identifies $T$ uniquely.
+
+Independently change each true 1 to 0 with probability $\alpha>0$ and each true 0 to 1 with probability $\beta\ge0$, with $\lambda=1-\alpha-\beta>0$. Write $p_{ij}$ for the observed probability of pair $ij$. Under distance-to-nearest-legal-support loss each forbidden pair costs exactly one flip and all other nonempty observations cost zero. If an empty observation is disallowed it adds the same cost for all trees. Thus the population cost difference between $T$ and $S$ is $p_{ad}-p_{cd}$.
+
+A mass $t$ on **all** nonempty supports would give the same base probability for every observed pair by symmetry. Subtract the contributions from $ac,ad$, then add the extra mass from $abd$. Let $f_2,f_1,f_0$ denote the chance of observing a particular pair from a hidden pair with the indicated size of intersection. Let $g_1$ be the chance from hidden $abd$ for an observed pair contained in $abd$, and $g_0$ for one containing $c$. The subtracted coefficient and the added coefficient are:
+
+| Observed pair | Subtracted coefficient | Added coefficient |
+|---|---:|---:|
+| $ab$ | $2f_1$ | $g_1$ |
+| $ad$ | $f_1+f_2$ | $g_1$ |
+| $bd$ | $f_0+f_1$ | $g_1$ |
+| $ac$ | $f_1+f_2$ | $g_0$ |
+| $bc$ | $f_0+f_1$ | $g_0$ |
+| $cd$ | $2f_1$ | $g_0$ |
+
+For $\beta>0$ one has $f_2>f_1>f_0$; for $\beta=0$, $f_2>f_1=f_0=0$. Also $g_1>g_0$. Thus $ac$ is the cheapest forbidden pair, and the next cheapest is $ad$ or $cd$ (with $bc$ also tied with $cd$ if $\beta=0$). Each can be paired with $ac$ as the two forbidden supports of a comb. A balanced tree is strictly worse than a comb extending its support language: every observed pair has positive probability, even when $\beta=0$, because the fully marked hidden column has positive mass and $\alpha>0$.
+
+Direct multiplication gives
+$$
+p_{ad}-p_{cd}=\lambda(1-\alpha)
+\big[\alpha(1-13t)-(1-\beta)t\big].
+$$
+For $\beta>0$, the unique population cost winner is the **wrong** $S$ if
+$t<\alpha/(13\alpha+1-\beta)$ and the true $T$ if above it. At equality the two tie. If $\beta=0$ a second wrong comb ties with $S$ below threshold and at the threshold. In particular, increasing sample size does not repair the hard-correction objective: empirical average costs converge to these population costs and any strictly worse topology is eventually ruled out. This is not a claim that all 1-Dollo inference methods fail.
+
+### Positive control and what to measure
+
+If the bit error channel is known, the same example has an identifiable population solution under a correctly specified likelihood. The two-state channel is invertible because its determinant is $\lambda>0$, and so is its fourfold product. A candidate topology can match the joint observed distribution exactly only if it can match the unique latent distribution, which has full support on the true tree's legal nonempty supports. No other tree can. The expected log-likelihood comparison follows by nonnegativity of KL divergence; for each other fixed topology its feasible distributions form a compact simplex image, so absence of an exact match is not rescued by a limiting sequence. This is a **positive control**, not a guarantee under unknown error rates, dependent observations, or model misspecification.
+
+The example motivates testing topology recovery, calibration or abstention under error-rate misspecification, and exact comparison to competing reconstructions; a lower correction count is not evidence that the underlying history is more accurate. Any application would require a separately defined validation design and independent data. We make no clinical recommendation.
+
+### Exact diagnostics
+
+The accompanying standard-library script enumerates all 15 rooted binary labelled four-leaf trees, checks noiseless identification, and compares exact expected Hamming correction costs with rational arithmetic on both sides of and at the threshold. These 12 population settings check the implementation against the proof; they do not substitute for the analytic phase comparison.
+
+
+Save the block as `check_population_switch.py` and run `python3 -I check_population_switch.py`.
+
+```python
+"""Exact four-leaf abstract 1-Dollo population-cost cross-check."""
+from fractions import Fraction as F
+from functools import lru_cache
+
+@lru_cache(None)
+def trees(u):
+    if u.bit_count()==1: return (frozenset([u]),)
+    out=[]
+    left=(u-1)&u
+    while left:
+        if left & (u&-u):
+            out.extend(a|b|{u} for a in trees(left) for b in trees(u^left))
+        left=(left-1)&u
+    return tuple(out)
+
+def legal(T):
+    return {0}|set(T)|{a^b for a in T for b in T if b&a==b}
+
+def probability(h,o,alpha,beta):
+    P=F(1)
+    for i in [1,2,4,8]:
+        P*=((1-alpha if o&i else alpha) if h&i
+            else (beta if o&i else 1-beta))
+    return P
+
+def run():
+    T=frozenset([1,2,4,8,12,14,15])
+    S=frozenset([1,2,4,8,9,11,15])
+    assert legal(T) ^ legal(S) == {9,12}
+    catalogue=trees(15)
+    assert len(catalogue)==15 and all(len(legal(k))<=14 for k in catalogue)
+    assert [k for k in catalogue if legal(T)<=legal(k)]==[T]
+    for alpha,beta in [(F(1,10),F(1,100)),(F(1,2),F(1,5)),(F(1,25),F(1,4)),(F(1,8),F(0))]:
+        crit=alpha/(13*alpha+1-beta)
+        for t in (crit/2,crit,(crit+F(1,13))/2):
+            law={v:sum((t+(1-13*t if h==11 else 0))*probability(h,v,alpha,beta)
+                       for h in legal(T)-{0}) for v in range(16)}
+            assert sum(law.values())==1
+            def risk(k):
+                return sum(law[v]*min((v^h).bit_count() for h in legal(k)) for v in range(16))
+            assert risk(T)-risk(S)==(1-alpha-beta)*(1-alpha)*(alpha*(1-13*t)-(1-beta)*t)
+            all_r={k:risk(k) for k in catalogue}
+            winners={k for k in catalogue if all_r[k]==min(all_r.values())}
+            if t>crit: assert winners=={T}
+            if t<crit: assert S in winners and T not in winners and len(winners)==(1 if beta else 2)
+            if t==crit: assert {T,S}<=winners and len(winners)==(2 if beta else 3)
+    print("All 15 labelled trees checked in 12 exact population experiments; phase and identifiability checks passed.")
+
+if __name__=='__main__': run()
+
+```
