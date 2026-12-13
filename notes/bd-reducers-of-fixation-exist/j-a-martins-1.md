@@ -281,7 +281,22 @@ For \(r\ge1\) combine the first and fourth terms to bound their sum below by \((
 
 For \(0<r<1\), \(W_*''(r)>0\), \(W_*'(0)<0\) and \(W_*'(1)>0\). There is one minimum. If it is nonnegative, \(T\) is strictly increasing. If it is negative and \(\alpha>0\), there are two interior critical points of \(T\), a local maximum and a local minimum in that order. If \(\alpha=0\), only the interior minimum of \(T\) remains, since \(W_*(0)=0\) and \(W_*'(0)<0\). Compare \(-CK/A\) to \(T(0)=-\alpha/L\), the interior extremal values and \(T(1)=0\) on these monotone intervals. Endpoints at zero and one are excluded for non-neutral roots; equality at an interior extremum counts once and gives tangency. This provides a sign/count rule without fitting a curve or relying on floating-point sampling.
 
+### Same labelled degrees, every possible crossing count
+
+Even knowing the entire degree list, the topology and both internal edge weights does not determine the number of extra crossings. Keep \(w=2,\ v=124,\ e=50-c\) and choose \(c\in\{1,2,3,4\}\). In every case this is a complete graph on four sites with weights summing to **52, 52, 174, 174** at the labelled vertices. Here \(x=50/52,\ y=50/174,\ t=c/50\). Write \(P(r)=a_3 r^3+a_2 r^2+a_1 r+a_0\). The following are exact tests, not approximate root searches.
+
+| \(c\) | Signs of \(P\), in the order of the listed \(r\)-values | Upper bound certificate | Non-neutral crossings |
+| --- | --- | --- | --- |
+| 1 | \(−,+\) at \(1,2\) | Coefficient signs \(+,−,−,−\) | 1 above one |
+| 2 | \(−,+,−,+\) at \(1/1000,1/20,1/10,9/10\) | Degree three | 3 below one |
+| 3 | \(+,−,+\) at \(1/3,1/2,9/10\) | Coefficient signs \(+,−,+,+\) | 2 below one |
+| 4 | Positive for every \(r>0\) | \(a_3,a_0>0,\ a_2^2<4a_3a_1\) | 0 |
+
+Each adjacent opposite-sign pair forces a root in the intervening interval. Descartes' rule gives the matching upper bounds for rows 1 and 3. In row 4, \(P=r(a_3r^2+a_2r+a_1)+a_0\) is strictly positive by the negative discriminant of the quadratic. These four examples exhaust the possible counts in the theorem while varying only the split of the cross weights. Their inequality certificates are strict, so small common perturbations of the internal weights preserve the contrast.
+
 ### Relation to prior work and reproduction
+
+Multiple changes of evolutionary regime in general are already established. [Alcalde Cuesta, González Sequeiros and Lozano Rojo (2018)](https://doi.org/10.1371/journal.pone.0200670) study transitions for advantageous mutants, defining their threshold above one. [Allen et al. (2021)](https://doi.org/10.1371/journal.pcbi.1008695) explicitly warn that weak-selection analysis cannot characterize multiple switches away from neutrality. The distinction here is the sharp **subneutral** crossing count in this weighted four-site family and the degree-preserving examples, not the broad phenomenon of regime changes.
 
 [The challenge](https://lefttosolve.com/biology/p/bd-reducers-of-fixation-exist) asks for existence of a strict reducer. [PR #17](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/17) supplies a witness. [PR #164](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/164) treats minimum order and equal cross edges. [PR #284](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/284) supplies the eight-orbit framework and classifies the tangent locus. In its notation \(C=-4g\); its statement for unequal degrees off that locus gives the change of sign near neutrality. The question pursued here is distinct: how many *other* sign changes can a fixed graph have along the positive fitness axis? The upper bound and the sharp three-crossing witness concern the indicated symmetry family, not all four-site graphs. Priority beyond the inspected material remains to be checked.
 
@@ -376,9 +391,9 @@ def interpolate():
     print(count, "exact eight-orbit identities; degrees (8,8,10,11).")
 
 
-def labelled_gap(r):
+def labelled_gap(r, w=1, v=20, c=2, e=12):
     """Independent 14-state rational solve using unscaled one-step probabilities."""
-    W = [[0, 1, 2, 12], [1, 0, 12, 2], [2, 12, 0, 20], [12, 2, 20, 0]]
+    W = [[0, w, c, e], [w, 0, e, c], [c, e, 0, v], [e, c, v, 0]]
     matrix = []
     for S in range(1, 15):
         fit = [r if S & (1 << k) else F(1) for k in range(4)]
@@ -419,8 +434,34 @@ def witness():
         print("r =", str(r), "labelled gap sign =", sign)
 
 
+def same_degrees():
+    """Four complete graphs, same vertex degrees and different positive root counts."""
+    tests = {
+        1: ([F(1), F(2)], [-1, 1]),
+        2: ([F(1,1000), F(1,20), F(1,10), F(9,10)], [-1, 1, -1, 1]),
+        3: ([F(1,3), F(1,2), F(9,10)], [1, -1, 1]),
+        4: ([], []),
+    }
+    for c, (points, signs) in tests.items():
+        _, _, coeff = polynomial(F(50,52), F(50,174), F(c,50))
+        D, E, B, A = coeff
+        require(A > 0, "leading sign")
+        for r, sign in zip(points, signs):
+            require(sign*sum(z*r**m for m,z in enumerate(coeff)) > 0, "bracket")
+            gap = labelled_gap(r, 2, 124, c, 50-c)
+            require((gap > 0)-(gap < 0) == sign*((r > 1)-(r < 1)), "full sign")
+        if c == 1:
+            require(B < 0 and E < 0 and D < 0, "Descartes one")
+        if c == 3:
+            require(B < 0 and E > 0 and D > 0, "Descartes two")
+        if c == 4:
+            require(D > 0 and B*B < 4*A*E, "positive quadratic")
+        print("Matched cross weight", c, "extra crossings:", max(0, len(points)-1))
+
+
 if __name__ == "__main__":
     witness()
+    same_degrees()
     interpolate()
     print("All checks passed.")
 
