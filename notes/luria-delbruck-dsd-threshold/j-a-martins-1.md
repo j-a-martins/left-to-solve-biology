@@ -633,6 +633,20 @@ The cut comparison starts with $u\in[2.94,14]$, bisecting until certified, with 
 
 The series in $1/s$ converges for $s>1$ by the holomorphic continuation on $|s|>1$. The sum is the strictly positive solution by the equation and uniqueness. For each fixed $j\ge0$ the residual after deleting $n=1,\ldots,j$ is a convergent positive sum of powers $s^{-n}$. Termwise differentiation on compact subsets of $s>1$ proves strict alternating derivatives of every order. Equivalently, apply Tonelli to the positive series of Laplace densities $\sum_{n>j} c_n t^{n-1}/(n-1)!$. This provides the positive measure for all the determinant and difference conclusions without shifting a Bromwich contour.
 
+### 8. Probability interpretation and parity-aware bounds
+
+The right real limit is $G(1^+)=1$ by the boundedness of $T$ and $L\to+\infty$. By monotone convergence $\sum_{n\ge1}c_n=1$. Thus the coefficients are a probability law: let $\Pr(K=n)=c_n$, and, independently, take independent uniform variables $U_j$ on $(0,1)$. For $X=\prod_{j=1}^K U_j$,
+$$
+\mathbb E[X^q]=\sum_{n\ge1}c_n(q+1)^{-n}=G(q+1)\quad(q>0),
+\qquad \gamma_i=\mathbb E[X^{i+1}].
+$$
+The event $K=1$ has probability $1/2$ and contributes the exact uniform component.
+
+In the left chart as $s\to-1$ from $s<-1$, $T\to\log3$ and $M\to\log2$ by Section 3, giving $G(-1^-)=1-\log_2 3$. Since the coefficients sum to one, dominated convergence gives $\Pr(K\text{ odd})=(\log_2 3)/2$ and $\Pr(K\text{ even})=1-(\log_2 3)/2$. For $0<z<1$, after truncation at index $j$, let $r_e,r_o$ be the remaining even and odd masses, and $e,o$ the first even and odd indices greater than $j$. Then
+$$
+0<G(1/z)-\sum_{n=1}^{j}c_nz^n<r_e z^e+r_o z^o.
+$$
+
 
 Save the block below as `annulus.py`.
 
@@ -802,3 +816,196 @@ if __name__=='__main__':
     jump()
 
 ```
+
+---
+
+## Appendix D. Endpoint law and high differences of the canonical mode thresholds
+
+**Analytic addendum for independent review.** Sections 1–4 use only the
+continuation, positive Laplace density and contour identity in
+the main note. It needs no positivity conjecture for the
+individual Taylor coefficients beyond the finite certificate there. All
+logarithms are natural. The conclusions concern the specified mathematical
+threshold equation.
+
+### Results
+
+Write $c=\log 2$ and let $G(m)$ denote the unique positive solution of
+$\psi_g(m-1)=\psi_g(m)$ for $m>1$, with the convention $G(1)=1$ by
+continuous extension. Let $\Delta_b f(m)=f(m+b)-f(m)$, where $b>0$.
+Then the density of the Laplace representation satisfies
+$$
+ h(t)\sim\frac{c\,e^t}{t(\log t)^2}\qquad(t\to\infty).
+$$
+For each **fixed** $m>1$ and $b>0$, set $a=(m-1)/b$. As the integer $k$
+tends to infinity,
+$$
+\begin{aligned}
+ (-1)^k\Delta_b^k G(m)
+ &\sim\frac{c\,\Gamma(a)}{k^a\log k\,(\log\log k)^2},\\
+ (-1)^k G^{(k)}(m)
+ &\sim\frac{c\,\Gamma(k)}{(m-1)^k(\log k)^2}.
+\end{aligned}
+$$
+In particular for the canonical sequence $\gamma_i=G(i+2)$ and fixed
+nonnegative integer $i$,
+$$
+(-1)^k\Delta^k\gamma_i\sim
+\frac{(\log 2)\,i!}{k^{i+1}\log k\,(\log\log k)^2}.
+$$
+At the extended endpoint the different law is
+$(-1)^k\Delta_b^kG(1)\sim c/\log\log k$. No finite derivative at $m=1$
+is asserted. All equivalent formulas for differences and derivatives here
+are unchanged on replacing $G(m)$ by $G(m)-1/(2m)$.
+
+### 1. Boundary expansion
+
+Use the notation of the continuation proof:
+$w=1-1/s$, $L=-\log w$, $M=\log(2-w)$,
+$T=(1-G(s))L$, and $\zeta=1/L$. The equation is
+$$
+ e^{-T}+\exp((\zeta T-1)M)-1-w=0.
+$$
+As $s$ tends to $1$ either along the positive real axis from the right
+or on the upper lip from the left, $w,\zeta\to 0$ and $|T|\le2$.
+Every accumulation point solves $e^{-T}=1/2$, with only $T=c$ allowed
+in the closed radius-two disk. Hence $T\to c$ and $G(s)\to1$. At this
+point the partial derivatives of the left side in $T,\zeta$ are
+$-1/2,c^2/2$. Holomorphic implicit inversion, treating $w,\zeta$ as
+independent small variables, gives
+$$
+ T=c+c^2\zeta+O(|\zeta|^2+|w|).
+$$
+On the upper lip $s=x+i0$, $x<1$, put $u=\log(x/(1-x))$. Here
+$L=u-i\pi$, $w=-e^{-u}$, $\operatorname{Im}\zeta=\pi/(u^2+\pi^2)$
+and $\operatorname{Im}\zeta^2=O(u^{-3})$. Using $G=1-\zeta T$ gives
+$$
+ \rho(x):=-\operatorname{Im}G(x+i0)/\pi
+ =\frac{c}{u^2+\pi^2}+O(u^{-3})
+ \sim \frac{c}{\log^2(1/(1-x))}\quad(x\uparrow 1).
+$$
+In particular the leading constant is fixed by the branch at $1$.
+
+### 2. Density and domain
+
+With $\sigma=9/10$, the contour identity and vertical bound give
+$$
+ h(t)=\frac12+O(e^{\sigma t})+\int_\sigma^1 e^{xt}\rho(x)\,dx .
+$$
+The lip density is bounded. Substitute $y=t(1-x)$ in the integral and
+multiply by $t e^{-t}(\log t)^2$. For fixed $y>0$ its new integrand tends
+to $c e^{-y}$. For $0<y\le\sqrt t$ we have $\log(t/y)\ge\frac12\log t$,
+so the expansion above gives a bound $C e^{-y}$ for all sufficiently large
+$t$. The remaining integral is $O((\log t)^2e^{-\sqrt t})$ by boundedness.
+Dominated convergence proves the claimed density asymptotic.
+
+Thus $g(t):=e^{-t}h(t)$ is bounded, continuous, positive and integrable,
+with $g(t)\sim c/(t\log^2 t)$. The Laplace integral for $G$ is holomorphic
+on $\operatorname{Re}m>1$ and agrees with the continued function there
+by the identity theorem. Its real value is the required positive root:
+strict convexity in the real exponent, negative initial slope and the
+positive value at exponent one hold for every $m>1$ by the same calculation
+as in Appendix A. Equivalently, the continued integral is
+positive and solves the original equation. Monotone convergence as
+$m\downarrow1$ gives $\int_0^\infty g(t)\,dt=1$. The density estimate
+also implies divergence for every real $m<1$, and
+$\int_0^\infty t\,g(t)\,dt=\infty$.
+
+### 3. Forward differences
+
+Taking signed differences inside the integral gives
+$$
+ (-1)^k\Delta_b^kG(m)
+ =\int_0^\infty e^{-(m-1)t}(1-e^{-bt})^k g(t)\,dt.
+$$
+For $m>1$ put $v=k e^{-bt}$, $\tau=\log(k/v)/b$. This becomes
+$$
+ \frac{k^{-a}}{b}\int_0^k v^{a-1}(1-v/k)^k g(\tau)\,dv .
+$$
+For fixed $v>0$ the product $g(\tau)\log k\,(\log\log k)^2$ tends to
+$bc$. On $0<v\le\sqrt{k}$ the product is uniformly bounded because
+$\tau\ge\log k/(2b)$; use $v^{a-1}e^{-v}$ as an integrable majorant
+after a constant factor. The remainder on $\sqrt k<v<k$ tends to zero
+even after normalization, by boundedness of $g$ and the exponential
+tail. This proves the first formula.
+
+For $m=1$, the tail integral of $g$ from $T$ to infinity is asymptotic
+to $c/\log T$ by direct comparison. The contribution for
+$t<(\log k)/(2b)$ is bounded by $e^{-\sqrt k}\int g$. On
+$t\ge2(\log k)/b$ the multiplier $(1-e^{-bt})^k$ is at least
+$(1-k^{-2})^k\to1$. The two tail integrals at these cutoffs are both
+asymptotic to $c/\log\log k$, proving the endpoint formula by squeezing.
+
+### 4. Derivatives
+
+Put $\lambda=m-1>0$. If $Y$ has the gamma density
+$\lambda^k t^{k-1}e^{-\lambda t}/\Gamma(k)$ for $t>0$, then
+$$
+ (-1)^kG^{(k)}(m)=\frac{\Gamma(k)}{\lambda^k}\,\mathbb E[Yg(Y)].
+$$
+On $k/(2\lambda)\le Y\le 2k/\lambda$, the expression $Yg(Y)$ is
+uniformly $(1+o(1))c/(\log k)^2$. Outside this interval the probability
+is at most $4/k$ by the mean and variance of $Y$ and Chebyshev's
+inequality, while $t g(t)$ is bounded. This proves the second formula.
+
+For the residual $G(m)-1/(2m)$, replace $g(t)$ by
+$g(t)-e^{-t}/2$, still nonnegative and with exactly the same asymptotic
+tail. None of the preceding estimates for differences or derivatives
+change.
+
+
+### 5. Optional extension: the coefficients themselves
+
+This section additionally uses the **two-cut** identity and estimates from
+Appendix C. It is not needed for Sections 1–4.
+Let $\gamma_{\rm E}$ be Euler's constant. The same boundary singularity
+controls the coefficient sequence and the transform density, including
+their first relative correction:
+$$
+\begin{aligned}
+c_n&=\frac{c}{n(\log n)^2}
+\left(1+\frac{2(c-\gamma_{\rm E})}{\log n}
+       +O((\log n)^{-2})\right),\\
+e^{-t}h(t)&=\frac{c}{t(\log t)^2}
+\left(1+\frac{2(c-\gamma_{\rm E})}{\log t}
+       +O((\log t)^{-2})\right).
+\end{aligned}
+$$
+
+To see this, the implicit function in Section 1 has real coefficients at
+$(\zeta,w)=(0,0)$. Thus for some real $d$,
+$T=c+c^2\zeta+d\zeta^2+O(|\zeta|^3+|w|)$. Because
+$\operatorname{Im}\zeta^3=O(u^{-4})$ and
+$\operatorname{Im}\zeta^2=2\pi/u^3+O(u^{-5})$,
+$$
+\rho(x)=c/u^2+2c^2/u^3+O(u^{-4}),\qquad u=\log(x/(1-x)).
+$$
+The left-cut estimate in COEFFICIENTS.md is
+$|\operatorname{Im}G(-x+i0)|=O(e^{-u/2})=O((1-x)^{1/2})$ near $1$.
+It follows by boundedness on the remaining compact segment and
+$x^{n-1}\le e^{-(n-1)(1-x)}$ that its entire contribution is
+$O(n^{-3/2})$, for either parity. The inner circle costs $O(0.95^n)$.
+
+In the right-cut integral for $c_n$ now use $y=-n\log x$. The integral is
+$$
+ \frac1n\int_0^{-n\log(0.95)} e^{-y}\rho(e^{-y/n})\,dy.
+$$
+For $e^{-t}h(t)$, the right-cut integral in Section 2 already has the
+same form with $1/t$ outside and argument $1-y/t$ in place of
+$e^{-y/n}$. In either formula let $R=n$ or $t$, and $L_0=\log R$.
+On $R^{-1/2}\le y\le R^{1/2}$ the corresponding $u$ equals
+$L_0-\log y+O(y/R)$. Uniform Taylor bounds on this interval give
+$$
+ \rho=\frac{c}{L_0^2}
+       +\frac{2c\log y+2c^2}{L_0^3}
+       +O\!\left(\frac{1+(\log y)^2}{L_0^4}\right).
+$$
+Indeed $|\log y|\le L_0/2$ and $y/R\le R^{-1/2}$. The portions removed
+at both ends are negligible to this precision by boundedness of $\rho$;
+the same is true of the displayed comparison terms by integrability of
+$e^{-y}(1+|\log y|^2)$ and the explicit cutoffs. Finally
+$\int_0^\infty e^{-y}\log y\,dy=\Gamma'(1)=-\gamma_{\rm E}$, giving both
+formulas. In particular these estimates do not require inferring the sign
+of any finite coefficient from an asymptotic approximation.
+
+
