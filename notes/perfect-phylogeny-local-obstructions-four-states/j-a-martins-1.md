@@ -505,3 +505,658 @@ if __name__ == '__main__':
     run()
 
 ```
+
+---
+
+## A Boolean equality-case check for six columns and twelve taxa
+
+**Small independent cross-check, not a priority or certification claim.** In a matrix of complete, unordered characters with at most four states, suppose the matrix is incompatible and every one-row or one-column deletion is compatible. If there are six columns, then there cannot be twelve rows. Combined with the connected-outside count, any such matrix must have at most eleven rows.
+
+The qualification about *row*-minimality is essential. This note does not by itself exclude an eleven-row example, a redundant-row extension of one, or an example on more columns. The conclusion below uses a short exhaustive check, not a Lean formalization.
+
+### Prior and parallel work
+
+- [Wu and Peng, 1 December 2026](https://doi.org/10.5281/zenodo.24711094), including the supplements, develop the state-tree and separator reductions and report an 11–13 interval for six columns.
+- [PR #336](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/336) gives the singleton argument attributed there to @npnelson, desk note #2400. It already obtains twelve as an upper limit for six columns. [PR #312](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/312) and #336 propose the much stronger universal four-state result. The [@retiredrats finite-frontiers report](https://github.com/retiredrats/left-to-solve-biology/blob/fd18fec2e7eec4db77a4c2b685c00d1553b1c4c1/notes/perfect-phylogeny-local-obstructions-four-states/retiredrats-finite-frontiers/README.md) addresses these small taxon counts by a different search. Those broader results are not assumed or independently recertified here.
+- We use the connected-outside argument in [PR #539](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/539) only for the saturation statement below. No provisional claims about augmenting pair tables are required. The point of this check is a small, directly reproducible reduction to Boolean completions and unit conflicts.
+
+### 1. Why all twelve omissions are private
+
+Each column has at least two nonsingleton classes. Otherwise every tree displays it. The singleton lemma of @npnelson implies every row is a singleton of some column. Here is the argument for the present size.
+
+Fix a row $p$. On all other rows draw edges for shared non-$p$ states in the selected columns, meaning states different from that of $p$ in that column. With all columns this graph is connected: otherwise display each component together with $p$ and identify the copies of the leaf $p$, retaining a new pendant copy there. Only states of $p$ are shared between components, so this gives a full display.
+
+For a compatible selection and a component of size at least two, some selected column has every member of that component different from $p$. Indeed, root a display at $p$ and take the union of paths corresponding to graph edges in the component. This is connected, avoids $p$, and its point closest to the root belongs to the non-$p$ hull of some supplying column. Every path from $p$ to the component passes through this point. Connectedness of the $p$-state gives the assertion.
+
+Take a largest component having such a covering selected column $v$, over all column selections; a one-column selection containing an edge supplies a starting example. This component is a union of $t\le3$ whole non-$p$ classes of $v$. Retain $v$ and a supplier for each of $t-1$ links of a spanning tree after contracting the classes. If the component is proper, add one column joining it to the outside, possible by full connectivity. At most four columns were retained; this proper selection is compatible, so its larger component also has a covering column. Contradiction. Thus a column isolates $p$.
+
+There are at most two singleton occurrences per column, so twelve rows force exactly two in every column and just one per row. Number the columns $0,\ldots,5$. Relabel the rows so column $i$ has singleton classes at $2i,2i+1$. Its other ten entries take two values, each at least twice. For purposes of split completion only, regard the singleton positions as two unassigned bits. These are not missing observations in the input.
+
+### 2. Saturation of the relevant connected sets
+
+Let $D$ join columns whose bipartite graph of observed state pairs is disconnected. For every pair this incidence is a forest by proper-subfamily compatibility. Across distinct components the incidence is a tree, so each state tree has only unary obligations from the other component: for every state of the other column its observed neighbors must be connected. Internal state trees must have mutually compatible edge splits. By the connected-pair and split criteria at least one component $A$ has no solution of these local requirements. Put $s=|A|$.
+
+For every nonempty $D$-connected $K\subseteq A$ with $|K|<6$,
+$$
+|R(K)|=2|K|+2,
+$$
+where $R(K)$ denotes the distinct projected rows. To see the upper bound, grow a spanning tree; the first column contributes four and every subsequent one at most two, by the pair-forest count and refinement. For the reverse inequality extend $K$ within $A$. If $A$ is the whole graph, stop at five columns. Otherwise extend to all of $A$ and then append all but one outside column. Each outside addition costs at most two rows by the connected-outside lemma of #539: the incidence with $A$ is disconnected whenever that addition is proper, and refinement cannot decrease the component count. The final five-column projection has all twelve rows distinct by the separator lemma. Every upper bound must therefore be tight.
+
+The $2|K|$ private positions belonging to $K$ already produce that many distinct rows. Consequently the remaining positions exhibit exactly two binary patterns on $K$. In particular, within $A$, a pair has **two** major (non-singleton) cells when it is a $D$-edge and **three** otherwise. Indeed the four private positions produce four further distinct cells and there are eight state vertices. The same three-major-cell count applies to every pair from $A$ to an outside column. We do not restrict pairs wholly outside $A$.
+
+### 3. Why two external unit clauses suffice
+
+For any subfamily a display is equivalent to filling its private bits so the resulting binary splits are pairwise compatible. In a display choose a separating edge for the two nonsingleton hulls in each column. Conversely a tree displaying the completed splits separates the original major classes, and the two private singleton hulls are distinct pendant leaves. Pairwise compatibility of binary splits means avoiding at least one of the four binary cells.
+
+For pairs in $A$ this is a Boolean formula $F_A$ with clauses of size at most two. If there are already three major cells, forbid any single bit choice supplying the absent cell. If there are two, forbid every pair of bit choices supplying both absent cells. The private omissions are disjoint, so a private row supplies exactly one cell determined by its one missing bit. The formula for a subfamily is obtained by dropping **all** clauses supplied by any removed pair, including its clauses internal to a surviving column.
+
+An outside column $X$ supplies only unit clauses on bits of $A$: for each $C\in A$ forbid any $C$-private bit filling the absent fourth major cell in $C,X$. Any display retaining both columns respects these units. Conversely a solution to $F_A$ and all those units would solve the local state-tree problem on $A$. For each column join the two major states and attach each singleton as a leaf to its chosen major state. All internal splits are compatible, because the extra singleton splits are trivial. For any one cross pair $C,X$ the chosen $C$-bits avoid the absent cell; the $X$-bits can be filled to avoid it as well, just for that pair. By the connected-pair criterion the prescribed $C$-tree therefore meets all its unary demands from $X$. This implication does not require the outside assignments to agree with one another. Thus the enlarged Boolean formula is unsatisfiable.
+
+If $s<6$, $F_A$ itself is satisfiable. A satisfiable 2-CNF with an inconsistent set of added units already conflicts with one or two of them. In fact the majority of three satisfying assignments satisfies every clause with at most two literals: otherwise two of the assignments falsify each literal and one falsifies the entire clause. If a minimal inconsistent set had at least three units, take satisfying assignments omitting one of three distinct units in turn. Their majority meets all the units, a contradiction.
+
+The conflicting units must use all outside columns, or a proper display keeping $A$ and their suppliers would meet them. Thus $s\ge4$. For $s=4$ there must be two individually feasible units; for $s=5$ there may be one or two. In both cases the conflict must disappear upon deleting **any** one core column. If a unit's own column is deleted, it no longer constrains the remaining assignment. Opposite literals of one bit never need consideration: their two suppliers and one core column would already conflict. This proves the necessity of the exact tests below.
+
+### 4. Finite check
+
+For each of $s=4,5,6$ choose an unlabelled spanning-tree shape of $D[A]$ and number its vertices in a parent-first order. There are two, three and six shapes respectively. At six vertices the possibilities are a path, a star, the degree-four tree, two degree-three centers, and a single degree-three center with arm lengths $(2,2,1)$ or $(3,1,1)$. The checks allow extra edges of $D[A]$; shapes can overlap.
+
+Enumerate each column as a 12-bit mask with zeros at its two private positions and a smaller major class of size two through five. When a private pair is still indistinguishable in previous columns, swap its members to order their entries in the current column. This maintains every earlier column. For a five-five tie also choose a canonical orientation after the permitted pair swaps. Complementing the major states of the new column never changes feasibility. Hence every table has a represented labelling. Require each designated parent edge to have two major cells, all other pairs two or three, and every already determined connected subset of size three through five to have exactly two outside patterns. No unexamined column can affect such a test.
+
+Test the following over-approximation; the outside columns need not be constructed:
+
+- For $s=4,5$ retain a candidate only if the internal formula is satisfiable and there exists a one- or two-unit conflict of the form just proved necessary, removable by every single core deletion.
+- For $s=6$ retain only an unsatisfiable formula whose six one-column deletions are satisfiable.
+
+The first implementation computes implication reachability. For individually feasible units $u,v$, a conflict is equivalent to a path $u\leadsto\neg v$, by the 2-SAT implication criterion (each implication has its contrapositive). A single unit conflicts iff it reaches its negation. The second implementation instead directly fills **all** $2^{2s}$ bit choices simultaneously using truth tables. For a tested omission the two bits of the omitted column are free placeholders, which is equivalent to dropping its unit constraints. Both programs return the following counts. They use the same search specification and separate assignment tests; they are not independent mathematical proofs.
+
+| Core | Spanning-tree cases, by shape | Total | Residual |
+|---|---|---:|---:|
+| 4 | path 6,643; star 7,339 | 13,982 | 0 |
+| 5 | path 8,758; star 11,079; fork 9,268 | 29,105 | 0 |
+| 6 | path 2,011; star 451; degree four 615; double star 625; arms 221: 1,081; arms 311: 1,200 | 5,983 | 0 |
+| All | overlapping shape-indexed cases, not distinct matrices | 49,070 | 0 |
+
+All 49,070 internally admit a completion. In the four- and five-column rows none has the necessary external-unit obstruction. Hence the twelve-row equality case is excluded, subject to the stated finite check. This computational route neither searches all original matrices nor requires trust in the much larger prior finite search.
+
+### Reproduction
+
+Run from the supplied directory with a C++17 compiler supporting the population-count and trailing-zero builtins and a recent Node.js with BigInt. The C++ run was checked with GCC 14.2.0 and JavaScript with Node 24.24.0.
+
+~~~sh
+c++ -std=c++17 -O3 -Wall -Wextra -Werror equality.cpp -o eqcheck
+./eqcheck
+node complete-truth.js
+~~~
+
+Both report 49,070 total and zero residual cases. Compare the per-shape level counts as well. No input files, network access, empirical data, or stochastic runs are needed.
+
+A third implementation in Python independently enumerates the 1,437 labelled Prüfer words, verifies the same 11 spanning-tree shapes, and checks completions by assignment truth tables. It reproduced every shape count. Save the blocks below with the listed filenames; run `python3 -I independent_N12.py` for this additional replay.
+
+#### `equality.cpp`
+
+```cpp
+// Independent Boolean search for a six-column, twelve-row doubly minimal obstruction.
+// Build: c++ -std=c++17 -O3 -Wall -Wextra equality.cpp -o equality
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+using U=uint32_t;
+constexpr int m=6;
+constexpr U All=(1u<<12)-1;
+constexpr int N=24;
+using Graph=array<U,N>;
+inline U pairmask(int i){return 3u<<(2*i);}
+inline int ct(U w){return __builtin_popcount(w);}
+inline int first(U w){return __builtin_ctz(w);}
+inline U bit(int i){return 1u<<i;}
+inline int value(U w,int p){return (w>>p)&1u;}
+inline int cell(int a,int b){return bit(2*a+b);}
+int support(int i,U a,int j,U b){
+    U r=All^pairmask(i)^pairmask(j);
+    return (!!(r&~a&~b))+2*(!!(r&~a&b))+4*(!!(r&a&~b))+8*(!!(r&a&b));
+}
+struct State {
+    U masks[m]{};
+    U adj[m]{};
+    int major[m][m]{};
+};
+struct Shape {string name;vector<int> parents;};
+vector<Shape> shapes{
+  {"4-path",{-1,0,1,2}},
+  {"4-star",{-1,0,0,0}},
+  {"5-path",{-1,0,1,2,3}},
+  {"5-star",{-1,0,0,0,0}},
+  {"5-fork",{-1,0,0,0,3}},
+  {"6-path",{-1,0,1,2,3,4}},
+  {"6-star",{-1,0,0,0,0,0}},
+  {"6-degree4",{-1,0,0,0,0,4}},
+  {"6-double-star",{-1,0,0,0,3,3}},
+  {"6-arms221",{-1,0,0,0,2,3}},
+  {"6-arms311",{-1,0,0,0,3,4}}
+};
+vector<int> masks[m];
+vector<int> candidates[m][m][4096];
+U freesplit[4096];
+bool canonical[64][4096]{};
+U visible[64]{};
+void init(){
+    for(U q=0;q<64;++q){
+        visible[q]=All;
+        for(int p=0;p<m;++p)if(q&bit(p))visible[q]^=pairmask(p);
+    }
+    for(U w=0;w<=All;++w){
+        for(int p=0;p<m;++p)if(ct(w&pairmask(p))==1)freesplit[w]|=bit(p);
+        for(int i=0;i<m;++i)if((w&pairmask(i))==0&&2<=ct(w)&&ct(w)<=5)masks[i].push_back(w);
+        for(U free=0;free<64;++free){
+            bool ok=true;
+            for(int p=0;p<m;++p)if((free&bit(p))&&(w&pairmask(p))==bit(2*p+1))ok=false;
+            canonical[free][w]=ok;
+        }
+    }
+    for(int i=0;i<m;++i)for(int j=i+1;j<m;++j)for(int w:masks[i])
+      for(int z:masks[j])if(ct(support(i,w,j,z))==2)candidates[i][j][w].push_back(z);
+}
+bool normalized(int i,U w,U free){
+    if(!canonical[free][w])return false;
+    if(ct(w)!=5)return true;
+    U alt=w^(All^pairmask(i));
+    for(int p=0;p<m;++p)if((free&bit(p))&&(alt&pairmask(p))==bit(2*p+1))alt^=pairmask(p);
+    return w<=alt;
+}
+bool connected(const State& a,U q){
+    U seen=bit(first(q)),front=seen;
+    while(front){
+        U more=a.adj[first(front)]&q&~seen;
+        front=(front&(front-1))|more;
+        seen|=more;
+    }
+    return seen==q;
+}
+bool two_patterns(const State& a,U q){
+    U rows=visible[q],p=0;
+    for(;q;q&=q-1){
+        U r=rows&a.masks[first(q)];
+        if(!r||r==rows)continue;
+        if(!p)p=r;
+        else if(r!=p && (r^p)!=rows)return false;
+    }
+    return p!=0;
+}
+bool valid_prefix(const State& a,int j){
+    U hi=bit(j);
+    for(U q=hi;q<hi*2&&q<63;++q){
+        if(ct(q)<3)continue;
+        if(connected(a,q)&&!two_patterns(a,q))return false;
+    }
+    return true;
+}
+void add_pair(const State& a,int i,int j,Graph &g){
+    int observed=a.major[i][j];
+    assert(ct(observed)==2||ct(observed)==3);
+    int flags[8],lit[8];
+    for(int t=0;t<8;++t){
+        int p=2*(t<4?i:j)+(t/2)%2,v=t%2;
+        lit[t]=2*p+v;
+        flags[t]= t<4?cell(v,value(a.masks[j],p)):cell(value(a.masks[i],p),v);
+    }
+    for(int t=0;t<8;++t){
+        int x=lit[t],v=observed|flags[t];
+        if(v==15){g[x]|=bit(x^1);continue;}
+        if(v==observed)continue;
+        for(int z=0;z<8;++z){
+            if(((x^lit[z])>>1)==0)continue;
+            if((v|flags[z])==15)g[x]|=bit(lit[z]^1);
+        }
+    }
+}
+bool close_graph(const State& a,int k,Graph& g,int drop=-1){
+    g.fill(0);
+    for(int i=0;i<k;++i)if(i!=drop)for(int j=i+1;j<k;++j)if(j!=drop)add_pair(a,i,j,g);
+    int n=4*k;
+    for(int x=0;x<n;++x){
+        U reach=g[x],flag=bit(x);
+        if(!reach)continue;
+        for(int u=0;u<n;++u)if(g[u]&flag)g[u]|=reach;
+    }
+    for(int u=0;u<n;u+=2)if((g[u]&bit(u+1))&&(g[u+1]&bit(u)))return false;
+    return true;
+}
+uint64_t nodes[7],feasible,missing,hits,solutions;
+uint64_t grand=0,allhits=0;
+void show(const State& a,int k,int x,int y){
+    if(hits>=2)return;
+    cout<<"residual k="<<k<<" u="<<x<<" v="<<y<<" masks";
+    for(int i=0;i<k;++i)cout<<" "<<a.masks[i];
+    cout<<endl;
+}
+void inspect(const State& a,int k){
+    ++feasible;
+    Graph g;
+    bool ok=close_graph(a,k,g);
+    if(ok)++solutions;
+    if(k==6){
+        if(ok)return;
+        Graph t;
+        for(int i=0;i<k;++i)if(!close_graph(a,k,t,i))return;
+        show(a,k,-1,-1);++hits;return;
+    }
+    if(!ok)return;
+    int n=4*k;
+    Graph essential=g;
+    for(int i=0;i<k;++i){
+        Graph t;
+        bool sub=close_graph(a,k,t,i);assert(sub);
+        for(int u=0;u<n;++u)essential[u]&=~t[u];
+    }
+    for(int u=0;u<n;++u)for(U mask=essential[u];mask;mask&=mask-1){
+        int v=first(mask)^1;
+        if(v<u||v==(u^1))continue;
+        if(u==v&&k==4)continue; // a conflict with one outside supplier would be proper
+        if(u!=v&&((g[u]&bit(u^1))||(g[v]&bit(v^1))))continue;
+        ++missing;
+        show(a,k,u,v);++hits;
+        return;
+    }
+}
+void grow(const Shape& shape,int j,U free,const State& a){
+    int k=int(shape.parents.size());
+    if(j==k){inspect(a,k);return;}
+    if(j<0||j>=m||j>k)abort();
+    int parent=shape.parents[j];
+    auto &list=(parent<0?masks[j]:candidates[parent][j][a.masks[parent]]);
+    for(int z:list){
+        if(!normalized(j,z,free))continue;
+        State b=a;b.masks[j]=z;
+        bool ok=true;
+        for(int i=0;i<j;++i){
+            int f=support(i,a.masks[i],j,z);
+            b.major[i][j]=f;
+            int c=ct(f);
+            if(c==2){b.adj[i]|=bit(j);b.adj[j]|=bit(i);}
+            else if(c!=3){ok=false;break;}
+        }
+        if(!ok||!valid_prefix(b,j))continue;
+        ++nodes[j+1];
+        grow(shape,j+1,free&~freesplit[z],b);
+    }
+}
+int main(int argc,char** argv){
+    init();
+    for(auto &sh:shapes){
+        if(argc>1&&sh.name.find(argv[1])==string::npos)continue;
+        fill(nodes,nodes+7,0);feasible=missing=hits=solutions=0;
+        grow(sh,0,63,State{});
+        cout<<sh.name<<" levels";
+        for(int j=1;j<=int(sh.parents.size());++j)cout<<" "<<nodes[j];
+        cout<<" cases="<<feasible<<" compatible="<<solutions<<" residual="<<hits<<endl;
+        grand+=feasible;allhits+=hits;
+    }
+    cout<<"Total cases="<<grand<<" residual="<<allhits<<endl;
+    if(!grand||allhits)return 1;
+}
+
+```
+
+#### `complete-truth.js`
+
+```javascript
+// Standalone direct completion audit. Standard JS with BigInt. No 2-SAT search.
+const shapes = [
+  [-1,0,1,2], [-1,0,0,0],
+  [-1,0,1,2,3], [-1,0,0,0,0], [-1,0,0,0,3],
+  [-1,0,1,2,3,4], [-1,0,0,0,0,0], [-1,0,0,0,0,4], [-1,0,0,0,3,3],
+  [-1,0,0,0,2,3], [-1,0,0,0,3,4]
+];
+const print = v => typeof text === 'function' ? text(v) : console.log(v);
+const gap=i=>3<<(2*i), B=4095;
+const bitcount=Array.from({length:4096},(_,x)=>x.toString(2).split('1').length-1);
+const rel=(x,y)=>+(!!(x&y))+!!(x&~y)+!!(~x&y)+!!(B&~x&~y);
+function observed(a,b,i,j){
+   const keep=B^gap(i)^gap(j);
+   return +!!(keep&a&b)+!!(keep&a&~b)+!!(keep&~a&b)+!!(keep&~a&~b);
+}
+const choices=Array.from({length:6},(_,i)=>Array.from({length:4096},(_,v)=>v)
+    .filter(x=>!(x&gap(i))&&bitcount[x]>=2&&bitcount[x]<=5));
+function canon(x,free){
+   for(let p=0;p<6;p++)if((free>>p&1)&&((x>>(2*p)&3)==1))x^=gap(p);
+   return x;
+}
+const norms=Array.from({length:6},(_,i)=>Array.from({length:64},(_,free)=>{
+  const keep=B^gap(i);
+  return new Set(choices[i].map(w=>bitcount[w]===5?
+      Math.min(canon(w,free),canon(w^keep,free)):canon(w,free)));
+}));
+const label=Array.from({length:4096},(_,v)=>Array.from({length:6},(_,i)=>v>>(2*i)&3)
+   .reduce((acc,q,i)=>acc|((q===1||q===2)?1<<i:0),0));
+const cache=new Map();
+function adjacent(i,j,x){
+  const key=(6*i+j)*4096+x;
+  if(!cache.has(key))cache.set(key,choices[j].filter(y=>observed(x,y,i,j)==2));
+  return cache.get(key);
+}
+// All Boolean completions simultaneously, represented as a bit vector.
+// Bit t = yes iff filling the 2s gaps according to bits of t is compatible.
+function truth(k){
+  const len=2**(2*k);
+  const all=(1n<<BigInt(len))-1n;
+  const lit=Array.from({length:4*k},(_,u)=>{
+    const step=1n<<BigInt(u>>1);
+    const mask=all/((1n<<step)+1n);
+    return u%2?mask<<step:mask;
+  });
+  const four=Array.from({length:k},(_,i)=>Array.from({length:4},(_,q)=>
+    lit[4*i+(q&1)]&lit[4*i+2+(q>>1)]));
+  const accept=new Map();
+  function pair(i,j,x,y){
+    const key=((i*6+j)*4096+x)*4096+y;
+    if(!accept.has(key)){
+      let ok=0n;
+      for(let a=0;a<4;a++)for(let b=0;b<4;b++)
+        if(rel(x|(a<<(2*i)),y|(b<<(2*j)))<4)ok|=four[i][a]&four[j][b];
+      accept.set(key,ok);
+    }
+    return accept.get(key);
+  }
+  return function inspect(vals){
+    let models=all;
+    const drops=Array(k).fill(all);
+    for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+      const ok=pair(i,j,vals[i],vals[j]);
+      models&=ok;
+      for(let q=0;q<k;q++)if(q!=i&&q!=j)drops[q]&=ok;
+    }
+    if(!models)return k===6&&drops.every(Boolean)?2:0;
+    if(k===6)return 1;
+    const feasible=lit.map(A=>!!(A&models));
+    for(let u=0;u<4*k;u++)for(let v=u;v<4*k;v++){
+       if(u===v&&k===4)continue;
+       if(u!==v&&!(feasible[u]&&feasible[v]))continue;
+       const both=lit[u]&lit[v];
+       if(!both||both&models)continue;
+       if(drops.every(D=>D&both))return 2;
+    }
+    return 1;
+  }
+}
+function search(parents,check){
+   const k=parents.length,vals=[],edges=[],count=Array(k).fill(0);
+   let sat=0,hit=0;
+   function good(j){
+     // Verify D-connected subsets via repeated closure, not just prefix edge counts.
+     for(let q=1<<j;q<Math.min(1<<(j+1),63);q++){
+        if(bitcount[q]<3)continue;
+        let done=1<<j;
+        for(let mask=done;;mask=done){
+           for(let v=0;v<=j;v++)if(mask&(1<<v))done|=q&edges[v];
+           if(done===mask)break;
+        }
+        if(done!==q)continue;
+        let visible=B;
+        for(let i=0;i<=j;i++)if(q&(1<<i))visible^=gap(i);
+        const first=visible&-visible;
+        let same=visible;
+        for(let i=0;i<=j;i++)if(q&(1<<i))
+          same&=vals[i]&first?vals[i]:~vals[i];
+        const diff=visible^same;
+        if(!diff)return false;
+        for(let i=0;i<=j;i++)if(q&(1<<i)){
+          const part=vals[i]&diff;
+          if(part&&part!==diff)return false;
+        }
+     }
+     return true;
+   }
+   function next(j,free){
+     if(j===k){
+       const x=check(vals);
+       if(x===1)sat++;
+       if(x===2){hit++;if(hit<=2)print({parents,residual:vals.slice()});}
+       return;
+     }
+     const parent=parents[j],allowed=norms[j][free];
+     const candidates=j?adjacent(parent,j,vals[parent]):allowed;
+     for(const z of candidates){
+        if(!allowed.has(z))continue;
+        let bad=false;edges[j]=0;vals[j]=z;
+        for(let i=0;i<j;i++){
+           const p=observed(vals[i],z,i,j);
+           if(p!==2&&p!==3){bad=true;break;}
+           if(p===2){edges[i]|=1<<j;edges[j]|=1<<i;}
+        }
+        if(!bad&&good(j)){count[j]++;next(j+1,free&~label[z]);}
+        for(let i=0;i<j;i++)edges[i]&=~(1<<j);
+     }
+   }
+   next(0,63);
+   return {parents,count,sat,hit};
+}
+let total=0,residual=0;
+for(const k of [4,5,6]){
+  const check=truth(k);
+  for(const s of shapes.filter(a=>a.length===k)){
+    const result=search(s,check);
+    print(result);total+=result.count[k-1];residual+=result.hit;
+  }
+}
+print({total,residual});
+if(residual)throw Error('Residual cases found');
+```
+
+#### `independent_N12.py`
+
+```python
+"""Independent finite check of the saturated binary reduction at N=12.
+
+Pure Python 3.10+, no input, no dependence on the C++ implementation.
+Tree-shape completeness uses all labeled Pruefer words. Residual checking
+uses explicit truth tables of every missing-bit assignment, not a 2-SAT
+algorithm. Connected subsets are generated by adjoining neighbors.
+"""
+from functools import cache
+from itertools import product, combinations
+from collections import Counter
+
+ROWS = range(12)
+ALL = (1 << 12) - 1
+HOLE = tuple(3 << (2*i) for i in range(6))
+SHAPES = {
+    (0,1,2): "4-path", (0,0,0): "4-star",
+    (0,1,2,3): "5-path", (0,0,0,0): "5-star", (0,0,0,3): "5-fork",
+    (0,1,2,3,4): "6-path", (0,0,0,0,0): "6-star",
+    (0,0,0,0,4): "6-degree4", (0,0,0,3,3): "6-double-star",
+    (0,0,0,2,3): "6-arms221", (0,0,0,3,4): "6-arms311",
+}
+
+def tree_signature(n, edges):
+    # For each possible root, recursively sort all child encodings.
+    adj = [set() for _ in range(n)]
+    for i,j in edges:
+        adj[i].add(j)
+        adj[j].add(i)
+    def rooted(i,p):
+        return tuple(sorted(rooted(j,i) for j in adj[i] if j!=p))
+    return min(rooted(i,-1) for i in range(n))
+
+def decode(word, n):
+    live = set(range(n))
+    for k,i in enumerate(word):
+        j = min(live.difference(word[k:]))
+        yield (j,i)
+        live.remove(j)
+    yield tuple(live)
+
+def shape_check(n):
+    counts = Counter(tree_signature(n,decode(word,n))
+                     for word in product(range(n),repeat=n-2))
+    names = {tree_signature(n,enumerate(ps,1)):name for ps,name in SHAPES.items()
+             if len(ps)==n-1}
+    if names.keys()!=counts.keys() or len(names)!={4:2,5:3,6:6}[n]:
+        raise ArithmeticError("Tree shape mismatch")
+    print("labeled spanning trees:", {names[t]:z for t,z in counts.items()}, flush=True)
+
+@cache
+def pair_variants(w):
+    # Odd row goes to even when its pair is freely interchangeable.
+    return tuple(((w >> (2*i)) & 3) for i in range(6))
+
+@cache
+def orientations(j, free):
+    # Enumerate both names of the two majority states; keep the lowest
+    # (weight, mask) obtainable by complementing and swapping free pairs.
+    def sort_rows(w):
+        return sum((1 if free>>i&1 and v==2 else v)<<(2*i)
+                   for i,v in enumerate(pair_variants(w)))
+    vis = ALL ^ HOLE[j]
+    out={}
+    for w in range(ALL+1):
+        if w & HOLE[j] or not 2 <= w.bit_count() <= 8:
+            continue
+        x=min((sort_rows(w),sort_rows(vis ^ w)),key=lambda y:(y.bit_count(),y))
+        out[x] = sum((free & (1<<i)) for i,v in enumerate(pair_variants(x)) if v in (0,3))
+    return out
+
+@cache
+def extensions(j,p,w,free):
+    """The two parent bits and the new bits form exactly two patterns.
+    With a nonconstant parent projection, the new bit is any function
+    of the parent there. At the two parent omissions it is unrestricted.
+    With a constant projection the new bit must be nonconstant.
+    """
+    vis = ALL ^ (HOLE[j] | HOLE[p])
+    one = w & vis
+    pool=orientations(j,free)
+    if one in (0,vis):
+        return tuple((v,f) for v,f in pool.items() if v&vis not in (0,vis))
+    raw = [b|(extra<<(2*p)) for b in (0,one,vis^one,vis) for extra in range(4)]
+    return tuple((v,pool[v]) for v in raw if v in pool)
+
+def support_size(i,x,j,y):
+    # Count distinct binary cells on the rows common to the majority states.
+    vis=ALL ^ (HOLE[i] | HOLE[j])
+    return sum(bool(k) for k in (x&y&vis, x&~y&vis, ~x&y&vis, ~x&~y&vis))
+
+@cache
+def connected_sets(adjs):
+    # Only sets containing the latest vertex need be checked.
+    j=len(adjs)-1
+    found = {frozenset([j])}
+    stack=list(found)
+    keep=[]
+    while stack:
+        a=stack.pop()
+        if 3<=len(a)<6:
+            keep.append((sum(1<<i for i in a),tuple(t for t in ROWS if t//2 not in a)))
+        for v in set().union(*(adjs[u] for u in a))-a:
+            b=a|{v}
+            if b not in found:
+                found.add(b)
+                stack.append(b)
+    return keep
+
+def enumerate_states(parents):
+    def grow(cols,adj,free,rows):
+        j=len(cols)
+        if j==len(parents)+1:
+            yield cols
+            return
+        pool=extensions(j,parents[j-1],cols[parents[j-1]],free) if j else orientations(0,free).items()
+        for w,f in pool:
+            sizes=tuple(support_size(i,v,j,w) for i,v in enumerate(cols))
+            if any(k not in (2,3) for k in sizes):
+                continue
+            nbrs=frozenset(i for i,k in enumerate(sizes) if k==2)
+            graph=tuple(adj[i]|{j} if i in nbrs else adj[i] for i in range(j))+(nbrs,)
+            # Pack each projected row's binary pattern, then count distinct rows.
+            new=cols+(w,)
+            rowcodes=[rows[t]|(((w>>t)&1)<<j) for t in ROWS]
+            if any(len({rowcodes[t]&mask for t in valid})!=2
+                   for mask,valid in connected_sets(graph)):
+                continue
+            yield from grow(new,graph,f,rowcodes)
+    yield from grow((),(),63,[0]*12)
+
+# Bit t of a truth table represents the assignment with unknowns specified
+# by the binary digits of t. Unknown 2*i+b is the missing entry in row
+# 2*i+b of column i. Thus every full table fits in at most 4096 bits.
+@cache
+def literal_tables(n):
+    total=1 << (2*n)
+    even=[sum(1<<t for t in range(total) if t>>p&1) for p in range(2*n)]
+    maxmask=(1<<total)-1
+    return tuple(a for one in even for a in (maxmask^one,one))
+
+@cache
+def pair_table(n,i,x,j,y):
+    # For every pair of fills out of 4*4 possible, count the distinct
+    # completed pairs over ALL twelve rows. No clause encoding is used.
+    lit=literal_tables(n)
+    out=0
+    for a,b in product(range(4),repeat=2):
+        u,v=x|(a<<(2*i)), y|(b<<(2*j))
+        if len({(u>>r&1,v>>r&1) for r in ROWS})==4:
+            continue
+        out|=(lit[4*i+(a&1)] & lit[4*i+2+(a>>1)] &
+              lit[4*j+(b&1)] & lit[4*j+2+(b>>1)])
+    return out
+
+@cache
+def unit_tests(n):
+    lit=literal_tables(n)
+    # Contradictory assignments to one bit are never satisfiable, even
+    # with a column dropped if both remain. Their suppliers plus the
+    # affected column would already form a proper incompatible subfamily.
+    result=[]
+    if n==5:
+        result.extend(((i,),a) for i,a in enumerate(lit))
+    result.extend(((i,j),lit[i]&lit[j]) for i,j in combinations(range(len(lit)),2)
+                  if i//2!=j//2)
+    return result
+
+def inspect(cols):
+    n=len(cols)
+    total=(1 << (1<<(2*n))) - 1
+    full=total
+    deleted=[total]*n
+    for i,j in combinations(range(n),2):
+        good=pair_table(n,i,cols[i],j,cols[j])
+        full &= good
+        for d in range(n):
+            if d!=i and d!=j:
+                deleted[d] &= good
+    if n==6:
+        if not full and all(deleted):
+            raise ArithmeticError(("residual incompatible array",cols))
+        return full.bit_count()
+    if not full:
+        return 0
+    lit=literal_tables(n)
+    for indices,bits in unit_tests(n):
+        if full & bits:
+            continue
+        if len(indices)==2 and not all(full&lit[i] for i in indices):
+            continue
+        if all(ok & bits for ok in deleted):
+            raise ArithmeticError(("residual critical units",cols,indices))
+    return full.bit_count()
+
+def run():
+    totals=Counter()
+    for n in (4,5,6):
+        shape_check(n)
+    for ps,name in SHAPES.items():
+        stats=Counter(inspect(cols) for cols in enumerate_states(ps))
+        n=len(ps)+1
+        count=sum(stats.values())
+        totals[n]+=count
+        print(name, "arrays",count,"incompatible",stats[0],"residual 0",flush=True)
+    print("counts by size (with multiplicities):",dict(totals),"total",sum(totals.values()))
+
+if __name__=="__main__":
+    run()
+```
