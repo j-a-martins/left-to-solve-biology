@@ -701,3 +701,98 @@ def verify(column):
 if __name__ == "__main__":
     verify(load_column())
 ```
+
+---
+
+## An explicit finite bias certificate for the abstract ℓ-graph
+
+This comparison is independent of the asymptotic witness and its derivative estimates. It uses **one external mathematical assumption**, the uniform-gap lower bound proposed in [PR 433](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/433). It adapts the endpoint argument of [PR 395](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/395). It is not a new uniform-initialization record.
+
+### Statement
+
+Take a clique of size $2n$ partitioned into two equal halves, two tips joined to each other, and each tip joined to its own half, $n\ge2$. In the abstract chain a vertex is chosen with weight $r$ when marked and 1 otherwise, and copies its status to a uniformly chosen neighbor. Write $F_c,F_t$ for the probabilities of eventual full marking from a core or tip singleton and $F_p=(1-p)F_c+pF_t$.
+
+Set $N=2n+2$, $u=1/(n+1)$, $P=(n+12)^2-1$, $d=2n/(n+1)$, $\beta=d-1$, $s=r-1>0$, $q=1/r$, and
+$$
+\phi=\frac{1-q}{1-q^N},\qquad D_N=1-\frac{Ns}{r^N-1},\qquad
+C_n(s)=\frac{3(1+ds)D_N}{(1+4s)(3+4s)}.
+$$
+With $p=u+\delta$, every
+$$
+0<\delta\le b_n(s):=\frac{(1-u)C_n(s)}{\beta P+C_n(s)}
+$$
+gives signs $+,-,+$ for $F_p-\phi$ at the three fitnesses $1,\ 1+s,\ 12n/[(n-1)\delta]$ respectively. In particular there are at least two distinct sign changes above one. There is no assertion of uniqueness or an all-order classification here.
+
+**Simple fixed comparator:** $s=1/4$ works simultaneously for every $n\ge2$ and $0<\delta\le9/(20P)$. **Moving comparator:** $s=n^{-1/2}$ gives $n^2 b_n(s)\to1$. Hence every fixed bias $\delta=\theta/n^2$ with $0<\theta<1$ eventually gives at least two sign changes, with no error estimates from a large-state perturbation calculation.
+
+### Proof
+
+Let $m$ count marked core vertices and $h$ marked tips. Set $t=1/(1+ds)$. The function
+$$
+V=q^m t^h
+$$
+is a submartingale. To verify this, sum the drift over discordant edges, dividing by the current $V$ and omitting the common positive factor from parent sampling and core degree. With the marked endpoint named first, the four contributions are
+$$
+\begin{array}{c|l}
+ \text{core, core} & r(q-1)+(q^{-1}-1)=0\\
+ \text{tip, tip} & d[r(t-1)+(t^{-1}-1)]=d^2\beta s^2/(1+ds)\\
+ \text{core, tip} & r(t-1)+d(q^{-1}-1)=d\beta s^2/(1+ds)\\
+ \text{tip, core} & dr(q-1)+(t^{-1}-1)=0 .
+\end{array}
+$$
+This part has no external assumptions. By absorption and boundedness, starting at a marked tip,
+$$
+t\le1-F_t(1-q^{2n}t^2),\qquad
+F_t\le\frac{1-t}{1-q^{2n}t^2}
+\le\frac{1-t}{1-q^N}
+=\phi\left(1+\frac{\beta}{1+ds}\right).
+$$
+Here $t\le q$. The middle upper bound also gives a sharper numerical variant by retaining the exact denominator.
+
+The cited bound on the uniform gap, upon writing $J_N=D_N/(1-q^N)$, is precisely
+$$
+\phi-F_u>\phi\frac{3D_N}{P(1+4s)(3+4s)} .
+$$
+Let $\eta=\delta/(1-u)$. Then $F_p=(1-\eta)F_u+\eta F_t$. Substitution gives $F_p-\phi<0$ whenever $(1-\eta)C_n(s)\ge\eta\beta P$, including equality. This is the stated threshold. Since $(1+s)C_n(s)\le1$ by elementary expansion, $(1+s)\delta\le n/[(n-1)P]$; in particular the third test fitness is strictly larger than the middle one.
+
+At neutrality the sum of inverse degrees of marked vertices is a martingale, by cancellation on each discordant edge. The two tip degrees $n+1$ are smaller than the core degree $2n$, giving the first strict sign. For the last sign put $e=\delta(n-1)/(2n)$ and now take $q=e/6$. The ratio of decrease to increase across any cut is at most $2q$, so $(2q)^k$, with $k$ the total count, is a supermartingale. Hence extinction from a pair costs at most $4q^2$. Immediate loss at a singleton is at most $q$ times its incoming replacement weight. The two weights $1-1/(2n)+1/(n+1)$ and $1/2+1/(n+1)$ average to $1-e$ at placement $p$. Total extinction is therefore at most $q(1-e)+4q^2=q-2q^2<(q-q^N)/(1-q^N)$. This proves the sign. Continuity follows from the finite absorbing system.
+
+For the fixed comparator, $C_n(1/4)=3(1+d/4)D_N/8$ increases with $n$: $(r^N-1)/(Ns)$ is the increasing average of $1,r,\ldots,r^{N-1}$. Its value at $n=7$ exceeds $9/20$. Since $1-u-\beta=u>9/(20P)$, we have $C_n(1/4)(1-u-9/(20P))>(9/20)\beta$ whenever $n\ge7$. The five smaller cases are exact rational inequalities checked by **verify_finite_bias.py**. For the moving comparator, $s\to0$, $Ns\to\infty$ give $D_N\to1$ and $C_n\to1$, while $P/n^2\to1$ and $\beta,1-u\to1$.
+
+### Relation to the moving-peak calculation
+
+As a one-sided consequence only, let $\kappa=10/3$, $y_0=\log N+\log\log N-\log\kappa$ and $s=y_0/N$. Then
+$$
+n^2 b_n(s)=1-\frac{\kappa}{N}(y_0+1)-\frac{23}{n}+o(1/n).
+$$
+Indeed $N\log(1+y_0/N)=y_0+o(1)$ gives $D_N=1-\kappa/N+o(1/N)$. Also $3(1+ds)/[(1+4s)(3+4s)]=1-\kappa s+O(s^2+s/n)$, and $n^2(1-u)/(\beta P)=(1+1/n+O(n^{-2}))(1-24/n+O(n^{-2}))$. The extra $C_n$ in the denominator changes this by relative $O(n^{-2})$. The constant $-23$ is for this **sufficient bias bound**, not the conjectured or derived peak height of the actual threshold.
+
+Later [PR 479](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/479) and [PR 490](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/490) report longer uniform finite replays. The above comparison uses only the displayed #433 uniform bound, not these replays or their sharpened denominator.
+
+
+```python
+"""Small exact checks for FINITE_BIAS.md; no external imports or data."""
+from fractions import Fraction as Q
+
+def check(test):
+    if not test:
+        raise ArithmeticError("finite comparison failed")
+
+for n in range(2,8):
+    N = 2*n+2
+    P = (n+12)**2-1
+    u, d = Q(1,n+1), Q(2*n,n+1)
+    beta = d-1
+    s = Q(1,4)
+    q = 1/(1+s)
+    D = 1-N*s/((1+s)**N-1)
+    J = sum((i+1)*q**i for i in range(N-1))/sum(q**i for i in range(N))**2
+    check(J*(1-q**N)==D)
+    C = 3*(1+d*s)*D/((1+4*s)*(3+4*s))
+    threshold = (1-u)*C/(beta*P+C)
+    check(P*threshold>Q(9,20))
+    if n==7:check(C>Q(9,20))
+    print("n =",n,"; P times certified bias =",P*threshold)
+print("Local rational checks passed; the uniform-gap bound is a separate premise.")
+
+```
