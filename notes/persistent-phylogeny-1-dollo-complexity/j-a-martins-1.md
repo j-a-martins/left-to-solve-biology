@@ -394,3 +394,139 @@ if __name__ == '__main__':
 6 rows: 2500 additional constructor/certificate checks (1584 YES; 916 NO).
 7 rows: 500 additional constructor/certificate checks (310 YES; 190 NO).
 ```
+
+---
+
+## Small critical matrices
+
+Supplement to the row-splitting note. This is a finite combinatorial computation, not a claim that such matrices exhaust obstructions of arbitrary size.
+
+For nonempty rectangular instances, call a NO matrix **critical** if deleting any single column or any single row yields YES. A critical matrix with at least two rows has no duplicated rows or columns and no empty, singleton, full or co-singleton supports: those rows or columns could otherwise be deleted without removing infeasibility. Work with unordered sets of column supports. Row relabellings are identified, but **not** complements of columns, because the all-zero root is fixed.
+
+The exhaustive binary-tree computation finds:
+
+| Rows | Labelled critical families | Up to permutations of rows | By number of columns |
+|---|---:|---:|---|
+| 4 | 3 | 1 | one with 4 |
+| 5 | 1,919 | 26 | four with 4; twenty-two with 5 |
+
+Every input of at most five rows, with at least one row and a valid shape, is NO precisely if it contains a row-and-column restriction equivalent to one of these 27 representatives. Indeed, repeatedly remove a row or column while preserving infeasibility, which must terminate at a critical restriction. No such restriction has fewer than four rows: all supports would be trivial. Conversely, feasibility is hereditary on nonempty row and arbitrary column restrictions. The list supplies sufficient rejection tests for larger matrices, but makes no completeness claim there.
+
+**Replay.** Run `python3 obstruction_check.py` in the same folder as `verify.py`. The output is recorded in `obstruction_data.txt`: a string such as 235 denotes a column positive exactly on rows 2, 3 and 5. The first number in each line is the number of row-labelled families in that orbit. The row-minimal and column-minimal counts in the output, unlike the simultaneous critical count, refer to the reduced universe of nontrivial supports only.
+
+For each family, a bit records whether any enumerated binary tree covers all its supports. Parallel bit operations test whether all single-row deletions and all single-column deletions are feasible while the original is not. The latter uses a shift by 2ⁱ places in the truth vector when support i is present. For each survivor the lexicographically least list of sorted support masks over all row permutations is its canonical key. For each representative the program checks the orbit size, the scalar row-deletion test, every single deletion, and failure of every proper nonsingleton seed. No tree enumeration is needed by the scalar test.
+
+
+Save the original verifier above as `verify.py` and the following block as `obstruction_check.py` in the same directory. Run `python3 obstruction_check.py` (assertions enabled, not Python isolated mode so it can import the adjacent file).
+
+```python
+"""Enumerate minimal infeasible matrices on 4 and 5 rows up to row relabelling."""
+from collections import Counter
+from itertools import permutations
+
+from verify import trees, covers, atoms, truth_var, solve, closure
+
+
+def minimal(m):
+    u = (1 << m) - 1
+    cols = [t for t in range(1, u) if 2 <= t.bit_count() <= m-2]
+    k = len(cols)
+    nf = 1 << k
+    full = (1 << nf) - 1
+    present = {t: truth_var(k, i) for i, t in enumerate(cols)}
+
+    def feasible(y):
+        yes = 0
+        for tree in trees(y):
+            possible = covers(tree)
+            excluded = 0
+            for t, p in present.items():
+                if t & y not in possible:
+                    excluded |= p
+            yes |= full ^ excluded
+        return yes
+
+    exact = feasible(u)
+    no = full ^ exact
+    row_min = no
+    for a in atoms(u):
+        row_min &= feasible(u ^ a)
+    col_min = no
+    for i, t in enumerate(cols):
+        # If t is present, feasible after deletion means that the bit for
+        # family (f - 2**i) is set in exact. Shift it to position f.
+        col_min &= (full ^ present[t]) | (exact << (1 << i))
+    both = row_min & col_min
+    print(f'{m} rows: row-minimal {row_min.bit_count()}, '
+          f'column-minimal {col_min.bit_count()}, both {both.bit_count()}.')
+    families = []
+    while both:
+        j = (both & -both).bit_length() - 1
+        families.append(tuple(t for i, t in enumerate(cols) if j & (1 << i)))
+        both ^= 1 << j
+    maps = [{s: sum(p[a.bit_length()-1] for a in atoms(s)) for s in cols}
+            for p in permutations(atoms(u))]
+    orbits = Counter(min(tuple(sorted(p[t] for t in f)) for p in maps)
+                     for f in families)
+    print(f'{len(orbits)} orbits: {dict(sorted(Counter(map(len,orbits)).items()))} '
+          '(columns : orbits).')
+    assert (len(families), len(orbits)) == {4: (3,1), 5: (1919,26)}[m]
+    print('Orbit size | Positive supports, by row index')
+    for f, n in sorted(orbits.items(), key=lambda z: (len(z[0]), z[0])):
+        assert len({tuple(sorted(p[t] for t in f)) for p in maps}) == n
+        assert solve(u, f)[0] is None
+        for d in range(1, u):
+            if d.bit_count() >= 2:
+                assert closure(d, f) is None
+        for i in range(len(f)):
+            assert solve(u, f[:i] + f[i+1:])[0] is not None
+        for a in atoms(u):
+            assert solve(u ^ a, tuple(t & ~a for t in f))[0] is not None
+        print(f'{n:10} |', ', '.join(''.join(str(a.bit_length()) for a in atoms(s))
+                                       for s in f))
+
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('Assertions required; do not use -O.')
+    minimal(4)
+    minimal(5)
+
+```
+
+```text
+4 rows: row-minimal 10, column-minimal 3, both 3.
+1 orbits: {4: 1} (columns : orbits).
+Orbit size | Positive supports, by row index
+         3 | 12, 13, 24, 34
+5 rows: row-minimal 56134, column-minimal 2129, both 1919.
+26 orbits: {4: 4, 5: 22} (columns : orbits).
+Orbit size | Positive supports, by row index
+         5 | 12, 13, 14, 15
+        60 | 12, 13, 14, 235
+        30 | 12, 13, 234, 235
+        60 | 12, 134, 135, 245
+        60 | 12, 13, 23, 14, 25
+       120 | 12, 13, 23, 14, 125
+        60 | 12, 13, 23, 124, 135
+       120 | 12, 13, 14, 25, 135
+        60 | 12, 13, 14, 125, 135
+       120 | 12, 13, 24, 134, 125
+       120 | 12, 13, 24, 134, 235
+        12 | 12, 13, 24, 35, 45
+        60 | 12, 13, 24, 35, 145
+       120 | 12, 13, 24, 135, 145
+        60 | 12, 13, 24, 135, 245
+        60 | 12, 13, 124, 134, 235
+        60 | 12, 13, 124, 135, 45
+        60 | 12, 13, 124, 135, 145
+       120 | 12, 13, 124, 135, 245
+       120 | 12, 13, 124, 145, 345
+       120 | 12, 123, 124, 34, 135
+        60 | 12, 123, 124, 135, 245
+        60 | 12, 123, 34, 134, 245
+       120 | 12, 123, 134, 145, 245
+        60 | 123, 124, 134, 125, 235
+        12 | 123, 124, 135, 245, 345
+
+```
