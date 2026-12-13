@@ -53,7 +53,7 @@ Build \(M\) with the exit-rate sum on its diagonal and negatives of transition r
 \[
 V=\det\begin{pmatrix}M&b\\-e^\top&0\end{pmatrix}.
 \]
-The graph is connected even if both chords are absent. At every physical parameter point a sequence of positive-rate steps reaches absorption from every nonabsorbing state. The embedded finite jump chain is transient: there are a common finite step bound and positive lower probability for absorption within that bound. Its transient matrix \(R\) satisfies \(\rho(R)<1\). After extracting positive row sums, \(M\) has factor \(I-R\); \(\det(I-tR)\) stays nonzero for \(0\le t\le1\) and starts at one, so **\(U>0\)**. By the Schur complement and equal mass of the singleton states, \(\Phi=V/(2U)\).
+The graph is connected even if both chords are absent. At every physical parameter point a sequence of positive-rate steps reaches absorption from every nonabsorbing state. The embedded finite jump chain is transient: there are a common finite step bound and positive lower probability for absorption within that bound. Its transient matrix \(R\) satisfies \(\rho(R)<1\). After factoring out the positive total exit rate from each row, \(M\) has factor \(I-R\); \(\det(I-tR)\) stays nonzero for \(0\le t\le1\) and starts at one, so **\(U>0\)**. By the Schur complement and equal mass of the singleton states, \(\Phi=V/(2U)\).
 
 Put \(d(r)=7r^2+(7-L)r+L\) and \(7P=A(r-1)(7r^2+1)+hd(r)\). The polynomial identity is
 \[
