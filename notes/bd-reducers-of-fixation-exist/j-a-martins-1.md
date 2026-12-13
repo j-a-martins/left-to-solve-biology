@@ -179,3 +179,249 @@ for x in range(1,11):
             assert sign(g)==formula_sign(20,x,y,r), (x,y,r)
 print(checked, "labelled-chain exact sign checks, including zero and equal chords.")
 ```
+
+---
+
+## Three non-neutral crossings on four sites: a sharp bound for split cross weights
+
+**Supplementary result.** A statement about a finite Markov chain under uniform initialization. The calculation is exact. It is not a claim of publication priority, challenge acceptance, or prediction about living systems.
+
+### The result in one example
+
+On sites \(A_0,A_1,B_0,B_1\) take this symmetric matrix of undirected edge weights:
+
+\[
+W=\begin{pmatrix}
+0&1&2&12\\1&0&12&2\\2&12&0&20\\12&2&20&0
+\end{pmatrix}.
+\]
+
+Under birth–death updating a parent is chosen in proportion to its fitness and replaces one neighbour selected in proportion to the edge weights. Starting with one uniformly placed mutant of fitness \(r>0\) against residents of fitness one, write
+\[
+G(r)=\frac{r^3}{(1+r)(1+r^2)}-\Phi_W(r)
+\]
+for the well-mixed fixation probability minus that on the graph. The sign of this gap is exactly the sign of
+\[
+(r-1)\left(9737169042r^3-7978500416r^2+1862674039r-104005413\right).
+\]
+The following signs were checked both on the polynomial and by an independent solve of all 14 transient configurations with exact rational one-step probabilities, including holding events.
+
+| \(r\) | \(1/20\) | \(1/10\) | \(1/3\) | \(1/2\) | \(1\) | \(2\) |
+| --- | --- | --- | --- | --- | --- | --- |
+| \(G(r)\) | + | − | + | − | 0 | + |
+
+The cubic therefore has exactly three distinct positive roots, one in each of \((1/20,1/10),(1/10,1/3),(1/3,1/2)\). All are simple. There is also the neutral crossing. This behaviour cannot occur with equal cross weights, even if both within-pair weights are allowed to vary.
+
+**Sharp theorem.** For every connected symmetric four-site graph invariant under simultaneously swapping the two A sites and the two B sites, either \(G\equiv0\) or:
+- At most three distinct positive zeros other than neutrality are possible.
+- Any such zeros lie on the same side of one. There is at most one above one. Thus two or more non-neutral zeros must all fall below one.
+- The example above attains three, and all three are sign changes. The example is not isolated: the four strict signs at the positive test points below one persist on an open neighbourhood of these weights.
+
+The rest of the note proves the theorem, including degenerate parameter cases, and gives a rule for determining the signs at any fitness.
+
+### Parameterization and exact polynomial certificate
+
+Give the pairs internal weights \(w,v\ge0\), the two \(A_i B_i\) edges weight \(c\ge0\), and the other two cross edges weight \(e\ge0\). Connectivity requires \(c+e>0\). If a cross weight is zero, at least one internal edge must also be present. Put
+\[
+x=\frac{c+e}{w+c+e},\qquad y=\frac{c+e}{v+c+e},\qquad t=\frac{c}{c+e},\qquad
+\alpha=t(1-t),\quad b=2-\alpha,\quad s=x+y,\quad u=(x-y)^2.
+\]
+Then \(0<x,y\le1,\ 0\le\alpha\le1/4,\ 0<s\le2,\ 0\le u<1\). Define
+\[
+\begin{aligned}
+K&=2(4-s)(s-u+2),\\
+C&=4-2s^2-2u+\alpha(s^2-u),\\
+N&=\alpha(s^3-2s^2+su+4u)-2s^2+4s-2u+8,\\
+A&=4(1-u)[\alpha(s^2+su)+s^3-5s^2-su+2s+3u+4],\\
+P(r)&=A(r-1)(br^2+\alpha)+C[Kb\,r(r+1)+N(1-r)].
+\end{aligned}
+\]
+The gap has sign \(\operatorname{sgn}[u(r-1)P(r)]\).
+
+To verify this identity without numerical inference, index each configuration by the mask of its mutant vertices, using bit 0 for \(A_0\) through bit 3 for \(B_1\). The simultaneous swap preserves all transition rates. The eight transient orbits are
+\[
+\{1,2\},\{4,8\},\{3\},\{12\},\{5,10\},\{6,9\},\{7,11\},\{13,14\}.
+\]
+The normalized replacement probabilities of parents in A are \(1-x\) within A and \(xt,x(1-t)\) across pairs, and likewise with \(y\) for B. For each orbit representative the rate to change the type of a site is the parent's fitness times the appropriate replacement probability. The common reproduction normalizer cancels row by row. Let \(M\) contain the sum of exit rates on the diagonal and negatives of transition rates to other transient orbits off-diagonal. Let \(f\) be the column of rates to full fixation and \(l\) the column indicating the first two orbits. Set
+\[
+U=\det M,\qquad V=\det\begin{pmatrix}M&f\\-l^\top&0\end{pmatrix}.
+\]
+Every transient state has a positive-rate path to absorption, by connectivity. Finiteness gives a common finite time bound and positive lower probability for absorption within that bound. The transient jump matrix \(R\) thus has spectral radius below one, and \(\det(I-\lambda R)>0\) on \([0,1]\) by continuity from one and nonsingularity. Positive row scaling gives \(U>0\). The two singleton orbits have equal initial mass, so the Schur complement yields \(\Phi_W=V/(2U)\).
+
+The polynomial identity checked by the companion program is
+\[
+b\,[2r^3U-(1+r)(1+r^2)V]
+ = r^3(r-1)(r+1)^2u\,P(r).
+\]
+The left side is \(2bU(1+r)(1+r^2)G(r)\), with positive multiplier. Each of the eight rows contributing rates is separately affine in \(x,y,t,r\); the border row is constant. The left side consequently has individual degrees at most \((8,8,10,11)\). On the right, \(A\) has degree at most five, \(K,N\) at most three, and \(C\) at most two in either of \(x,y\). With the outer \(u\) the bound is seven in each. Dependence on \(t\) is at most quadratic in \(\alpha\), hence degree four, and degree in \(r\) is at most nine. It therefore suffices to check a rectangular grid of 9, 9, 11 and 12 distinct nodes respectively. The verifier uses \(x,y=1/9,\ldots,9/9\), \(t=1/12,\ldots,11/12\), \(r=1,\ldots,12\); multiplying eight rows by 108 multiplies both determinants by \(108^8\). The 10,692 exact checks establish the identity by repeated univariate interpolation, including at the physical boundaries. For the example \(x=14/15,\ y=14/34,\ t=2/14\); \(P\) is the displayed integer cubic times the positive factor \(256b/1078203909375\).
+
+### Why all the extra crossings are on one side
+
+The case \(u=0\) gives equality. Otherwise set \(L=N/K\). We have \(K>0\) and \(1/2\le L<1\), since
+\[
+N-\tfrac12 K=s(2-s)(1-\alpha s)+u[(2-s)+\alpha(s+4)]\ge0
+\]
+and
+\[
+K-N=8-(6-2s)u+\alpha[s^2(2-s)-(s+4)u]
+\ge 8-6-\tfrac64>0.
+\]
+In particular \(d(r)=b r^2+(b-L)r+L>0\). Hence
+\[
+P(r)/d(r)=A T(r)+CK,\qquad T(r)=\frac{(r-1)(br^2+\alpha)}{d(r)}.
+\]
+If \(A=0\) the sign is constant after dividing out \(r-1\), unless \(C=0\) as well, when the gap vanishes identically. If \(A\ne0\), any extra root solves \(T(r)=-CK/A\). The sign of \(T\) is precisely the sign of \(r-1\) on the positive axis. All extra roots therefore lie on the same side of neutrality; if \(C=0\), none is non-neutral. Also \(P\) is cubic for \(A\ne0\), proving the three-root bound.
+
+For an exact count on each side differentiate:
+\[
+\frac{d(r)^2 T'(r)}b =
+W_*(r)=b r^4+2(b-L)r^3+2(2L-1)r^2-2(L-\alpha)r+\alpha.
+\]
+For \(r\ge1\) combine the first and fourth terms to bound their sum below by \((2+\alpha-2L)r>0\). The other terms are nonnegative. Thus \(T\) is strictly increasing from zero to infinity above neutrality. When \(AC<0\) exactly one root is above one; when \(AC>0\) only subneutral roots are possible.
+
+For \(0<r<1\), \(W_*''(r)>0\), \(W_*'(0)<0\) and \(W_*'(1)>0\). There is one minimum. If it is nonnegative, \(T\) is strictly increasing. If it is negative and \(\alpha>0\), there are two interior critical points of \(T\), a local maximum and a local minimum in that order. If \(\alpha=0\), only the interior minimum of \(T\) remains, since \(W_*(0)=0\) and \(W_*'(0)<0\). Compare \(-CK/A\) to \(T(0)=-\alpha/L\), the interior extremal values and \(T(1)=0\) on these monotone intervals. Endpoints at zero and one are excluded for non-neutral roots; equality at an interior extremum counts once and gives tangency. This provides a sign/count rule without fitting a curve or relying on floating-point sampling.
+
+### Relation to prior work and reproduction
+
+[The challenge](https://lefttosolve.com/biology/p/bd-reducers-of-fixation-exist) asks for existence of a strict reducer. [PR #17](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/17) supplies a witness. [PR #164](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/164) treats minimum order and equal cross edges. [PR #284](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/284) supplies the eight-orbit framework and classifies the tangent locus. In its notation \(C=-4g\); its statement for unequal degrees off that locus gives the change of sign near neutrality. The question pursued here is distinct: how many *other* sign changes can a fixed graph have along the positive fitness axis? The upper bound and the sharp three-crossing witness concern the indicated symmetry family, not all four-site graphs. Priority beyond the inspected material remains to be checked.
+
+Save the following standard-library block as `verify_split_crossings.py` and run:
+
+    python3 -I verify_split_crossings.py
+
+```python
+"""Exact interpolation certificate and independent labelled check (Python 3)."""
+from fractions import Fraction as F
+
+# Eight orbits under the simultaneous transposition (0 1)(2 3).
+ORBIT = [(1, 2), (4, 8), (3,), (12,), (5, 10), (6, 9), (7, 11), (13, 14)]
+INDEX = {mask: j for j, pair in enumerate(ORBIT) for mask in pair}
+
+
+def require(ok, message):
+    if not ok:
+        raise ArithmeticError(message)
+
+
+def determinants(B):
+    """Fraction-free elimination of the eight rows and one border row."""
+    M = [row[:] for row in B] + [[-1, -1, 0, 0, 0, 0, 0, 0, 0]]
+    previous = 1
+    for j in range(8):
+        pivot = M[j][j]
+        require(pivot > 0, "nonpositive transient pivot")
+        for i in range(j+1, 9):
+            c = M[i][j]
+            for k in range(j+1, 9):
+                M[i][k], rem = divmod(pivot*M[i][k] - c*M[j][k], previous)
+                require(not rem, "inexact elimination")
+        previous = pivot
+    return previous, M[8][8]
+
+
+def quotient_rows(i, j, k):
+    """Return the two coefficients in B0+r*B1, with all eight rows scaled by 108."""
+    rates = [
+        [0, 12*(9-i), i*k, i*(12-k)],
+        [12*(9-i), 0, i*(12-k), i*k],
+        [j*k, j*(12-k), 0, 12*(9-j)],
+        [j*(12-k), j*k, 12*(9-j), 0],
+    ]
+    blocks = [[[0]*9 for _ in ORBIT] for _ in range(2)]
+    for row, orbit in enumerate(ORBIT):
+        mask = orbit[0]
+        for src in range(4):
+            kind = (mask >> src) & 1
+            B = blocks[kind][row]
+            for dst, rate in enumerate(rates[src]):
+                if ((mask >> dst) & 1) == kind:
+                    continue
+                target = mask ^ (1 << dst)
+                B[row] += rate
+                if target == 15:
+                    B[8] += rate
+                elif target:
+                    B[INDEX[target]] -= rate
+    return blocks
+
+
+def polynomial(x, y, t):
+    """Return alpha, u and coefficients in increasing r-order for the bracket."""
+    s, u, a = x+y, (x-y)**2, t*(1-t)
+    b = 2-a
+    K = 2*(4-s)*(s-u+2)
+    C = 4-2*s*s-2*u+a*(s*s-u)
+    N = a*(s**3-2*s*s+s*u+4*u)-2*s*s+4*s-2*u+8
+    A = 4*(1-u)*(a*(s*s+s*u)+s**3-5*s*s-s*u+2*s+3*u+4)
+    coeff = [C*N-a*A, C*(K*b-N)+a*A, b*(C*K-A), b*A]
+    return a, u, coeff
+
+
+def interpolate():
+    count = 0
+    for i in range(1, 10):
+        for j in range(1, 10):
+            for k in range(1, 12):
+                B0, B1 = quotient_rows(i, j, k)
+                a, u, coeff = polynomial(F(i,9), F(j,9), F(k,12))
+                for r in range(1, 13):
+                    M = [[c+r*d for c, d in zip(row0, row1)]
+                         for row0, row1 in zip(B0, B1)]
+                    U, V = determinants(M)
+                    P = sum(c*r**m for m, c in enumerate(coeff))
+                    left = (2-a)*(2*r**3*U - (1+r)*(1+r*r)*V)
+                    right = 108**8 * r**3 * (r-1) * (r+1)**2 * u * P
+                    require(left == right, ("identity", i, j, k, r))
+                    count += 1
+    print(count, "exact eight-orbit identities; degrees (8,8,10,11).")
+
+
+def labelled_gap(r):
+    """Independent 14-state rational solve using unscaled one-step probabilities."""
+    W = [[0, 1, 2, 12], [1, 0, 12, 2], [2, 12, 0, 20], [12, 2, 20, 0]]
+    matrix = []
+    for S in range(1, 15):
+        fit = [r if S & (1 << k) else F(1) for k in range(4)]
+        row = [F(0)]*15
+        row[S-1] = F(1)
+        for parent in range(4):
+            for child, w in enumerate(W[parent]):
+                if not w:
+                    continue
+                prob = fit[parent]/sum(fit) * F(w, sum(W[parent]))
+                T = S | (1 << child) if S & (1 << parent) else S & ~(1 << child)
+                if T == 15:
+                    row[-1] += prob
+                elif T:
+                    row[T-1] -= prob
+        matrix.append(row)
+    for k in range(14):
+        v = matrix[k][k]
+        matrix[k] = [x/v for x in matrix[k]]
+        for j in range(14):
+            if j != k:
+                z = matrix[j][k]
+                matrix[j] = [x-z*y for x,y in zip(matrix[j], matrix[k])]
+    phi = sum(matrix[(1 << k)-1][-1] for k in range(4))/4
+    return r**3/((1+r)*(1+r*r)) - phi
+
+
+def witness():
+    a, _, P = polynomial(F(14,15), F(14,34), F(2,14))
+    Z = [-104005413, 1862674039, -7978500416, 9737169042]
+    require(P == [(2-a)*F(256,1078203909375)*c for c in Z], "wrong cubic")
+    for r, sign in [(F(1,20),1), (F(1,10),-1), (F(1,3),1), (F(1,2),-1),
+                    (F(1),0), (F(2),1)]:
+        gap = labelled_gap(r)
+        require((gap > 0)-(gap < 0) == sign, ("labelled", r))
+        test = (r-1)*sum(c*r**m for m,c in enumerate(Z))
+        require((test > 0)-(test < 0) == sign, ("cubic", r))
+        print("r =", str(r), "labelled gap sign =", sign)
+
+
+if __name__ == "__main__":
+    witness()
+    interpolate()
+    print("All checks passed.")
+
+```
