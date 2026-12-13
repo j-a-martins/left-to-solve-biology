@@ -466,3 +466,137 @@ if __name__ == "__main__":
     print("All checks passed.")
 
 ```
+
+---
+
+## Why four sites are necessary for the three-crossing example
+
+**Minimum-order supplement.** This is an analytic minimum-order argument for the examples in the split-crossing analysis above, not an additional claim about reducer existence.
+
+### A reciprocal quadratic on three sites
+
+Consider any strongly connected loopless three-site replacement matrix \(W\) with nonnegative entries and row sums one. It need not be symmetric or reversible. As in the companion note, use birth–death updating, fitnesses \(r>0\) and one, and uniformly place the initial mutant. Define \(G(r)=r^2/(1+r+r^2)-\Phi(r)\).
+
+**Theorem.** Either the gap vanishes identically or it has at most one non-neutral positive zero on each side of one. If either exists then both exist, are simple, and are reciprocals. The undirected path with edge weights 2 and 1 attains this bound. Consequently **four is the smallest number of sites that can support two distinct non-neutral zeros on the same side of one, or three anywhere**, even when directed loopless replacements are admitted for the lower bound. Four-site attainability holds with symmetric, strictly positive off-diagonal weights. The upper bound of three in the companion note concerns its particular four-site symmetry family, not arbitrary four-site graphs.
+
+For site \(i\), let \(f_i\) be fixation probability from a singleton mutant there and \(e_i\) fixation probability from the complementary doubleton. Set \(\tau_i=\sum_j W_{ji}>0\). For \(i\ne j\) put \(Q_{ij}=W_{ik}\), where \(k\) is the remaining site, and \(Q_{ii}=0\). The rows of \(Q\) sum to one; column \(j\) sums to \(2-\tau_j\), because the two sites different from \(j\) each distribute unit mass between the other two. Dropping the common reproduction normalizer from each row, the first-step equations are
+\[
+(r+\tau_i)f_i=r\sum_j Q_{ij} e_j,\qquad
+(1+r\tau_i)e_i=r\tau_i+\sum_jQ_{ij} f_j .
+\]
+Write \(F=\sum_i f_i,\ E=\sum_i e_i\). Summing each system and eliminating the weighted sums gives
+\[
+(r+2)F-(2r+1)E=-3r.
+\]
+Complementation gives \(E(r)=3-F(1/r)\), hence
+\[
+(r+2)F(r)+(2r+1)F(1/r)=3(r+1).
+\]
+The well-mixed expression \(3r^2/(1+r+r^2)\) satisfies the same identity. Subtracting and using \(\Phi=F/3\) yields \((r+2)G(r)+(2r+1)G(1/r)=0\).
+
+Let \(U\) denote the determinant of the six equations on their left after all unknowns are moved there. This is nonsingular for \(r>0\) by finite-state absorption. Complementation swaps both block rows and block columns while replacing \(r\) by \(1/r\) and multiplying each row by \(r\). Thus \(U(r)=r^6U(1/r)\). By Cramer's rule,
+\[
+H(r)=3U(r)(1+r+r^2)G(r)
+\]
+is polynomial of degree at most eight. The two reciprocity relations imply the polynomial identity
+\[
+(r+2)H(r)+(2r+1)r^8H(1/r)=0 .
+\]
+At zero, \(U(0)=\prod_i\tau_i>0\); the solution is analytic there and all \(e_i(0)=f_i(0)=0\). The first equation then gives \(f_i=O(r^2)\), so \(r^2\) divides \(H\). Consequently the second summand of the polynomial identity has degree at most seven, forcing \(\deg H\le6\) unless \(H=0\). Substituting \(r=1\) and \(r=-1/2\) shows both are roots. Write \(H=r^2(r-1)(2r+1)P\). The identity reduces to \(P(r)=r^2P(1/r)\), i.e.
+\[
+P(r)=A(r^2+1)+Br
+\]
+for real constants depending only on the replacement matrix. For \(r>0\) divide by \(r\): \(r+1/r\) decreases strictly from infinity to two, then increases strictly back to infinity. This proves the theorem, including degenerate \(A=0\). With one site or two loopless sites the uniform fixation probability matches the well-mixed expression identically.
+
+### A sharp path example, and the transition interval
+
+For an undirected path, label the centre first. The probabilities of centre-to-leaf replacement are \(a\) and \(1-a\), \(0<a<1\). Each leaf replaces the centre with probability one when selected. Write
+\[
+m=a(1-a),\quad D_1=a+r(1-a)(r+a),\quad D_2=1-a+ra(r+1-a).
+\]
+The leaf singleton probabilities are \(f_1=r^2(1-a)/D_1,\ f_2=r^2a/D_2\). The centre singleton probability is \([a(r+a)f_1+(1-a)(r+1-a)f_2]/(r+2)\). Substituting in the gap gives
+\[
+G(r)=\frac{r^2(r-1)[2(m^2-5m+1)(r^2+1)+(5m^2-22m+5)r]}
+{3(1+r+r^2)(r+2)D_1D_2}.
+\]
+Inside the square brackets the leading coefficient vanishes at \(m_0=(5-\sqrt{21})/2\) and the value at one vanishes at \(m_1=(7-2\sqrt{10})/3\), using the smaller root in the physical interval \(0<m\le1/4\). Since \(0<m_0<m_1<1/4\), the two reciprocal non-neutral roots exist exactly when \(m_0<m<m_1\). At \(a=2/3\), the square bracket is \(-(2r-5)(5r-2)/81\), giving the two extra crossings \(2/5\) and \(5/2\).
+
+The companion standard-library verifier solves the labelled one-step equations including self-transitions. After clearing the common reproduction normalizer, direct Cramer polynomials for the gap have degree at most \((6,8)\) in \((a,r)\). The displayed expression has numerator and denominator degrees at most \((4,7)\). Cross-multiplication therefore requires degree bounds only \((10,15)\); equality on the 11 by 16 grid certifies the path identity. The general three-site theorem above does not rely on the checker.
+
+    python3 -I verify_three_site.py
+
+### Relation to the earlier argument
+
+[PR #164](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/164) already gives a reciprocal-fitness identity for undirected three-site graphs and uses it to exclude strict reducers. The proof here recovers it by summing the equations, allows nonsymmetric loopless transition probabilities, and uses the determinant degree to reduce the remaining sign problem to a reciprocal quadratic. The minimum-order claim here is about the number and location of crossings, not about the existence of reducers.
+
+
+Save the following block as `verify_three_site.py` to replay the path check.
+
+```python
+"""Exact path-polynomial check; the general three-site theorem has an analytic proof."""
+from fractions import Fraction as F
+
+
+def require(ok, msg):
+    if not ok:
+        raise ArithmeticError(msg)
+
+
+def path_gap(a, r):
+    # Direct labelled solve, with normalized probabilities and holding events.
+    W = [[0, a, 1-a], [1, 0, 0], [1, 0, 0]]
+    mat = []
+    for S in range(1,7):
+        row = [F(0)]*7
+        row[S-1] = F(1)
+        fit = [r if S & (1 << i) else F(1) for i in range(3)]
+        for i in range(3):
+            for j in range(3):
+                prob = fit[i] * W[i][j] / sum(fit)
+                T = S | (1 << j) if S & (1 << i) else S & ~(1 << j)
+                if T == 7:
+                    row[-1] += prob
+                elif T:
+                    row[T-1] -= prob
+        mat.append(row)
+    for k in range(6):
+        pivot = mat[k][k]
+        mat[k] = [v/pivot for v in mat[k]]
+        for i in range(6):
+            if i != k:
+                z = mat[i][k]
+                mat[i] = [v-z*u for v,u in zip(mat[i], mat[k])]
+    return r**2/(1+r+r*r) - sum(mat[i][-1] for i in (0,1,3))/3
+
+
+def residual(a, r):
+    m = a*(1-a)
+    return 2*(m*m-5*m+1)*(r*r+1) + (5*m*m-22*m+5)*r
+
+
+def proposed_gap(a, r):
+    d1 = a + r*(1-a)*(r+a)
+    d2 = 1-a + r*a*(r+1-a)
+    return r**2*(r-1)*residual(a,r)/(3*(1+r+r*r)*(r+2)*d1*d2)
+
+
+def main():
+    count = 0
+    for i in range(1,12):
+        a = F(i,12)
+        for j in range(1,17):
+            r = F(j,4)
+            require(path_gap(a,r) == proposed_gap(a,r), ("path",a,r))
+            count += 1
+    print(count, "exact path identities; cross-multiplied degrees at most (10,15).")
+    for r in [F(2,5), F(1), F(5,2)]:
+        require(path_gap(F(2,3),r) == 0, ("root",r))
+    for r in [F(1), F(2), F(3)]:
+        require(residual(F(2,3),r) == -(2*r-5)*(5*r-2)/81, ("factor",r))
+    print("Verified the 2:1 path roots 2/5, 1, 5/2.")
+
+
+if __name__ == "__main__":
+    main()
+
+```
