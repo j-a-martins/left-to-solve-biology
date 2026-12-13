@@ -530,3 +530,387 @@ Orbit size | Positive supports, by row index
         12 | 123, 124, 135, 245, 345
 
 ```
+
+---
+
+## Critical complete 1-Dollo matrices through six rows
+
+**Supplementary finite result, 13 December 2026.** This note extends the five-row check in [PR 537](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/537). It also gives an elementary characterization for at most three columns, with **arbitrarily many rows**. It is not a priority claim for the recognition problem or a verified Turing-machine proof. All arrays are abstract Boolean matrices.
+
+### 1. Statement
+
+Use the proposed [PR 69](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/69) convention. A nonempty rectangular list of Boolean rows is feasible if some finite rooted tree with zero root has those leaf states, gaining each coordinate exactly once and losing it at most once in total. Unchanged edges and simultaneous changes of different coordinates are allowed. A matrix is **critical** if infeasible but feasible after deleting any one row or any one column.
+
+A column is its positive support. A rooted tree's clades are its descendant leaf sets. A nonempty support is feasible on this tree if it is a clade, or a clade minus one proper subclade; the two boundaries are precisely the gain and optional loss. Different columns can share boundaries. This characterization and unrestricted recognition are discussed in [PR 340](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/340), [PR 481](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/481) and [the December 2026 preprint](https://hexagonmath.org/pdf/2612.01566v1). For a required empty column insert an extra vertex above the clade tree and below a zero root, gaining the empty columns there and immediately losing them on entry to the clade tree. A root stem also permits full-support gains. Branches may be resolved into binary forks without removing any clade. Projecting each clade onto any nonempty row subset preserves feasibility, since intersection commutes with set difference; newly empty columns use the same stem construction.
+
+Repeated columns and repeated rows are never required for a critical obstruction: a repeated column can reuse its cover and a repeated row an unchanged sibling. Empty, singleton, full and co-singleton supports are always coverable and thus absent from a critical obstruction. There are no critical matrices below four rows. Count unordered families of **distinct** column supports, with row labels either fixed or identified up to permutation. Do **not** quotient by complementing columns, because the root is fixed.
+
+| Rows | Columns | Row-labelled families | Orbits under row permutations |
+|---:|---:|---:|---:|
+| 4 | 4 | 3 | 1 |
+| 5 | 4 | 155 | 4 |
+| 5 | 5 | 1,764 | 22 |
+| 6 | 3 | 120 | 1 |
+| 6 | 4 | 4,650 | 13 |
+| 6 | 5 | 55,080 | 95 |
+| 6 | 6 | 17,640 | 33 |
+
+There are **142 orbits on exactly six rows** and **169 through six rows**. For a nonempty rectangular matrix with at most six rows, infeasibility is equivalent to containing one of these 169 representatives after row and column restriction and relabelling. The forward implication follows by repeatedly deleting while infeasibility survives. The converse is heredity of feasibility.
+
+### 2. A noncomputational corollary: three columns
+
+For exactly three columns and arbitrary positive row count, the matrix is infeasible **if and only if** its rows include all six of
+
+    100   010   001   110   101   011.
+
+For necessity of rejecting that pattern, the three gain clades intersect pairwise by the three doubletons. Hence they form a nested chain. Choose an innermost coordinate c; call the others a and b. Every row carrying c is below both other gains. The loss of a must contain the c-only row and the bc row but not the ac row. The loss of b must contain the c-only row and the ac row but not the bc row. These loss clades would cross, impossible.
+
+Conversely, a missing nonconstant row can, after permuting coordinates, be taken to be 100 or 110. Here are explicit state trees covering every other possible row:
+
+- Missing 100: use the chain 000 → 010 → 011 → 111, then branch from 111 to 110 and separately to 101 → 001.
+- Missing 110: use the chain 000 → 100 → 101 → 111 → 011, then branch from 011 to 001 and separately to 010.
+
+Each coordinate is gained once and lost at most once. Attach unchanged leaves to observe internal states. Restrict to the requested rows and duplicate observations as needed. Empty coordinates have already been addressed. Fewer than three columns are always feasible, e.g. by padding with zeros and dropping the unused coordinates. This proof uses neither enumeration nor a numerical conjecture.
+
+### 3. Complete census without enumerating 2⁵⁰ families
+
+There are 50 nontrivial supports on six labelled rows. For each of the 945 unordered rooted binary trees let M be the mask of nontrivial supports it covers. Discard masks strictly contained in another. The 720 maximal masks belong to four row-permutation orbits:
+
+| Mask size | Number of labelled maximal masks |
+|---:|---:|
+| 10 | 90 |
+| 14 | 180 |
+| 16 | 90 |
+| 18 | 360 |
+
+**One-deletion cover lemma.** Every critical family, up to row permutation, has the form H ∪ {t}, where H is contained in one of these four representative masks S and t lies outside S. Indeed, delete any t. The remainder is covered by a binary tree and hence by some maximal mask; that mask cannot contain t. Transport this pair by a single row permutation to the representative. This argument works at arbitrary sizes; the four-mask count is specific to six rows.
+
+In `census.py`, for each representative S and each t outside it, one truth-vector bit represents a subset H of S. Feasibility tests for H ∪ {t} are ORs over tree masks containing t. On deleting a row the test instead uses projected supports against trees on the remaining rows. For every other column i in H, feasibility of its deletion is a truth-vector lookup shifted by 2ⁱ positions, with i the local zero-based index in S. Deleting t is feasible by design. Thus the exhaustive finite check covers only
+
+    40·2¹⁰ + 36·2¹⁴ + 34·2¹⁶ + 32·2¹⁸ = 11,247,616
+
+subset slots. Slots can overlap. They are **not** 11,247,616 distinct matrices. To identify isomorphisms the program orders rows by the multiset of sizes of their incident supports, tries every permutation within each tie and takes the least encoded family. This profile is invariant under relabelling, and equal final encodings give an explicit isomorphism. The multiplicity of the least encoding is the stabilizer order.
+
+### 4. Independent enumeration by anchored transversals
+
+The second program, `audit.py`, shares no Python code with the first. Its legality oracle is the fixed-fork criterion of [PR 262](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/262). At a fork with children A and B, a support V passes if it misses the fork, is globally confined to A or to B, or fills at least one child. To see the converse, take the least clade G containing a nonempty V. If the zeros in G are nonempty, take their least enclosing clade L. If L contains any positive, it has zeros in both children. If L=G, both children also contain positives by minimality of G; if L is smaller, some positive lies outside L. Either way the fork at L fails. So passing all forks gives a clade of zeros removable from G. The forward implication follows by placing the single loss below the gain. A subset recursion on the row labels combines all child masks with these local fork masks.
+
+For each size t = 2, 3, 4 fix one distinguished support a on the first t labels. Work over **all labelled** maximal masks S omitting a. For H ⊆ S to become infeasible upon adding a, it must meet each set S ∖ W for W a maximal mask containing a. Otherwise W covers H ∪ {a}. Enumerate the inclusion-minimal hitting sets of these differences, adding one requirement at a time: keep previous transversals that hit it, extend the misses by one element and suppress extensions containing a kept transversal. Two different misses cannot give strictly nested extensions, since each adds exactly one new element from the requirement. Minimality under deleting a is automatic. Finally test every row deletion against the independent fork masks.
+
+The audit finds 10,602, 4,836 and 9,630 critical families containing the anchored support of size 2, 3 and 4 respectively. For families of k columns the labelled count is the sum of those size-specific anchored counts at k, each multiplied by the number of possible anchors of its size, divided by k. As a stronger check, the auditor expands every supplied representative under **all** row permutations, verifies orbit sizes and disjointness, and compares the complete anchored sets, not just totals. All agree.
+
+### 5. Scope and replay
+
+Neither 169 nor six is a universal cutoff. For any length ℓ ≥ 4, take the ℓ edge pairs of a simple cycle on ℓ rows as supports. A binary witness would have a two-leaf clade {x,y}. If x,y are adjacent, their two exterior neighbors are distinct; if not, use the two neighbors of x. In either case two crossing supports force distinct, crossing three-leaf gain clades containing {x,y}: a support crossing a clade C has unique gain C ∪ T, because its loss must lie inside C. This is impossible. Deleting an edge leaves a path, covered by nested suffixes of its vertex order (each adjacent pair is a suffix minus a smaller suffix). Deleting a row leaves a path plus singleton supports. Thus arbitrarily large critical matrices exist, consistent with the pair-support analysis in PR 262.
+
+Run Python 3.10+ without optimization; only the standard library is needed:
+
+    python3 -I census.py > catalogue.txt
+    python3 -I audit.py < catalogue.txt
+
+Each catalogue line contains m, orbit size, then the sorted decimal support masks with bit 0 denoting row 1. The first six-row line, for example, is `6 120 25 42 52`, encoding exactly the obstruction in §2. The 169-line catalogue's SHA-256 with UTF-8 and LF line endings is `9d2ce99111f82e1951d381bdcf9e4e24d50110f379ddd050bd694695656f57b6`. The finite statement is computational, not a Lean theorem. The unbounded three-column and cycle arguments are direct proofs.
+
+#### Standalone `census.py`
+
+```python
+"""Small critical 1-Dollo families without a 2^50 search. Pure combinatorics."""
+from collections import Counter, defaultdict
+from functools import cache
+from itertools import permutations, product
+from math import factorial
+from itertools import combinations
+from hashlib import sha256
+import sys
+
+def atoms(u):
+    while u:
+        a = u & -u
+        yield a
+        u ^= a
+
+
+def covers(family):
+    # A missing loss is allowed. The empty support uses a gain followed by a loss.
+    return family | {a & ~b for a in family for b in family if b & ~a == 0}
+
+
+@cache
+def trees(u):
+    """Independent oracle: enumerate all rooted binary trees, unordered children."""
+    if u.bit_count() == 1:
+        return (frozenset([u]),)
+    out = []
+    left = (u - 1) & u
+    while left:
+        if left & (u & -u):
+            for f in trees(left):
+                for g in trees(u ^ left):
+                    out.append(f | g | {u})
+        left = (left - 1) & u
+    return tuple(out)
+
+
+def truth_var(k, i):
+    """Bit f is set iff family number f has column i; k = number of variables."""
+    if k < 3:
+        return sum(1 << f for f in range(1 << k) if f & (1 << i))
+    if i < 3:
+        return int.from_bytes(bytes([(0xaa, 0xcc, 0xf0)[i]]) * (1 << (k-3)), 'little')
+    n = 1 << (i-3)
+    return int.from_bytes((bytes(n) + b'\xff' * n) * (1 << (k-i-1)), 'little')
+
+
+def canonical(f,m):
+    """Align rows by their profile; permute only ties and compute stabilizer."""
+    buckets=defaultdict(list)
+    for i in range(m):
+        profile=tuple(sorted(t.bit_count() for t in f if t & (1 << i)))
+        buckets[profile].append(1 << i)
+    parts=[]
+    j=0
+    for p in sorted(buckets):
+        k=len(buckets[p])
+        parts.append([dict(zip(buckets[p],a)) for a in permutations([1 << i for i in range(j,j+k)])])
+        j += k
+    best=None
+    for assignment in product(*parts):
+        renaming={a:b for sub in assignment for a,b in sub.items()}
+        image=tuple(sorted(sum(renaming[a] for a in atoms(t)) for t in f))
+        if best is None or image < best:
+            best=image
+            multiplicity=1
+        elif image == best:
+            multiplicity+=1
+    return best, factorial(m)//multiplicity
+
+
+def masks(cols, y):
+    return {frozenset(t for t in cols if t & y in can) for tree in trees(y)
+            for can in [covers(tree)]}
+
+
+def critical_candidates(s, cols, ok, restricted):
+    """One support t outside s and any subset of s. Test all subsets in parallel."""
+    s=tuple(sorted(s))
+    k=len(s)
+    full=(1 << (1 << k)) - 1
+    bits=[truth_var(k,i) for i in range(k)]
+    @cache
+    def allowed(forbidden):
+        bad=0
+        for i in forbidden:
+            bad |= bits[i]
+        return full ^ bad
+
+    def tables(collection):
+        out={t:0 for t in set(cols)-set(s)}
+        for w in collection:
+            accepts=allowed(tuple(i for i,v in enumerate(s) if v not in w))
+            for t in w:
+                if t in out:
+                    out[t] |= accepts
+        return out
+    yes=tables(ok)
+    rowyes=[tables(r) for r in restricted]
+    for t in sorted(yes):
+        candidate=full ^ yes[t]
+        # Removing the distinguished t is guaranteed feasible. For every other
+        # support i, either it is absent or the deletion must be feasible.
+        for i,bi in enumerate(bits):
+            candidate &= (full ^ bi) | (yes[t] << (1 << i))
+        for y in rowyes:
+            candidate &= y[t]
+        while candidate:
+            b=candidate & -candidate
+            j=b.bit_length()-1
+            yield tuple(sorted([t]+[v for i,v in enumerate(s) if j & (1<<i)]))
+            candidate ^= b
+
+
+def run(m):
+    u=(1 << m) - 1
+    cols=tuple(t for t in range(1,u) if 2 <= t.bit_count() <= m-2)
+    ok=masks(cols,u)
+    restricted=[masks(cols,u ^ a) for a in atoms(u)]
+    maximal={w for w in ok if not any(w < v for v in ok)}
+    representatives=sorted(set(canonical(w,m)[0] for w in maximal))
+    print('m',m,'trees',len(trees(u)),'unique masks',len(ok),'maximal',len(maximal),
+          'representatives',Counter(map(len,representatives)),file=sys.stderr)
+    total=0
+    labelled=set()
+    for s in representatives:
+        total+=(len(cols)-len(s)) * (1<<len(s))
+        before=len(labelled)
+        labelled.update(critical_candidates(s,cols,ok,restricted))
+        print('  size',len(s),'candidates new',len(labelled)-before,file=sys.stderr)
+    print('raw subset slots',total,'candidates',len(labelled),file=sys.stderr)
+    orbits=dict(canonical(f,m) for f in labelled)
+    print('orbits',len(orbits),'labelled',sum(orbits.values()),file=sys.stderr)
+    return orbits
+
+def report(m, orbits):
+    by_size=Counter(map(len,orbits))
+    totals=Counter()
+    for f,n in orbits.items():
+        totals[len(f)] += n
+    print('critical (columns, orbits, labelled):',
+          [(k,by_size[k],totals[k]) for k in sorted(by_size)],file=sys.stderr)
+    expected={4:(1,3),5:(26,1919),6:(142,77490)}
+    assert (len(orbits),sum(orbits.values())) == expected[m]
+    return ''.join(f"{m} {n} "+' '.join(map(str,f))+'\n'
+                   for f,n in sorted(orbits.items(),key=lambda z:(len(z[0]),z[0])))
+
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('Assertions required; do not use -O.')
+    catalogue=''.join(report(m,run(m)) for m in (4,5,6))
+    print('SHA256, UTF-8 LF:',sha256(catalogue.encode('utf-8')).hexdigest(),file=sys.stderr)
+    sys.stdout.write(catalogue)
+
+
+```
+
+#### Standalone `audit.py`
+
+```python
+"""Independent audit: allowed-fork DP, anchored support and transversal enumeration."""
+from functools import cache
+from itertools import permutations
+from collections import Counter
+from math import comb
+import sys
+
+
+def bits(m):
+    while m:
+        b = m & -m
+        yield b
+        m ^= b
+
+
+def undominated(sets):
+    kept = []
+    for s in sorted(set(sets),key=int.bit_count):
+        if all(a & s != a for a in kept):
+            kept.append(s)
+    return kept
+
+
+def legal_sets(m):
+    u = (1<<m)-1
+    cols = [t for t in range(1,u) if 2 <= t.bit_count() <= m-2]
+    all_cols = sum(1 << t for t in cols)
+
+    def fork_masks(y):
+        @cache
+        def rec(w):
+            if w.bit_count()==1:
+                return {all_cols}
+            out=set()
+            a=(w-1)&w
+            while a:
+                b=w ^ a
+                if a < b:
+                    accepts=0
+                    for t in cols:
+                        v=t&y
+                        if (not v&w or not v&~a or not v&~b or
+                            not a&~v or not b&~v):
+                            accepts |= 1<<t
+                    out.update(l&r&accepts for l in rec(a) for r in rec(b))
+                a=(a-1)&w
+            return out
+        return [s^all_cols for s in undominated(all_cols^x for x in rec(y))]
+    legal=fork_masks(u)
+    restricted=[fork_masks(u^a) for a in bits(u)]
+    return cols,all_cols,legal,restricted
+
+
+def transversals(targets):
+    """Incremental minimal hitting sets, without enumerating all subsets."""
+    partial=[0]
+    for e in targets:
+        keep=[x for x in partial if x&e]
+        miss=[x for x in partial if not x&e]
+        if miss:
+            for a in bits(e):
+                # Only a kept transversal meeting e exactly at a can subsume
+                # an extension by a of a previously missing transversal.
+                blocked=[y^a for y in partial if y&e==a]
+                for x in miss:
+                    if not any(z&x==z for z in blocked):
+                        keep.append(x|a)
+        partial=keep
+    return partial
+
+
+def anchored(m):
+    cols,allcols,legal,restricted=legal_sets(m)
+    print('independent DP maximal masks',len(legal),Counter(x.bit_count() for x in legal))
+    # A row-deletion test is an AND of membership-bitsets of smaller tree masks.
+    witnesses=[{1<<t:sum(1<<j for j,s in enumerate(r) if s&(1<<t)) for t in cols}
+               for r in restricted]
+    def rowmin(x):
+        for table in witnesses:
+            possible=-1
+            for b in bits(x):
+                possible &= table[b]
+                if not possible:
+                    return False
+        return True
+
+    accepted={}
+    totals=Counter()
+    for t in range(2,m-1):
+        a=1<<((1<<t)-1)
+        W=[s for s in legal if s&a]
+        candidates=set()
+        for S in legal:
+            if S&a:
+                continue
+            targets=undominated(S&~w for w in W)
+            if targets[0]==0:
+                continue
+            for h in transversals(targets):
+                candidates.add(h|a)
+        checked={x for x in candidates if rowmin(x)}
+        print('anchor',t,'minimal NO',len(candidates),'critical',len(checked),
+              sorted(Counter(x.bit_count() for x in checked).items()),flush=True)
+        for x in checked:
+            totals[x.bit_count()] += comb(m,t)
+        accepted[t]=checked
+    assert all(n % k==0 for k,n in totals.items())
+    print('labelled by size',sorted((k,n//k) for k,n in totals.items()))
+    return accepted
+
+
+def verify_catalogue(m,reference,reps):
+    expect={t:set() for t in reference}
+    perms=[]
+    for p in permutations(range(m)):
+        perms.append([1 << sum(1<<p[j] for j in range(m) if a & (1<<j)) for a in range(1<<m)])
+    seen=set()
+    for n,*f in reps:
+        labelled={sum(p[a] for a in f) for p in perms}
+        assert len(labelled)==n and seen.isdisjoint(labelled)
+        seen |= labelled
+        for t,anchored_set in expect.items():
+            anchored_set.update(x for x in labelled if x & 1<<((1<<t)-1))
+    assert reference==expect
+    print('Full anchored sets match all',len(reps),'orbits and',len(seen),'labelled families.')
+
+
+if __name__=='__main__':
+    if not __debug__:
+        raise RuntimeError('Assertions required; do not use -O.')
+    entries={4:[],5:[],6:[]}
+    for line in sys.stdin:
+        m,n,*ts=map(int,line.split())
+        assert m in entries and n>0 and ts==sorted(set(ts)) and ts
+        assert all(0<t<1<<m and 2<=t.bit_count()<=m-2 for t in ts)
+        entries[m].append((n,*ts))
+    for m in entries:
+        verify_catalogue(m,anchored(m),entries[m])
+
+```
