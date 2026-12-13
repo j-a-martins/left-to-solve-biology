@@ -359,7 +359,7 @@ $$
 Here $L_n^* = \max L_n$. The proof expands $ND_N$ through its deficit
 $\kappa e^{-z}$ uniformly on the window and $H$ through its linear term;
 the common $-2/n$ multiplier cancels from the difference. The ordinary
-derivative error in (6) is $O(1/\log N)$ and the second derivative
+derivative error in (6) is $O(1/\log N)$ and the second-derivative error
 in the normalized window is $O(1/\log^2 N)$. The value error is $o(1)$
 after multiplication by $N$ by the sharpened estimate used for the height.
 Thus for $N[L_n^*-n^2(p-u)]\to\lambda>0$, the rescaled crossings are
