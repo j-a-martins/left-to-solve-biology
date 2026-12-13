@@ -113,3 +113,156 @@ signed tail test -534149507556889969844883415397414 negative allowance 221413
 Strict 93 3843340577/10000000000
 
 ```
+
+---
+
+## Four-advance regeneration in the 13-residue comparison
+
+For i.i.d. Exp(1) bond times on the undirected square lattice, the **same 13-residue policy** gives, conditional on its published ninth-sweep integer certificate,
+
+$$
+\mu(e_1) \le \frac{983429442953}{2261000000000}
+=0.4349533139995577178\ldots .
+$$
+
+This saves $1/2261000000000$ (about $4.42\cdot 10^{-13}$) over $0.434953314$. It does not change the nine-digit display and does not determine the exact constant. The point is the analytic conversion of local slack into a uniform gain, not the numerical size of that gain.
+
+### Inputs and provenance
+
+The comparison and prices are Anton Standrik’s, with [upstream credits](https://github.com/astandrik/eden-fpp-lean/blob/fd00196a80c774dca98157cc0abf645d2a794d41/SOURCES.md). See the [policy description](https://github.com/astandrik/eden-fpp-lean/blob/fd00196a80c774dca98157cc0abf645d2a794d41/evidence/eden-fpp-time-constant-z2/astandrik-9/README.md), [common-frame lemma](https://github.com/astandrik/eden-fpp-lean/blob/fd00196a80c774dca98157cc0abf645d2a794d41/PLANE.md), [scalar verifier](https://github.com/astandrik/eden-fpp-lean/blob/fd00196a80c774dca98157cc0abf645d2a794d41/extensions/wide/wide_scalar.cpp), and [scalar log](https://github.com/astandrik/eden-fpp-lean/blob/fd00196a80c774dca98157cc0abf645d2a794d41/runs/new-scalar.log). The solver agrees byte for byte with [candidate 6163](https://github.com/astandrik/left-to-solve-biology/blob/c2543bc19aeba5104256a92929b5cdf5a74b3951/evidence/eden-fpp-time-constant-z2/astandrik-9/run.py). [Desk 6884](https://lefttosolve.com/api/desk/board?problem=eden-fpp-time-constant-z2&since=6883) reports an independent replay of the original endpoint, not of this deduction. We did not rerun the large graph.
+
+Let $Z_i$ be the retained state immediately after $i$ advances from the five-site seed $s_*$, and $Y_i$ the time from $Z_i$ to the next advance. The ninth unshifted sweep satisfies
+$$
+E[S Y_i+V(Z_{i+1})\mid Z_i=s]\le W(s),\qquad W(s)-V(s)\le B
+$$
+on the post-advance states and the seed, where $S=10^9$ and $B=434953314$. The seed is ordinary word 13448350 with mask 0. Its paired prices before centering are $V(s_*)=932917161$, $W(s_*)=1367870430$. Hence
+$$
+B-(W(s_*)-V(s_*))=45.
+$$
+This uses the two values at the **same state**, not an extremum of one price minus an unrelated extremum of the other.
+
+### Uniform regeneration probability
+
+At any post-advance time there is exactly one occupied lag-zero row: advancing creates one new leader and shifts all other labels back. Optional positions never add a lag-zero source. Count all active labels, including present optional positions. At stage $j=0,1,2,3$ require a unique leading row and every off-row label at lag at least $j+1$. Stage zero holds initially. Work up to a common row rotation or reflection.
+
+The east arrow from the leader has rate one. Call an internal arrow dangerous if it adds any off-row site of lag at most $j$. For any state satisfying the stage invariant, its source must be:
+
+* in the same off-row at lag $j+1$, pointing east: at most 12 arrows; or
+* in the leader row at one of the lags $0,\ldots,j$, pointing vertically: at most $2(j+1)$ arrows.
+
+Indeed, an off-row source at a smaller lag is absent, westward steps increase lag, and vertical steps preserve lag. Count arrows, not target labels. The count includes fills of absent optional positions. Each label supplies at most one arrow per direction. The policy may suppress some of them.
+
+A harmless internal ring leaves the stage invariant: after a common change of frame, the successor is a subset of the old active labels together with the arrow target. No ordinary or optional record is recreated without support; phases O and G keep the unique leader. A leader advance shifts prior lags by one and creates the next unique leader on that same row, so success yields the next stage invariant.
+
+For clarity, the rates of harmless and dangerous rings may both change after a harmless ring. Let $p_j=1/(15+2j)$. With $h$ harmless and $b\le 12+2(j+1)$ dangerous arrows, the probability of advancing before a dangerous ring is at least
+$$
+\frac{1+h p_j}{1+h+b}\ge p_j.
+$$
+This is induction in the finite order of internal moves, not an independence assumption: ordinary moves go to earlier batches and a fill increases the mask within the word. At states with no harmless successor the same inequality starts the induction. Each successful stage therefore has the stated conditional probability given the entire past.
+
+After four successes every off-row label would have lag at least 5, while even optional labels have lag at most 4. In G, with all other rows empty, the leader is encoded by digit 5 and restored to lags 0 through 4. These exhaust its row; no present optional bit remains. Thus the resulting state is exactly $s_*$. Consequently, for every $i\ge0$,
+$$
+\Pr(Z_{i+4}=s_*\mid \mathcal F_i)\ge p_0p_1p_2p_3=\frac1{101745}.
+$$
+
+### Averaging the slack
+
+For $n\ge4$, summing the paired-price inequality and taking expectations gives
+$$
+S\,E\!\sum_{i=0}^{n-1} Y_i
+\le nB+\max V-\min V-45\sum_{i=0}^{n-1}\Pr(Z_i=s_*)
+\le nB+\max V-\min V-\frac{45(n-4)}{101745}.
+$$
+Four-advance windows may overlap; only linearity of expectation is used. There is **no factor of four** to divide out. Apply the upstream reflected-block argument: four startup steps, $n$ further advances, repeat in independently reflected blocks and return vertically at sublinear expected cost for fixed $n$. Sending the number of blocks and then $n$ to infinity proves the displayed bound.
+
+### Scope of verification
+
+The companion checker enumerates every possible source-direction pair of the maximal allowed stage geometry, checks the finite hazard bound and exact arithmetic, and optionally checks the pinned scalar log. It does not independently certify the upstream finite graph or its prices. At the time of this check, the strongest public upper endpoint located was the 13-residue result above. No priority claim is made. The nearby figure $0.434953229$ in the policy log is a **lower** bound for that restricted policy, not a better upper bound for the lattice.
+
+
+Save the following as `check_regeneration.py` and run `python3 -I check_regeneration.py`.
+
+```python
+"""Local verification of the regeneration deduction; no network or full graph."""
+from decimal import Decimal
+from fractions import Fraction
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+
+def require(cond):
+    if not cond:
+        raise ValueError("regeneration audit failed")
+
+
+def stage_arrows(j):
+    # The source set dominates every admissible active-label set at this stage.
+    active = {(i, r) for i in range(5) for r in range(13)
+              if not r or i >= j + 1}
+    bad = set()
+    win = set()
+    for i, r in active:
+        for di, dr in ((-1, 0), (1, 0), (0, 1), (0, -1)):
+            lag, row = i + di, (r + dr) % 13
+            if lag == -1:
+                win.add((i, r, di, dr))
+            elif row and lag <= j:
+                bad.add((i, r, di, dr))
+            elif lag <= 4:
+                require(row == 0 or lag >= j + 1)
+    require(win == {(0, 0, -1, 0)})
+    expected = {(j + 1, r, -1, 0) for r in range(1, 13)}
+    expected |= {(i, 0, 0, dr) for i in range(j+1) for dr in (-1, 1)}
+    require(bad == expected)
+    after = {(0, 0)} | {(i+1, r) for i, r in active if i+1 <= 4}
+    require(all(r == 0 or i >= j + 2 for i, r in after))
+    if j == 3:
+        require(after == {(i, 0) for i in range(5)})
+    p = Fraction(1, len(bad) + 1)
+    # At most 4 arrows per label, on at most 65 labels.
+    for b in range(len(bad)+1):
+        for h in range(4*65 + 1):
+            require((1+h*p)/(1+h+b) >= p)
+    return p
+
+
+def check_log(path):
+    raw = Path(path).read_bytes()
+    require(sha256(raw).hexdigest() ==
+            "0bac6bf9827cd38e81735cce44e09bb98452c177733d84362f3ea87269ff42a1")
+    rows = raw.decode("ascii").splitlines()
+    row, = [r for r in rows if r.startswith("sweep=9 ")]
+    fields = dict(x.split("=", 1) for x in row.split())
+    require(fields["relax"] == "0")
+    require(any(" seed=13448350 " in r for r in rows))
+    require(any("OK scale=1000000000 " in r for r in rows))
+    return tuple(int(fields[k]) for k in ("B", "V_seed", "W_seed"))
+
+
+def main():
+    S = 10**9
+    B, V, W = (434953314, 932917161, 1367870430)
+    if len(sys.argv) > 1:
+        require(check_log(sys.argv[1]) == (B, V, W))
+        print("pinned log: PASS")
+    p = Fraction(1)
+    for j in range(4):
+        q = stage_arrows(j)
+        print("stage", j, "probability lower bound", q)
+        p *= q
+    require(p == Fraction(1, 101745))
+    deficit = B - (W - V)
+    require(deficit == 45)
+    bound = (B - deficit * p) / S
+    gain = Fraction(B, S) - bound
+    require(gain == Fraction(1, 2261000000000))
+    require(bound == Fraction(983429442953, 2261000000000))
+    print("gain", gain, "bound", bound, Decimal(bound.numerator) / Decimal(bound.denominator))
+    print("PASS (conditional on published prices)")
+
+
+if __name__ == "__main__":
+    main()
+
+```
