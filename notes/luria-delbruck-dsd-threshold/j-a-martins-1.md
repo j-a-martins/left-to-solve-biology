@@ -510,3 +510,295 @@ if __name__=='__main__':
     side()
     compact()
 ```
+
+---
+
+## Appendix C. A stronger route: positivity of every Taylor coefficient
+
+**Scope.** This is a separate computer-assisted argument for independent review. It uses the disk arithmetic of **diskproof.py** and the exterior root and coefficient checks from **verify.py**, but not the contour inversion in **ALL_ORDERS.md**. The principal extra claim is $c_n>0$ for every $n\ge1$ in the expansion
+$$
+G(s)=\sum_{n\ge1}c_n s^{-n},\qquad
+(1-1/s)^{1-G(s)}+(1+1/s)^{-G(s)}-2+1/s=0.
+$$
+This immediately implies complete monotonicity on the entire real interval $s>1$, even after subtracting **any finite initial sum** of this series. It also implies the strictly positive Laplace density and total positivity results of the other argument. For a full replay run **python3 -I verify.py**, **python3 -I diskproof.py** and **python3 -I annulus.py** in the same folder. The middle command includes the checks of the common elementary constants.
+
+### 1. Strategy
+
+By the first two technical sections of Appendix A, the exterior branch $G$ is holomorphic on $|s|\ge3/2$, solves the equation above, is the unique zero of $H(1/s,g)$ in $|g|<1$, and $c_1,\ldots,c_{1024}$ are strictly positive. Here $H$ removes the factors $g/s^2$ from the equation.
+
+We continue this branch across the annulus $19/20\le |s|\le3/2$, slit on its two real segments ending at $s=1$ and $s=-1$. We establish $|G|\le5$ and
+$$
+-\operatorname{Im}G(x+i0)-|\operatorname{Im}G(-x+i0)|>0
+\qquad(0.95\le x<1),
+\tag{1}
+$$
+with a lower bound of $1/50$ for $0.97\le x\le0.98$. This makes the right cut outweigh the worst possible contribution of the left cut for either parity of $n$.
+
+Indeed, integrate $G(s)s^{n-1}/(2\pi i)$ counterclockwise on a large circle and shrink to $|s|=0.95$. By conjugation the upper lip contributes minus its imaginary part divided by $\pi$ after combination with the lower lip. The arcs around endpoints vanish since $G$ is bounded. With $I_n$ the inner-circle integral,
+$$
+c_n=I_n-\frac1\pi\int_{0.95}^{1}x^{n-1}
+  \left(\operatorname{Im}G(x+i0)+(-1)^{n-1}\operatorname{Im}G(-x+i0)\right)dx .
+$$
+Thus $c_n>0.97^{n-1}/20000-5\cdot0.95^n>0$ for $n\ge1025$. The final comparison is checked by exact rationals at $n=1025$ and improves with increasing $n$.
+
+### 2. Two charts for the annulus
+
+Use a sign $\varepsilon\in\{+1,-1\}$ with $\operatorname{Re}(\varepsilon/s)\ge0$. Put
+$$
+z=\varepsilon/s,\qquad w=1-z,\qquad L=-\log w,\qquad M=\log(2-w).
+$$
+Use principal logarithms with the appropriate one-sided limits on cuts. In either chart $2/3\le|z|\le20/19$, $\operatorname{Re} z\ge0$, and $|w|^2\le1+(20/19)^2$, so $u=\operatorname{Re}L>-0.6$. Also $|\operatorname{Im}L|\le\pi$. By conjugation it is enough to check $-\pi\le\operatorname{Im}L\le0$. Both $|L|$ and $|M|$ exceed $1/2$ because $|e^{-L}-1|=|e^M-1|=|z|\ge2/3$ and $e^{1/2}<5/3$.
+
+The original equation, using a local unknown $T$, becomes:
+
+* **Right chart** $\varepsilon=1$: $G=1-T/L$, $a=M/L$,
+$$
+\Phi_+=e^{-T}+e^{aT-M}-1-w=0.
+$$
+* **Left chart** $\varepsilon=-1$: $G=1-T/M$, $a=L/M$,
+$$
+\Phi_-=e^T+e^{L-aT}-3+w=0.
+$$
+
+For $-0.6\le u\le14$, use the following rational centers $p=p_\pm(L)$:
+$$
+p_+=\frac{0.998265L+0.114209L^2+0.038795L^3}
+{1+0.609251L+0.188075L^2+0.055969L^3},
+$$
+$$
+p_-=\frac{1.003133L+0.518848L^2+0.100873L^3+0.019653L^4}
+{1+1.026950L+0.429975L^2+0.094207L^3+0.017889L^4}.
+$$
+The respective radii are $R_+=1/20$, $R_-=1/25$. Denote the two exponential terms at the center by $E,J$, respectively. The disk certificate proves that denominators do not vanish, $|p|<1.9$, $|a|R\le1$, and
+$$
+|\Phi_\pm(L,p)|+
+\frac{R^2}{2}\big(|E|(1+2R)+|J||a|^2(1+2|a|R)\big)
+<R|\partial_T\Phi_\pm(L,p)|. \tag{2}
+$$
+The nonlinear Taylor terms are bounded by the second summand because $e^r\le1+2r$ for $0\le r\le1$. Rouché therefore selects one simple zero in each disk; these zeros are holomorphic locally and glue within each chart by uniqueness and continuity of the disks. In particular $|T|<2$ and $|G|\le5$.
+
+### 3. Unbounded part of the charts
+
+Suppose $u\ge14$, so $|w|=e^{-u}<10^{-6}$ and $|M-\log2|\le e^{-u}$. Write $b=\log2$, $c=\log3$.
+
+**Right.** On $|T-b|\le0.1$, $|T|<0.8$. Thus $|(M/L)T-M+b|\le0.56/u+e^{-u}<0.561/u$ and
+$$
+|e^{(M/L)T-M}-1/2|+|w|<0.3/u,
+$$
+using $|e^\eta-1|\le|\eta|/(1-|\eta|)$ for $|\eta|<1$. On the boundary $|e^{-T}-1/2|\ge(0.1-0.1^2/(2(1-0.1)))/2>0.047$. This selects one simple zero by comparison with $e^{-T}-1/2$. At that zero $|e^{-(T-b)}-1|<0.6/u$, whence $|T-b|<1/u$ by the logarithm series and $|T-b|<0.1$.
+
+**Left.** On $|T-c|\le0.05$, $G=1-T/M$ differs from $1-c/b$ by less than $0.073$, using $|M-b|<10^{-6}$. Thus $\operatorname{Re}G<-0.5$ and $|\operatorname{Im}G|<0.1$. It follows that
+$$
+|e^{LG}|+|w|\le e^{-u/2+\pi/10}+e^{-u}<2 e^{-u/2}<0.002.
+$$
+On the boundary $|e^T-3|\ge3(0.05-0.05^2/(2(1-0.05)))>0.14$. Comparison with $e^T-3$ selects one simple zero. At that zero the logarithm series gives $|T-c|< e^{-u/2}$.
+
+For $u=14$ the certificate encloses the compact disks strictly inside these larger disks for all $|\operatorname{Im}L|\le\pi$, gluing the two constructions in each chart. All branches have $|G|\le5$.
+
+### 4. Agreement of the two charts with the exterior germ
+
+At $s=3/2$ in the right chart and $s=-3/2$ in the left chart, $L=\log3$. The respective disks for $G$ are checked to lie inside $|G|<1$ and exclude zero. Consequently each selected zero is the exterior root by uniqueness for $H$. Agreement extends along each connected outer semicircle: it is open by the simple-root property for the chart equation and closed by continuity. Along the two imaginary-axis segments the right and left charts then agree, starting at their shared exterior endpoints and continuing by the same argument. The charts there represent the same original equation with the same logarithms. Conjugation gives the other half of each chart, and at its uncut real points the selected zero is real by uniqueness. This gives the asserted single bounded branch throughout the slit annulus.
+
+### 5. Comparison of boundary values
+
+At the two cuts with $x>0$, set $u=\log(x/(1-x))$. The upper lip for $s=x$ uses $L=u-i\pi$ in the right chart. At $s=-x$ the upper lip uses $u+i\pi$ in the left chart; since only the absolute imaginary part is needed there, we may use the conjugate $u-i\pi$ in both charts.
+
+For $\log19\le u\le14$, the disk certificate verifies (1) directly, including the stronger $1/50$ lower bound on $3.4\le u\le4$, a range containing the indicated $x$ interval. For $u\ge14$, use the estimates from Section 3. In the right chart
+$$
+-\operatorname{Im}G(x+i0)
+=\operatorname{Im}(T/L)
+\ge \frac{b\pi-\sqrt{1+\pi^2/u^2}}{u^2+\pi^2}
+>\frac{1}{u^2+10}.
+$$
+In the left chart $M$ is real and greater than $b$, so
+$$
+|\operatorname{Im}G(-x+i0)|<1.5e^{-u/2}<\frac1{u^2+10}.
+$$
+The last comparison holds at $u=14$ and the function $(u^2+10)e^{-u/2}$ decreases thereafter. This proves (1).
+
+### 6. Reproducing and auditing the finite certificate
+
+The integer disks are described in Section 6 of the main note. The variant here uses 170 terms for $\log(2-w)$ at centers $0.9<|w_0|\le1.6$, with the discarded tail bounded by $0.8^{171}/0.2<10^{-15}$. The checker validates this rational inequality, the enclosure of $\log3=2\operatorname{atanh}(1/2)$ and $3.141<\pi<3.142$ by Machin's identity.
+
+Each chart starts with 37 by 8 squares of side $0.4$ covering $[-0.6,14]\times[-\pi,0]$, with outward disk enclosures. An entire square is discarded only if inconsistent with $2/3\le|z|\le20/19$ or $\operatorname{Re}z\ge0$. All others must pass (2), after subdivision if necessary. To avoid interval dependency the residual can be enclosed by its point value plus the disk radius times a bound on the derivative. With $d=\partial_T\Phi(L,p)$, $M'=w/(2-w)$ the derivatives in the two charts are
+$$
+d p'+J((M'-a)p/L-M')+w,\qquad
+d p'+J(1-(1-aM')p/M)-w.
+$$
+Observed counts (discarded, direct, derivative): right $(420,0,3719)$, left $(664,4715,18113)$, maximum depth 6; failure at depth 14 raises an error.
+
+The cut comparison starts with $u\in[2.94,14]$, bisecting until certified, with $\pi$ enclosed by $3.1415\pm0.0005$. In each chart three Newton steps at the center give a **trial center only**. The checker verifies inclusion of the entire disk of radius $0.002$ inside the earlier root disk and verifies (2) again about this constant trial center with $p'=0$. The resulting enclosures of the imaginary parts certify (1) and the stronger bound wherever the interval meets $[3.4,4]$. There were 191 accepted intervals.
+
+### 7. Consequence for truncation and derivatives
+
+The series in $1/s$ converges for $s>1$ by the holomorphic continuation on $|s|>1$. The sum is the strictly positive solution by the equation and uniqueness. For each fixed $j\ge0$ the residual after deleting $n=1,\ldots,j$ is a convergent positive sum of powers $s^{-n}$. Termwise differentiation on compact subsets of $s>1$ proves strict alternating derivatives of every order. Equivalently, apply Tonelli to the positive series of Laplace densities $\sum_{n>j} c_n t^{n-1}/(n-1)!$. This provides the positive measure for all the determinant and difference conclusions without shifting a Bromwich contour.
+
+
+Save the block below as `annulus.py`.
+
+```python
+"""Annulus certificate; imports the integer disk primitives from diskproof."""
+# Import the companion checker explicitly even under python -I.
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from diskproof import Disk, exp, log2, chk, S, Q, one, two, isqrt
+
+three=Disk(3*S)
+log3=Disk(1098612288668110,0,1)
+rp=[998265,114209,38795]
+rq=[609251,188075,55969]
+lp=[1003133,518848,100873,19653]
+lq=[1026950,429975,94207,17889]
+params=[([Disk(i*(S//10**6)) for i in p],[Disk(i*(S//10**6)) for i in q])
+        for p,q in ((rp,rq),(lp,lq))]
+def poly(x,p):
+    y=Disk(0);dy=Disk(0)
+    for i in reversed(p):
+        dy=dy*x+y
+        y=y*x+i
+    return y,dy
+
+def ratio(l,left):
+    p,q=params[left]
+    n,dn=poly(l,[Disk(0)]+p)
+    d,dd=poly(l,[one]+q)
+    c=n/d
+    return c,(dn-c*dd)/d
+
+def logm(w):
+    if w.mu+1>8*S//5 or w.hi()>=2*S: raise ZeroDivisionError
+    v=w.mid().div(2)
+    a=Disk(0)
+    limit=48 if w.mu+1<=9*S//10 else 170
+    for j in range(limit,0,-1):
+        a=v*(one.div(j)+a)
+    return (log2-a).wide(2 + w.r*S//(2*S-w.hi()))
+
+def vals(l,left,center=None):
+    w=exp(-l);m=logm(w)
+    p,pd=ratio(l,left)
+    if center is not None:p=center;pd=Disk(0)
+    md=w/(two-w)
+    if left:
+        a=l/m
+        e=exp(p);f=exp(l-a*p)
+        d=e-a*f
+        R=e+f-three+w
+        der=d*pd+f*(one-(one-a*md)*p/m)-w
+    else:
+        a=m/l
+        e=exp(-p);f=exp(a*p-m)
+        d=a*f-e
+        R=e+f-one-w
+        der=d*pd+f*((md-a)*p/l-md)+w
+    return p,d,R,der,a,e,f,m
+
+def rouche(l,left,R,center=None):
+    p,d,r,dl,a,e,f,m=vals(l,left,center)
+    if p.hi()>=19*S//10 or a.hi()*R>S*S:return -1
+    # exp(q)<=1+2q for 0<=q<=1
+    nonlinear= (e.hi()*R**2*(S+2*R)*S**3+
+                f.hi()*R**2*a.hi()**2*(S**2+2*a.hi()*R))//(2*S**6)+2
+    slack=d.lo()*R//S-nonlinear
+    if slack<=0:return -1
+    if r.hi()<slack:return 1
+    r0=vals(l.mid(),left,center)[2]
+    return 2 if r0.hi()+dl.hi()*l.r//S+1<slack else -1
+
+RAD=[S//20,S//25]
+def check_box(l,left):
+    try:
+        w=exp(-l); z=one-w
+        if 3*z.hi()<2*S or 19*z.lo()>20*S or z.a+z.r<0:return 0
+        return rouche(l,left,RAD[left])
+    except ZeroDivisionError:return -1
+
+def compact(left):
+    count=[0,0,0]
+    depth=0
+    def visit(a,b,h,k):
+        nonlocal depth
+        val=check_box(Disk(a,b,isqrt(2*h*h)+1),left)
+        if val>=0:
+            count[val]+=1
+            depth=max(depth,k)
+            return
+        if k>=14:raise ArithmeticError(('undecided',left,a,b,h))
+        u=(h+1)//2
+        for da in (-u,u):
+            for db in (-u,u):
+                visit(a+da,b+db,u,k+1)
+    for i in range(37):
+        for j in range(8):
+            visit((2*i-2)*S//5,-(2*j+1)*S//5,S//5,0)
+    print('Annulus boxes',left,count,'maximum depth',depth)
+
+def side():
+    # Bound pi via Machin's identity with alternating series remainders.
+    def atan(k,n):
+        return sum(Q((-1)**j, (2*j+1)*k**(2*j+1)) for j in range(n))
+    chk(Q(3141,1000)<16*atan(5,6)-4*atan(239,5))
+    chk(16*atan(5,5)-4*atan(239,6)<Q(3142,1000))
+    chk(5*Q(95,100)**1025<Q(97,100)**1024/20000)
+    chk(exp(Disk(S//2)).hi()*3<5*S)
+    chk(exp(Disk(32*S//100)).hi()*5<7*S)
+    chk(Q(4,5)**171/(1-Q(4,5))<Q(1,S))
+    ln=2*sum(Q(1,(2*k+1)*2**(2*k+1)) for k in range(32))
+    chk(Q(log3.a-1,S)<ln<ln+Q(3,2**65)<Q(log3.a+1,S))
+    z=Disk(14*S)
+    chk(exp(z).lo()>10**6*S)
+    chk(exp(Disk(7*S)).lo()>1000*S)
+    for left in [False,True]:
+        t=ratio(log3,left)[0].wide(RAD[left])
+        if not left:den=log3
+        else:den=logm(exp(-log3))
+        g=one-t/den
+        chk(g.hi()<S and g.lo()>0,'exterior branch')
+        for k in range(320):
+            l=Disk(14*S,-(2*k+1)*S//200,S//200)
+            tar=log3 if left else log2
+            rad=S//20 if left else S//10
+            chk((ratio(l,left)[0]-tar).hi()+RAD[left]<rad,('joining',left,k))
+    print('Analytic junctions passed.')
+
+def jump():
+    # 2.94 <= log(19), log(97/3)>=3.4, log(49)<=4.
+    chk(exp(Disk(294*S//100)).hi()<19*S)
+    chk(exp(Disk(34*S//10)).hi()*3<97*S and exp(Disk(4*S)).lo()>49*S)
+    count=0
+    def visit(uc,h,depth):
+        nonlocal count
+        L=Disk(uc,-31415*S//10000,isqrt(h*h+(S//2000)**2)+1)
+        try:
+            g=[]
+            for left in [False,True]:
+                c=ratio(L.mid(),left)[0].mid()
+                for j in range(3):
+                    p,d,r,*_=vals(L.mid(),left,c)
+                    c=(p-r/d).mid()
+                R=S//500
+                if (ratio(L,left)[0]-c).hi()+R>=RAD[left]:break
+                if rouche(L,left,R,c)<=0:break
+                den=logm(exp(-L)) if left else L
+                g.append(one-c.wide(R)/den)
+            else:
+                J=-g[0].b-g[0].r-abs(g[1].b)-g[1].r
+                if J>(S//50 if uc+h>=34*S//10 and uc-h<=4*S else 0):
+                    count+=1
+                    return
+        except ZeroDivisionError:pass
+        if depth>=16:raise ArithmeticError(('jump undecided',uc,h))
+        u=(h+1)//2
+        visit(uc-u,u,depth+1)
+        visit(uc+u,u,depth+1)
+    visit(847*S//100,553*S//100,0)
+    print('Jump boxes',count)
+
+if __name__=='__main__':
+    side()
+    compact(False)
+    compact(True)
+    jump()
+
+```
