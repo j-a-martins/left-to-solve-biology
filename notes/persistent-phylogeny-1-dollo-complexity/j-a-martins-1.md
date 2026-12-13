@@ -1069,3 +1069,47 @@ The ambiguity after removing observed zeros is asymmetric. **Knowing the false-n
 **Knowing a strictly positive false-positive rate** does not give a corresponding guarantee. Fix any `0<b<1` and a lower false-negative rate `0≤u<1-b`. The two-comb ambiguity above extends to rates `u` and `u+(1-u-b)d` for every `0<d≤1/10`. Put `h=b/(1-u)∈(0,1)`, and replace the total singleton weight in the earlier construction by `(1-d)^2(3+d)/h^2 − 3d − 8d² − d³`, which is positive. Let `R` be the original masses after pure dropout `d`; subtract `R_empty(-h)^|J|` from each `R_J`. Now `R_empty=(1-d)^2d(3+d)/h²`, precisely the two pair weights `ac,cd` equal `R_empty h²`, and the other pair weights are larger. The four-leaf weight after subtraction is `(1-d)^2[(1-d)^2-h²d(3+d)]>0`; odd masses stay positive. The lower-rate bit channel maps the signed vector `(1,-h)` to a multiple of the zero-state vector, so the two observed laws again differ only by a rescaling and the excluded zero outcome. Their nonzero laws coincide. An independent exact replay checked 18 designs spanning very small and near-maximal false-positive rates, all 15 retained masks each.
 
 The boundary case **known false-positive rate zero** is different. If distinct false-negative rates fitted the same zero-truncated law, the higher-rate channel would factor into the lower-rate channel after a nontrivial pure dropout. Inverting the lower-rate channel leaves an arbitrary multiple of the empty atom but does not change proportionality of the nonempty weights. Nontrivial pure dropout gives positive weight to every nonempty support from the all-ones latent atom, including the forbidden pairs of any candidate tree. This contradicts legality. Thus the false-negative rate is unique on this boundary, and the known-false-negative argument applies.
+
+
+### Finite samples: a lower bound even with known error rates
+
+Identification in the infinite-data limit does not give a sample-size guarantee. Consider the two rooted combs that forbid respectively `ac,ad` and `ac,cd`. In each model, put mass `t` on every one of its 13 legal nonempty supports and divide the remaining mass `1−13t` equally between the common supports `d` and `acd`. Use independent symmetric bit-error rate `e`, known to the estimator, and retain every observation. These are fully supported synthetic alternatives from the identifiable regime. Their latent difference is only which of `ad,cd` receives the extra legal-pair mass. Their observed one-column total variation is `t(1−2e)` for `0≤e<1/2`: the two exceptional masks differ on two coordinates, where the difference is nonzero only between the two opposite one-hot outputs.
+
+Let `P,Q` be the observed one-column laws and `A=Σ_y sqrt(P(y)Q(y))` their affinity. For `m` independent columns the affinity is `A^m` by multiplication. Applying Cauchy–Schwarz to the sum of `|sqrt(P^m)−sqrt(Q^m)|·(sqrt(P^m)+sqrt(Q^m))` gives total variation at most `sqrt(1−A^(2m))`. An algorithm whose **unconditional** probability of giving the correct root is at least 95% for each model, counting an unresolved answer as not correct, would require total variation at least .90 (consider the event of returning the first tree). Therefore `A^(2m)>.19` rules out such an algorithm, not just the preceding contrast procedure.
+
+| Known bit error `e` | Mass `t` per legal support | Number of i.i.d. columns ruled out for 95% correct under both models |
+|---:|---:|---:|
+| 0.10 | 0.010 | at most 4,983 |
+| 0.10 | 0.003 | at most 53,950 |
+| 0.20 | 0.010 | at most 15,301 |
+
+The cutoffs are certified by enclosing each square root between adjacent multiples of `10^-20` and comparing the resulting integer powers. Here is a standalone Python replay (standard library only):
+
+```python
+from math import isqrt
+S = 10**20
+Z = 2000 * 10**4
+
+def observed(forbidden, t_num, error_num):
+    p = []
+    for y in range(16):
+        total = 0
+        for x in range(1, 16):
+            if x in forbidden:
+                continue
+            weight = 2*t_num + ((1000 - 13*t_num) if x in (8,13) else 0)
+            k = (x ^ y).bit_count()
+            total += weight * error_num**k * (10-error_num)**(4-k)
+        p.append(total)
+    assert sum(p) == Z
+    return p
+
+for e,t,m in ((1,10,4983),(1,3,53950),(2,10,15301)):
+    p,q = observed((5,9),t,e), observed((5,12),t,e)
+    lower = sum(isqrt(x*y*S*S//(Z*Z)) for x,y in zip(p,q))
+    upper = lower + 16
+    assert 100*lower**(2*m) > 19*S**(2*m)
+    assert 100*upper**(2*(m+1)) < 19*S**(2*(m+1))
+```
+
+The upper enclosure only locates where this **bound** stops excluding 95% correct; it does not say that recovery is achievable with one more column. Counts refer to independent draws from these specific synthetic laws, not clinical samples, reads, or effective observations in a real dataset. Standard two-hypothesis testing machinery is used here as a positive-control benchmark for the 1-Dollo supplements, not claimed as a new statistical method.
