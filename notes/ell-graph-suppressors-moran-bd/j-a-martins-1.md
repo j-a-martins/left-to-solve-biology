@@ -725,7 +725,22 @@ gives signs $+,-,+$ for $F_p-\phi$ at the three fitnesses $1,\ 1+s,\ 12n/[(n-1)\
 
 **Simple fixed comparator:** $s=1/4$ works simultaneously for every $n\ge2$ and $0<\delta\le9/(20P)$. **Moving comparator:** $s=n^{-1/2}$ gives $n^2 b_n(s)\to1$. Hence every fixed bias $\delta=\theta/n^2$ with $0<\theta<1$ eventually gives at least two sign changes, with no error estimates from a large-state perturbation calculation.
 
-### Proof
+### Unconditional ordering for every size
+
+In fact $F_c<\phi<F_t$ for every $n\ge2$ and $s>0$. This fact uses neither a uniform-gap premise nor a large-size approximation.
+
+On any connected undirected nonregular graph, fix $\lambda>0$, set $w_v=\lambda/\deg(v)$, and consider
+$$
+V_\lambda=\prod_{v\ \mathrm{marked}} (1+s w_v)^{-1}.
+$$
+For an edge with marked endpoint $i$ and unmarked endpoint $j$, the contribution from its two directions to the drift divided by $V_\lambda$, after removing the common positive normalization, is
+$$
+r w_i\left(\frac{1}{1+s w_j}-1\right)+w_j s w_i
+=\frac{s^2 w_i w_j(w_j-1)}{1+s w_j}.
+$$
+Take $\lambda$ equal to the maximum degree. This gives a submartingale; its value from a maximum-degree singleton is $q$, and its full-state value $V_{\rm all}$ is **strictly below** $q^N$ by nonregularity. Consequently the fixation probability is at most $(1-q)/(1-V_{\rm all})<\phi$. With $\lambda$ equal to the minimum degree we obtain a supermartingale, a minimum-degree singleton still has value $q$, and the full-state value is **strictly above** $q^N$. Its fixation probability is at least $(1-q)/(1-V_{\rm all})>\phi$. Optional stopping here uses boundedness and almost-sure absorption, which follows from connectivity and finiteness. The result applies to the core and tips of the specified graph. In particular a unique critical placement probability in $(0,1)$ exists at each positive $s$.
+
+### Proof of the bias bound
 
 Let $m$ count marked core vertices and $h$ marked tips. Set $t=1/(1+ds)$. The function
 $$
@@ -769,6 +784,12 @@ Indeed $N\log(1+y_0/N)=y_0+o(1)$ gives $D_N=1-\kappa/N+o(1/N)$. Also $3(1+ds)/[(
 
 Later [PR 479](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/479) and [PR 490](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/490) report longer uniform finite replays. The above comparison uses only the displayed #433 uniform bound, not these replays or their sharpened denominator.
 
+### Independent local check
+
+Run **python3 -I check_small_ell.py** for a separate, unconditional check of the middle comparator at $r=5/4$ and $n=2,3,4,5,6$. It builds the adjacency list explicitly and constructs the transition rows by counting opposite-status directed edges of an orbit representative. Permutations within each half and the simultaneous half swap preserve all rates, so these rows give the exact lumped process. The script checks the submartingale drift on every transient orbit, solves the integer system by fraction-free elimination and exact rational back-substitution, verifies the original rows, and checks both bounds directly. The true threshold biases multiplied by $10^6$ and rounded down are respectively 7807, 9833, 9662, 8745 and 7647; the corresponding sufficient biases round down to 2386, 2055, 1914, 1791 and 1666. This is not a replay of the external all-order lower bound.
+
+
+Save the two standalone scripts below as `verify_finite_bias.py` and `check_small_ell.py`, respectively.
 
 ```python
 """Small exact checks for FINITE_BIAS.md; no external imports or data."""
@@ -794,5 +815,123 @@ for n in range(2,8):
     if n==7:check(C>Q(9,20))
     print("n =",n,"; P times certified bias =",P*threshold)
 print("Local rational checks passed; the uniform-gap bound is a separate premise.")
+
+```
+
+```python
+"""Independent finite middle-comparator checks, n=2..6.
+
+Only the graph adjacency is used to assemble the chain. No witness table,
+external PR, external data, or code from the asymptotic witness is used.
+"""
+from fractions import Fraction as Q
+from itertools import product
+
+
+def check(ok):
+    if not ok:
+        raise ArithmeticError("independent graph check failed")
+
+
+def solve(A):
+    """Fraction-free elimination on an integer augmented matrix."""
+    M=len(A)
+    previous=1
+    for j in range(M):
+        row=A[j]
+        pivot=row[j]
+        check(pivot>0)
+        for i in range(j+1,M):
+            target=A[i]
+            factor=target[j]
+            for k in range(j+1,M+1):
+                target[k],rem=divmod(pivot*target[k]-factor*row[k],previous)
+                check(rem==0)
+            target[j]=0
+        previous=pivot
+    ans=[Q(0)]*M
+    for i in range(M-1,-1,-1):
+        ans[i]=(A[i][-1]-sum((A[i][j]*ans[j] for j in range(i+1,M)),Q(0)))/A[i][i]
+    return ans
+
+
+def compare(n,r=Q(5,4)):
+    N=2*n+2
+    P=(n+12)**2-1
+    u=Q(1,n+1)
+    d=Q(2*n,n+1)
+    s=r-1
+    q=1/r
+    t=1/(1+d*s)
+    z=1/(1+s/d)
+    phi=(1-q)/(1-q**N)
+    # Construct the undirected graph vertex by vertex.
+    left=range(n)
+    right=range(n,2*n)
+    a,b=2*n,2*n+1
+    adj=[set(range(2*n))-{i} for i in range(2*n)]
+    adj.extend([set(left)|{b},set(right)|{a}])
+    for v in left:adj[v].add(a)
+    for v in right:adj[v].add(b)
+    def orbit(i,j,A,B):
+        return min((i,j,A,B),(j,i,B,A))
+    def classify(X):
+        return orbit(len(X.intersection(left)),len(X.intersection(right)),int(a in X),int(b in X))
+    def V(state):
+        i,j,A,B=state
+        return q**(i+j)*t**(A+B)
+    def W(state):
+        i,j,A,B=state
+        return z**(i+j)*q**(A+B)
+    empty=orbit(0,0,0,0)
+    full=orbit(n,n,1,1)
+    states=sorted(set(orbit(*c) for c in product(range(n+1),range(n+1),range(2),range(2)))-{empty,full})
+    index={c:i for i,c in enumerate(states)}
+    rows=[]
+    for state in states:
+        i,j,A,B=state
+        X=set(range(i))|set(range(n,n+j))
+        if A:X.add(a)
+        if B:X.add(b)
+        check(classify(X)==state)
+        row=[0]*(len(states)+1)
+        drift=Q(0)
+        reverse=Q(0)
+        for p in range(N):
+            for target in adj[p]:
+                if (p in X)==(target in X):continue
+                Y=X ^ {target}
+                nxt=classify(Y)
+                rate=(r.numerator if p in X else r.denominator)*(2*n*(n+1)//len(adj[p]))
+                row[index[state]]+=rate
+                drift+=rate*(V(nxt)-V(state))
+                reverse+=rate*(W(nxt)-W(state))
+                if nxt==full:row[-1]+=rate
+                elif nxt!=empty:row[index[nxt]]-=rate
+        check(drift>=0>=reverse)
+        rows.append(row)
+    result=solve([row[:] for row in rows])
+    check(all(0<x<1 for x in result))
+    for row in rows:check(sum(a*x for a,x in zip(row,result))==row[-1])
+    Fc=result[index[orbit(1,0,0,0)]]
+    Ft=result[index[orbit(0,0,1,0)]]
+    Fu=(1-u)*Fc+u*Ft
+    D=1-N*s/(r**N-1)
+    C=3*(1+d*s)*D/((1+4*s)*(3+4*s))
+    bound=(1-u)*C/((d-1)*P+C)
+    check(Fc<Fu<phi<Ft)
+    check(Fc<=(1-q)/(1-V(full))<phi<(1-q)/(1-W(full))<=Ft)
+    check(Ft<=(1-t)/(1-q**(2*n)*t**2))
+    check(phi-Fu>phi*3*D/(P*(1+4*s)*(3+4*s)))
+    actual=(phi-Fu)/(Ft-Fc)
+    check(actual>bound>Q(9,20*P))
+    print("n =",n,"; transient orbits =",len(states),
+          "; floor(1e6 * true crossing bias) =",int(actual*10**6),
+          "; floor(1e6 * sufficient bias) =",int(bound*10**6))
+
+
+if __name__=="__main__":
+    for n in range(2,7):compare(n)
+    print("Exact middle comparator checked at r=5/4 only, n=2..6.")
 
 ```
