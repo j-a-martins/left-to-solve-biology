@@ -294,3 +294,212 @@ if __name__=='__main__':
     print('PASS')
 
 ```
+
+---
+
+## Supplement: bypassing projection collisions in the connected-outside bound
+
+**Additional state-sensitive bound for review.** This note concerns the *unordered multistate* perfect-phylogeny problem of the companion connected-outside note, **not** the directed 1-Dollo problem. It uses the companion's split, pair-incidence, connected-outside, and separator lemmas. The separator is adapted from Wu and Peng, [Five-character witnesses for four-state perfect phylogeny](https://doi.org/10.5281/zenodo.24711094), supplementary *RESULTS.md*. No priority claim is made.
+
+Let M be incompatible, minimal under deletion of either one row or one column, with m ≥ 4 columns. Let N denote the number of rows and q_i the observed states of column i. Every q_i ≥ 2, since a constant column cannot be essential. Then, without any condition on the largest q_i,
+
+    N ≤ 2 + sum over i≠j of (q_i−2) for some column j.                    (1)
+
+Call i **colliding** if deleting it makes two distinct rows identical. Any noncolliding omission j that allows the incidence count of the companion proof gives (1) directly. We show why such an omission suffices when there is just one collision, and give a separate numerical bound for multiple collisions.
+
+### Structural facts about a collision
+
+Fix a colliding i and anchor rows u,v agreeing in every other column. Their common values in these other columns are the backgrounds. On the i-states join two vertices if some nonbackground value of an outside column is observed with both vertices. The separator proof implies a path between the anchors' i-states. Choose a **shortest** path p₀,…,pₖ and one witnessing column and value for each link. For each link choose two witness rows, one at each endpoint, exhibiting that value.
+
+The two anchors and chosen witnesses, restricted to i and the chosen columns, are already incompatible by the separator proof. Thus they use **all** rows and columns. Every i-state occurs on the path (so k+1=q_i), and every i-state occurs in one or two rows. Indeed, each internal state has two incident links and each end has one link and one anchor.
+
+Each selected link's chosen nonbackground value occurs on **exactly its two witness rows**. No third i-state can carry it, since this would shortcut the shortest path. Nor is there an alternative row at either endpoint carrying it: at an internal vertex with two rows, one is used for each link. If either could replace the other for the selected link, the same incompatibility would persist after deleting one row. At an end the other row is the anchor, which has only background values.
+
+Let b be the number of binary columns. The collision column has q_i ≥ m by column minimality, so every binary column supplies a link. If a link is supplied by a binary column B, at least one endpoint must have just one row; otherwise both endpoints also exhibit B's background in their second row, giving a forbidden four-cycle in the pair incidence I(i,B). A one-row endpoint cannot serve two distinct binary columns: normalized to background zero, their common witness row gives 11, the two outer witnesses give 10 and 01 by exclusivity, and the anchors give 00. This too is a forbidden cycle. Consequently
+
+    b ≤ number of one-row i-states = 2q_i−N.                              (2)
+
+### At least two colliding columns
+
+Choose colliding i,h with q_i ≤ q_h. If b>0, omit a binary column j. The right side in (1) is at least
+
+    q_i+q_h−2 + (m−2−b) ≥ 2q_i−b ≥ N,
+
+since each nonbinary column other than i,h contributes at least one and m ≥ 4.
+
+If b=0, omit any j other than i,h. The right side is at least q_i+q_h−1 because at least one other nonbinary column remains. We have N ≤ 2 min(q_i,q_h). Equality N=q_i+q_h would force every state of both columns to occur twice. The pair incidence is a forest. If a pair is repeated, it exhausts both states, forming an isolated edge. Removing these components leaves only degree-two vertices, impossible in a nonempty finite forest. Yet the two i-collision anchor rows have distinct i-states and a shared h-state, so at least one non-isolated component must occur. This proves N ≤ q_i+q_h−1.
+
+### Exactly one colliding column i
+
+Use the graph D connecting columns whose incidence is disconnected. If D is connected, choose a noncut vertex other than i (there are at least two), and count on the remaining connected projection. If D is disconnected, take an infeasible local component A as in the companion note. If any outside column j is different from i, omit it and use connected-outside gluing and refinement to count the other columns. In both cases the projection has N distinct tuples.
+
+The only outstanding case is A = all columns except i, with i isolated in D. Thus I(i,C) is a tree for every C∈A. Take two different noncut vertices j,h of D[A]. For t∈{j,h}, put
+
+    H_t = I(A ∖ {t}, i).
+
+This is a forest because the projection omits t. If either H_t is disconnected, count first on the connected set A ∖ {t}, then add i at cost at most q_i−2. Since t is noncolliding this gives (1). We show the two forests cannot both be trees.
+
+An elementary observation: a closed walk in a bipartite tree starting and ending on the left and visiting distinct right vertices has a constant left label. Each tree edge used by a closed walk must be crossed an even number of times; the two steps at a visited right vertex must therefore retrace each other.
+
+Suppose both H_t are trees. For a selected link supplied by column Y, choose t∈{j,h} different from Y. Its two witness rows have identical tuples on A ∖ {t}. Otherwise the simple path in H_t between their distinct tuple vertices would project under the Y-coordinate to a closed walk in the tree I(Y,i) with distinct i-states. By the observation, every tuple on that path has the link's same Y-value. Already the first two adjacent tuple vertices along that path then give two distinct rows at **one** i-state carrying the link's Y-value, contradicting exclusivity.
+
+Now choose a column C different from i,j,h, possible since m≥4. Every link's two witness rows agree on C by the preceding paragraph, regardless of which t was used. Start at the background C-value, go to p₀, traverse the i-state path via these shared C-labels, and return from pₖ to the background C-value. This is a closed walk in I(C,i) with distinct i-states. The observation forces every one of its C-labels to equal the background. As anchors and selected witnesses exhaust all rows, C is constant, a contradiction.
+
+Together with the collision-free argument of the companion note this proves (1). The uniform bound N ≤ 2+(m−1)(r−2) for q_i ≤ r follows immediately.
+
+
+The following diagnostic enumerates normalized four-column shortest-path collision witnesses at four observed states in the collision column. It passed on 7,696 generated forms, including all 397 simultaneously row- and column-critical cases in that enumeration. This is not a search of arbitrary state counts or arbitrary matrices.
+
+```python
+"""Finite check for unordered perfect phylogeny, not the directed 1-Dollo model.
+
+Normalized four-column shortest-path collision witnesses with q_i=4.  The
+other columns are unrestricted.  Counts are generated labelled normal forms,
+not isomorphism classes.
+"""
+from functools import cache
+from itertools import combinations, product
+@cache
+def trees(u):
+    """Independent oracle: enumerate all rooted binary trees, unordered children."""
+    if u.bit_count() == 1:
+        return (frozenset([u]),)
+    out = []
+    left = (u - 1) & u
+    while left:
+        if left & (u & -u):
+            for f in trees(left):
+                for g in trees(u ^ left):
+                    out.append(f | g | {u})
+        left = (left - 1) & u
+    return tuple(out)
+
+
+def is_forest(c, d):
+    adj = {}
+    for a,b in set(zip(c,d)):
+        adj.setdefault((0,a),set()).add((1,b))
+        adj.setdefault((1,b),set()).add((0,a))
+    while adj:
+        leaf = next((v for v in adj if len(adj[v]) <= 1),None)
+        if leaf is None:
+            return False
+        for w in adj.pop(leaf):
+            adj[w].discard(leaf)
+    return True
+
+
+def options(axis, left, right):
+    """0=anchor background, 1=chosen exclusive colour; others canonically numbered."""
+    n = len(axis)
+    fixed = {0:0, n-1:0, left:1, right:1}
+    def gen(c):
+        i = len(c)
+        if i == n:
+            if is_forest(axis,c):
+                yield c
+            return
+        colors = (fixed[i],) if i in fixed else (0,*range(2,max((*c,1))+2))
+        for a in colors:
+            if a and any(b==a and abs(axis[i]-axis[j])>1 for j,b in enumerate(c)):
+                continue
+            yield from gen(c+(a,))
+    return tuple(gen(()))
+
+
+@cache
+def all_splits(n):
+    """All unrooted binary trees on n leaves: attach leaf n-1 above a rooted tree."""
+    u = (1 << n) - 1
+    cuts = [0] * (u+1)
+    fam = trees((1 << (n-1))-1)
+    for k,f in enumerate(fam):
+        bit = 1 << k
+        for c in f:
+            cuts[c] |= bit
+            cuts[u^c] |= bit
+    return (1 << len(fam))-1, cuts
+
+
+@cache
+def separate(n,a,b):
+    _, cuts = all_splits(n)
+    out = 0
+    for s,trees_with_s in enumerate(cuts):
+        if not (a & ~s or b & s):
+            out |= trees_with_s
+    return out
+
+
+@cache
+def displays(c):
+    n = len(c)
+    blocks = [sum(1<<j for j,x in enumerate(c) if x==v) for v in sorted(set(c))]
+    ok, _ = all_splits(n)
+    for a,b in combinations(blocks,2):
+        ok &= separate(n,a,b)
+    return ok
+
+
+def projection_ok(cols):
+    masks = [displays(c) for c in cols]
+    if masks[0]&masks[1]&masks[2]&masks[3]:
+        return False
+    if not all(a&b&c for a,b,c in combinations(masks,3)):
+        return False
+    for j in range(len(cols[0])):
+        ok = displays(cols[0][:j] + cols[0][j+1:])
+        for c in cols[1:]:
+            ok &= displays(c[:j]+c[j+1:])
+        if not ok:
+            return False
+    return True
+
+
+def classify(cols):
+    rows = tuple(zip(*cols))
+    n = len(rows)
+    q = [len(set(c)) for c in cols]
+    coll = [i for i in range(4) if len({r[:i]+r[i+1:] for r in rows}) < n]
+    assert 0 in coll
+    binary = q.count(2)
+    for i in coll:
+        assert max(cols[i].count(x) for x in set(cols[i])) <= 2
+        assert binary <= 2*q[i]-n
+    for i,j in combinations(coll,2):
+        assert n <= q[i]+q[j]-1
+    bound = max(2 + sum(x-2 for j,x in enumerate(q) if j!=i) for i in range(4))
+    assert n <= bound
+    return len(coll),bound-n
+
+
+def run():
+    from collections import Counter
+    counts = Counter()
+    for b,c in product((1,2),repeat=2):
+        axis = (0,0) + (1,)*b + (2,)*c + (3,3)
+        ends = [(1,2),(b+1,b+2),(b+c+1,b+c+2)]
+        choices = [options(axis,*e) for e in ends]
+        for abc in product(*choices):
+            counts['generated'] += 1
+            if not all(is_forest(x,y) for x,y in combinations(abc,2)):
+                continue
+            counts['pair-compatible'] += 1
+            cols = (axis,*abc)
+            if not projection_ok(cols):
+                continue
+            counts['critical'] += 1
+            ncoll,slack = classify(cols)
+            counts['colliders='+str(ncoll)] += 1
+            counts['slack='+str(slack)] += 1
+    for label,num in sorted(counts.items()):
+        print(label,num)
+    assert counts['critical'] > 0
+
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('Assertions required; do not use -O.')
+    run()
+
+```
