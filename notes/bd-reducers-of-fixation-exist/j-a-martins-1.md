@@ -212,7 +212,7 @@ The following signs were checked both on the polynomial and by an independent so
 
 The cubic therefore has exactly three distinct positive roots, one in each of \((1/20,1/10),(1/10,1/3),(1/3,1/2)\). All are simple. There is also the neutral crossing. This behaviour cannot occur with equal cross weights, even if both within-pair weights are allowed to vary.
 
-**Sharp theorem.** For every connected symmetric four-site graph invariant under simultaneously swapping the two A sites and the two B sites, either \(G\equiv0\) or:
+**Sharp theorem.** For every connected loopless symmetric four-site graph invariant under simultaneously swapping the two A sites and the two B sites, either \(G\equiv0\) or:
 - At most three distinct positive zeros other than neutrality are possible.
 - Any such zeros lie on the same side of one. There is at most one above one. Thus two or more non-neutral zeros must all fall below one.
 - The example above attains three, and all three are sign changes. The example is not isolated: the four strict signs at the positive test points below one persist on an open neighbourhood of these weights.
@@ -477,7 +477,7 @@ if __name__ == "__main__":
 
 Consider any strongly connected loopless three-site replacement matrix \(W\) with nonnegative entries and row sums one. It need not be symmetric or reversible. As in the companion note, use birth–death updating, fitnesses \(r>0\) and one, and uniformly place the initial mutant. Define \(G(r)=r^2/(1+r+r^2)-\Phi(r)\).
 
-**Theorem.** Either the gap vanishes identically or it has at most one non-neutral positive zero on each side of one. If either exists then both exist, are simple, and are reciprocals. The undirected path with edge weights 2 and 1 attains this bound. Consequently **four is the smallest number of sites that can support two distinct non-neutral zeros on the same side of one, or three anywhere**, even when directed loopless replacements are admitted for the lower bound. Four-site attainability holds with symmetric, strictly positive off-diagonal weights. The upper bound of three in the companion note concerns its particular four-site symmetry family, not arbitrary four-site graphs.
+**Theorem.** Either the gap vanishes identically or it has at most one non-neutral positive zero on each side of one. If either exists then both exist, are simple, and are reciprocals. The undirected path with edge weights 2 and 1 attains this bound. Consequently **four is the smallest number of sites that can support two distinct isolated non-neutral zeros on the same side of one, or three anywhere**, even when directed loopless replacements are admitted for the lower bound. Four-site attainability holds with symmetric, strictly positive off-diagonal weights. The upper bound of three in the companion note concerns its particular four-site symmetry family, not arbitrary four-site graphs.
 
 For site \(i\), let \(f_i\) be fixation probability from a singleton mutant there and \(e_i\) fixation probability from the complementary doubleton. Set \(\tau_i=\sum_j W_{ji}>0\). For \(i\ne j\) put \(Q_{ij}=W_{ik}\), where \(k\) is the remaining site, and \(Q_{ii}=0\). The rows of \(Q\) sum to one; column \(j\) sums to \(2-\tau_j\), because the two sites different from \(j\) each distribute unit mass between the other two. Dropping the common reproduction normalizer from each row, the first-step equations are
 \[
