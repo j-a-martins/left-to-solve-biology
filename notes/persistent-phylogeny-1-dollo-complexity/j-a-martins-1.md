@@ -2466,3 +2466,1267 @@ Under the same assumptions, allow the experiment to keep every nonconstant colum
 To see this, enlarge each structural three-bit marker to its four leaves and use its legal projected exact pair `I`, with adjacent forbidden comparator `J` on those leaves. The local adjacent contrast at the marker-model rates has conditional mean `λ³` times the indicator of (I) on any legal mask, since (J) is forbidden there. That exact pair forces the same disjoint quartet to be full or empty as above. Multiply by the forbidden exact-pair score of the other model on the disjoint quartet. This product is zero on both observed global constants, so its retained expectation is just its unfiltered expectation divided by the corresponding retention probability. Thus the positive lower bound cannot decrease and the other model still has zero mean. The final adjacent quartet contrast for topology discrimination also vanishes on the constants. The eight-coordinate score and its constant-deletion invariance were independently checked in 40 exact rational cases, retaining the structural marker checks from the preceding proof.
 
 For fixed-rate verification with unknown constant-retention probabilities, let `v_X` denote each latent weight divided by the overall retention probability. Introduce two variables `c_0,c_1`, the respective discarded constant masses on that same scale. The inequalities `0≤c_b≤Σ_X v_X P(Y=b^n|X)` and equality `Σ_Xv_X−c_0−c_1=1` impose precisely the possible filtering. For any marginal its retained predicted histogram is the scaled raw mixture minus each `c_b` at the corresponding constant projected mask; every projected pair floor remains linear in `v` as `Σ_exact v≥εΣ_Xv_X`. Thus the fixed-rate step is again a linear feasibility test. Retention is at least `κ²ε` because on one legal projected pair one true one and one true zero can both be retained as their latent values. A rate grid rounded down with mesh `δεκ²/(16n)` changes full unfiltered TV by at most `n` times the mesh, and changes conditional TV by at most twice that number divided by the retention floor when compared with the same filtering. This makes the fixed-tree LP scheme polynomial also without observed counts of discarded constants. No optimality claim for its complexity or sample bound is made.
+
+
+## Unknown bit errors: six-coordinate separation and sharp rarity cost
+
+**Statistical supplement, 14 December 2026.** This sharpens the [earlier seven- and eight-coordinate bounds](#more-leaves-can-remove-the-rare-singleton-obstacle-seven-coordinate-validation) without changing the recognition problem or its status. The question is whether a different rooted tree, with **different unknown error rates**, can explain almost the same retained observations. The difficulty depends on which rare events are guaranteed to occur.
+
+For $n\ge9$ use independent, identically distributed latent columns on a labelled rooted binary tree: each support is empty, a clade, or a clade minus one proper subclade. Before noise, each legal **exact pair (exactly two ones) on every induced quartet** has probability at least $\varepsilon$. Conditional on a column, each bit independently undergoes deletion with the same unknown probability $\alpha$ or addition with the same unknown probability $\beta$, where $\lambda=1-\alpha-\beta\ge\kappa>0$. Retain all nonconstant observed columns. An all-zero or all-one observation may be kept with its own unknown fixed probability, independently across columns. There are no discarded counts. Filtering is global: **do not filter the projections a second time**.
+
+Let $h$ be the maximum absolute difference between the two models' deletion or addition rates. Let $\Delta_6$ be the largest total variation distance between their retained six-coordinate marginals. The main inequalities are
+
+$$
+ 2\Delta_6\ge\kappa^5\varepsilon h,
+ \qquad \Delta_6\ge\kappa^8\varepsilon^2/5
+ \quad\text{for distinct rooted trees in the second inequality.}
+$$
+
+For fixed $n\ge9$, $\kappa=1/2$ and $0<\xi\le1/4$, the worst-case retained sample order for rooted identification is $\Theta_n(\varepsilon^{-4}\log(1/\xi))$ as $\varepsilon$ decreases. The same order holds for worst-proposal validation. Positivity on every legal full word, without a common lower bound on those words, does not remove the hard example. For the **particular strictly nested tree pairs** in the lower bound, imposing a floor on the legal exact pairs in five-leaf projections instead yields order $\varepsilon^{-2}\log(1/\xi)$. This contrast is not a theorem about every pair of trees under the five-leaf assumption.
+
+**Reading guide.**
+
+1. [Rate markers](#rate-markers): an eight-coordinate proof with a simple local cancellation; the markers are used again in the reconstruction algorithm.
+2. [Six-coordinate bound](#six-coordinate-bound): the stronger separation theorem. Marker selection uses nine leaves, but each expectation uses only two six-coordinate tables.
+3. [Fixed-size obstruction](#fixed-size-obstruction): a nested pair, an almost legal thinning, and a matching lower exponent. The constants are not matched in $n$ or $\kappa$.
+4. [Nested languages](#nested-languages): exactly which tree languages nest, and why one more informative event changes this comparison.
+5. [One local fit](#one-local-fit): an independent reconstruction corollary. One **nine-coordinate histogram** suffices to calibrate common rates, followed by quartets through an anchor leaf. The no-linear-program method uses the simpler rate markers, not a claim that its inputs are only six-coordinate tables.
+6. [Finite certificates](#finite-certificates): five separately extractable, standard-library Python checks. The analytic arguments are necessary; the scripts do not certify the entire proof.
+
+**Relation to earlier work.** [Wicke and Fischer](https://arxiv.org/abs/1802.02520) study persistent characters and tree determination from persistence information. [Han and Molloy](https://doi.org/10.1186/s13015-023-00248-w) prove quartet-based consistency for an unrooted target under an error and missingness model. [Bristy and Schwartz](https://doi.org/10.1093/bioadv/vbag264) study how many mutations are needed for clonal-tree reconstruction and subsampling. [Feng and El-Kebir](https://doi.org/10.1186/s13015-026-00303-2) develop combinatorial 1-Dollo inference with error correction, while [Satas, Myers and Shah](https://doi.org/10.4230/LIPIcs.WABI.2026.23) give a statistical inconsistency result for error-correction objectives in perfect phylogenies. The point of comparison here is a different, explicitly delimited experiment: a distribution over allowed masks with a quartet probability floor, two uncalibrated common error rates, and selective retention of the two observed constants. No priority or software-performance claim is intended.
+
+There is no guarantee here for changing error rates across bits or columns, correlated errors, selective loss of nonconstant columns, or violation of the floor. These are mathematical sampling bounds, not estimates for patient data. Neither the minimum number of leaves nor the minimum marginal order is established.
+
+### Rate markers
+
+**Unknown bit errors after global constant-column filtering: a linear separation bound**
+
+**Result.** On $n\ge9$ labelled leaves, eight-coordinate marginals of the retained observations suffice for uniform rooted 1-Dollo validation under a projected pair floor. Both error rates may be unknown. A difference of two overlapping quartet scores cancels two nuisance terms: the unobserved frequency of globally constant columns and the contribution from a latent bit not fixed by the marker. No latent empty-mask exclusion is required.
+
+#### Assumptions and statement
+
+The latent support $X$ on a rooted binary tree is empty, a clade, or a clade minus one proper subclade. The whole set counts as a clade. On every quartet, each legal projected **exact pair** has probability at least $\varepsilon>0$, before observation and filtering. Other masses need not have a floor. Given $X$, observe independent bits $Y_i$ with common deletion probability $\alpha$, addition probability $\beta$, and $\lambda=1-\alpha-\beta\ge\kappa>0$. Retain every nonconstant observation; the two globally constant observations may each be retained with any fixed probability in $[0,1]$, possibly unknown. Columns are i.i.d., with independent retention across columns. No discarded counts or waiting times are used.
+
+Let $P,Q$ be two explanations, with their own trees, latent laws, error rates and retention probabilities. Set
+$$
+ h=\max(|\alpha_P-\alpha_Q|,|\beta_P-\beta_Q|),\qquad
+ \Delta=\max_{|S|=8}\operatorname{TV}(P_{Y_S\mid\mathrm{ret}},Q_{Y_S\mid\mathrm{ret}}).
+$$
+Then
+$$
+ 2\Delta\ge\kappa^6\varepsilon h,\qquad
+ \Delta\ge\delta:=\kappa^9\varepsilon^2/5
+       \quad\text{if the rooted trees differ}.                         \tag{1}
+$$
+This identifies the two error rates and the tree, not necessarily all retention probabilities and latent masses. Nine is a sufficient size, not a claimed threshold. The fixed-tree test below needs $O(\kappa^{-18}\varepsilon^{-4}(\log n+\log(1/\xi)))$ retained columns for error at most $\xi$. The matching lower bound in [Fixed-size obstruction](#fixed-size-obstruction) concerns the power of $1/\varepsilon$ at fixed $n,\kappa=1/2$, not the dependence on $n$ or $\kappa$.
+
+#### 1. A three-bit marker and two overlapping quartets
+
+Restricting a clade difference gives a clade difference, a clade or the empty set on the induced rooted tree. Conversely clades and nested clades lift via their least common ancestors. Thus the legal quartet patterns depend only on the induced quartet. Listing clades and nested differences shows a balanced quartet permits just its cherries among pairs; the comb $(a,(b,(c,d)))$ forbids exactly $ac,ad$. In particular a quartet permits at most four pairs and every legal pair has a forbidden neighbour sharing one leaf.
+
+On the tree of $P$, choose a three-leaf set $M$ and an exact event $U=\{X\cap M=H\}$. Choose four leaves $F$ disjoint from $M$, and $k$ outside $M\cup F$. Form $C$ from $k$ and three leaves of $F$. The choices below depend on the rival tree $Q$. They use eight leaves in all.
+
+**Deletion witness.** We need $U$ to force all of $F$ present, with $\Pr_P(U,\ k\notin X)\ge\varepsilon$, and $Q$ to forbid on $C$ some pair $I$ not containing $k$.
+
+The following finite structural lemma is proved by exhaustive enumeration in Section 4. On any nine-leaf tree there is a quartet $C$ with **two distinct choices of $k\in C$**, each having its own $M,H,F$ as above, such that:
+
+* $H$ is a pair on $M$, and every legal word realizing $U$ contains $F\supset C\setminus\{k\}$;
+* some legal word realizes $U$ with $k$ absent.
+
+The latter property makes $H$ a legal projected exact pair on $M\cup\{k\}$, giving the probability floor. The two triples $C\setminus\{k\}$ cover $3+3-1=5$ pairs since they share exactly one pair. The rival permits at most four, so one triple contains the required forbidden $I$. For $n>9$ apply the lemma to any induced nine-leaf tree. This restricts **latent** supports, not the filtering rule.
+
+**Addition witness.** We need $U$ to force all of $F$ absent, with $\Pr_P(U,\ k\in X)\ge\varepsilon$, and $Q$ to forbid on $C$ a pair $I$ containing $k$.
+
+Take a minimal clade $D$ of size at least three. Its two children each have at most two leaves, so $3\le|D|\le4$. Choose a cherry $i,k$ there, another leaf $j\in D$, and $l$ in the sibling subtree of $D$. On $M=\{i,j,l\}$ use $H=\{i\}$. Any gain containing $i$ but not contained in $D$ includes its parent. A single loss removing $j,l$ would then also remove $i$. Therefore $U$ forces the gain inside $D$; take any four leaves $F$ outside $D\cup\{l\}$. The cherry pair $ik$ on $M\cup\{k\}$ gives the floor.
+
+On the rival five-leaf tree on $F\cup\{k\}$, some quartet containing $k$ has a forbidden pair incident to it. For a $2+3$ root split select a balanced $2+2$ containing $k$. For a $1+4$ split with $k$ the singleton, use $k$ and any three others. Otherwise use the inner four, except if $k$ is second in their comb. In that exception the five-leaf tree is $(z,(b,(k,(c,d))))$; deleting $d$ puts $k$ in a cherry of the comb and $zk$ is forbidden.
+
+#### 2. The cancellation
+
+For a nominal law $R$ define the exact-pattern score
+$$
+ Z_{S,J}^{R}(Y)=\prod_{i\in J}(Y_i-\beta_R)
+                \prod_{j\in S\setminus J}(1-\alpha_R-Y_j).
+$$
+Under $R$, before filtering and conditional on $X$, its mean is $\lambda_R^{|S|}\mathbf1_{\{X\cap S=J\}}$. Choose either witness above, and any pair $J$ forbidden on $F$ by $Q$. Use
+$$
+ T=Z_{M,H}^{P}\bigl(Z_{C,I}^{Q}-Z_{F,J}^{Q}\bigr).
+$$
+The two quartet terms **overlap** and need not be independent: they are subtracted, not multiplied. Only the marker and their union are disjoint. Both quartet terms agree on globally constant observations, so filtering merely divides the raw mean of $T$ by retention probability. This is positive, since on one legal projected pair one specified present and one specified absent bit survive jointly with probability at least $\kappa^2$.
+
+In fact $|T|\le1$. For $u=\max(\beta_Q,1-\beta_Q)$, $v=\max(\alpha_Q,1-\alpha_Q)$, each quartet score lies between
+$-\max\{u(1-u)v^2,u^2v(1-v)\}$ and $u^2v^2$. A negative product has opposite signs in one of the two groups of like factors. The interval length is at most $\max(uv^2,u^2v)\le1$, and the marker has magnitude at most one.
+
+Under $Q$, conditional on $X$ before filtering, both forbidden quartet terms have mean zero, so $E_{Q,\mathrm{ret}} T=0$. Under $P$ the marker selects $U$ with multiplier $\lambda_P^3$. Write
+$$
+ A=1-\alpha_P-\beta_Q,\quad B=1-\alpha_Q-\beta_P,\quad
+ d_\alpha=\alpha_P-\alpha_Q,\quad d_\beta=\beta_P-\beta_Q .
+$$
+On $U$ the quartet difference has the following conditional means under $P$ before filtering:
+
+* **Deletion:** if $k$ is present both means are $A^2d_\alpha^2$. If absent the difference is $A^2d_\alpha B-A^2 d_\alpha^2=\lambda_P A^2d_\alpha$.
+* **Addition:** if $k$ is absent both means are $B^2d_\beta^2$. If present the difference is $A d_\beta B^2-B^2d_\beta^2=\lambda_P B^2d_\beta$.
+
+Thus the absolute retained mean under $P$ is at least $\kappa^4\varepsilon A^2|d_\alpha|$ or $\kappa^4\varepsilon B^2|d_\beta|$, respectively. Use the larger discrepancy. Since $A+B=\lambda_P+\lambda_Q\ge2\kappa$, reverse the two laws and rebuild the witness if necessary so the applicable cross factor is at least $\kappa$. This gives the first part of (1) for all channel discrepancies, including one-sided errors.
+
+Distinct rooted trees differ on some quartet pair set. Such sets identify rooted quartets, hence rooted triples, and a subset is a clade exactly when all triples of two members and one outsider group the two members. For the reverse implication take a nonclade's two members in different child branches of its least common ancestor and an outsider below it. Choose a quartet pair $ik$ legal on $P$ but forbidden on $Q$, reversing roles if needed, and an adjacent $jk$ forbidden on $P$. With fourth leaf $l$ use
+$$
+ g_R=(Y_i-Y_j)(Y_k-\beta_R)(1-\alpha_R-Y_l).
+$$
+Its raw conditional mean under $R$ is $\lambda_R^3$ times the difference of the exact pair indicators $ik-jk$. It vanishes on both constants, so $E_{P,\mathrm{ret}}g_P\ge\kappa^3\varepsilon$ and $E_{Q,\mathrm{ret}}g_Q\le0$. As $|g_R|\le1$ and $|g_P-g_Q|\le2h$, we obtain $\kappa^3\varepsilon\le2\Delta+2h$. The first bound now gives
+$\Delta\ge\kappa^9\varepsilon^2/(4+2\kappa^6\varepsilon)\ge\delta$, since $\varepsilon\le1/2$.
+
+#### 3. Sample versus computational dependence
+
+For a preselected tree, test once using
+$$
+ L\ge\left\lceil8\delta^{-2}\log\bigl(2^{256}\tbinom n8/\xi\bigr)\right\rceil
+$$
+fresh retained columns. With probability at least $1-\xi$, every empirical eight-bit marginal has TV error strictly below $\delta/4$. Indeed TV is the largest one-sided event excess and there are $2^{256}$ events per marginal; use one-sided Hoeffding and a union bound. Accept if some feasible model on the proposed tree has every predicted retained marginal within TV $\delta/2$ of its empirical counterpart. The separation and triangle inequality exclude every wrong tree on this good event.
+
+For a finite search round both true rates down on a grid with step $1/\lceil16n/(\delta\kappa^2\varepsilon)\rceil$. The determinant constraint is preserved. The full observation TV changes by at most $n$ times mesh by coupling, and conditioning with the same retention rule increases this bound by at most twice the reciprocal of original retention, which is at least $\kappa^2\varepsilon$. Thus all retained marginals change by at most $\delta/8$, so a true proposal still passes.
+
+At each grid point, let $B_x$ be the raw observation law given legal word $x$. Use nonnegative scaled weights $v_x=p_x/r$ where $r$ is retention, and omitted masses $c_b$ in that scale:
+$$
+ 0\le c_b\le\sum_x v_x B_x(b^n),\quad b=0,1;\qquad
+ \sum_x v_x-c_0-c_1=1.
+$$
+For known omission fractions fix each $c_b$ at that fraction of its upper bound. Every projected pair floor becomes $\sum_{x:x\cap C=I}v_x\ge\varepsilon\sum_x v_x$. Predicted retained cell masses are
+$$
+ \sum_x v_x B_x(Y_S=y)-\sum_{b=0,1}c_b\mathbf1_{\{y=b^{|S|}\}} .
+$$
+Constrain absolute deviations from empirical cells to sum to at most $\delta$ per marginal using linear auxiliaries. Normalize $p_x=v_x/\sum v_x$ and take omitted fractions equal to the ratios of $c_b$ to their upper bounds (zero when undefined) to recover an actual feasible model. With $O(n^2)$ candidate words from nested clades plus the optional empty word, these grid and linear-program steps are polynomial in $n,1/\kappa,1/\varepsilon$ and rational input bit lengths for a **fixed** proposal. They do not search all tree topologies. This is a conservative bound, not a practical runtime claim; feasible floors may themselves vary with $n$.
+
+#### 4. Finite proof and replay
+
+Run **python3 -IBS check_nine.py**, Python 3.10+, standard library. The finite deletion lemma is computer-assisted, not a random simulation:
+
+1. Starting with one leaf, combine every pair of rooted shapes of complementary sizes, placing the smaller child first and using recursive tuple order for equal sizes. Induction on root decomposition covers each unordered rooted binary shape exactly once. Traverse each representative to label its leaves. Arbitrary relabelling carries every support, marker and forced pattern bijectively; the rival tree is unrestricted. As a separate count, each shape contributes $9!/|\operatorname{Aut}(T)|$ labellings. Multiply child automorphism counts, doubling exactly at identical child shapes. The 46 shapes give 2,027,025 labelled trees in total, equal to $15!!$.
+2. Enumerate all clades and nested differences, including the empty difference. For each three-set $M$ and pair $H$ there, intersect the supports meeting $M$ exactly in $H$ and remove $M$ to get the forced-present set. An outside $k$ not in that intersection can be absent. Record each $C$ formed by $k$ and a triple of the forced-present set when a fourth forced-present leaf exists. Stop only upon finding two different $k$'s on the same $C$. A separate loop rechecks both witnesses directly against all words. Every shape passes.
+3. The checker also verifies 90 quartet/two-triple and 525 five-leaf/distinguished-singleton cases. Direct integer channel contraction checks 1,296 difference-score tables including both orientations, one-sided errors and negative cross factors. The identities for arbitrary rates are proved above. No population, patient or experimental performance conclusion is implied by the mathematical observation model.
+
+### Six-coordinate bound
+
+**Six-coordinate separation with a nine-leaf structural certificate**
+
+**Claim.** Under exactly the hypotheses of [Rate markers](#rate-markers) (unknown common independent deletion/addition rates within each law; all nonconstant observations retained; globally constant observations retained with arbitrary fixed probabilities; latent masks empty, clades, or differences of nested clades; every legal projected exact quartet pair has pre-error mass at least $\varepsilon$), let
+$$
+ \Delta_6=\max_{|S|=6}\operatorname{TV}(P_{Y_S\mid\mathrm{ret}},Q_{Y_S\mid\mathrm{ret}}),
+ \quad h=\max(|\alpha_P-\alpha_Q|,|\beta_P-\beta_Q|).
+$$
+For $n\ge9$ and $\lambda_R=1-\alpha_R-\beta_R\ge\kappa>0$ in both laws,
+$$
+  2\Delta_6\ge\kappa^5\varepsilon h,\qquad
+  \Delta_6\ge\frac{\kappa^8\varepsilon^2}{4+2\kappa^5\varepsilon}
+            \ge\frac{\kappa^8\varepsilon^2}{5}\ \text{for distinct rooted trees}.
+$$
+The nine leaves are used to choose witnesses; **only six-coordinate marginal tables** enter the bound. We do not assert that six is necessary. The gain comes from an exact two-leaf marker or a three-leaf marker paired with a cherry contrast. No estimate of the omitted count is assumed.
+
+#### Scores and a finite structural fact
+
+Write $A=1-\alpha_P-\beta_Q,\ B=1-\alpha_Q-\beta_P,\ d_\alpha=\alpha_P-\alpha_Q,\ d_\beta=\beta_P-\beta_Q$. For $H\subseteq M$, write
+$$
+ Z^R_{M,H}(Y)=\prod_{u\in H}(Y_u-\beta_R)\prod_{v\in M\setminus H}(1-\alpha_R-Y_v).
+$$
+Under the generating law $R$, its raw conditional expectation given $X$ is $\lambda_R^{|M|}\mathbf1_{\{X\cap M=H\}}$.
+Each factor has magnitude at most one; **any product of such single-coordinate factors, even with mixed nominal rates, has range width at most one**. For values of the same sign this is immediate. For opposite signs some factor changes sign; its two magnitudes sum to one, bounding the sum of the magnitudes of the products. Thus two six-coordinate product expectations under the retained laws differ by at most $\Delta_6$ per product.
+
+Fix any nine leaves in the tree of $P$; denote the induced tree by $T$, and the corresponding rival tree by $U$. All subsequent choices and implications concern legal words on these nine leaves only. Restriction and lifting of nested clades give precisely the induced language, as in [Rate markers](#rate-markers). Write $E$ for the exact marker event $X\cap M=H$. The following finite assertions hold for every ordered pair of trees $T,U$.
+
+* **D.** Some marker of size three with $|H|=2$ forces three other leaves $J$ all present. An additional leaf $k$ can be absent on $E$, and $k$ belongs to a cherry in the restriction of $U$ to $C=J\cup\{k\}$.
+* **A.** At least one of the following holds:
+  * **A3:** the analogue of D with $|H|=1$, $J$ all absent and $k$ possibly present;
+  * **A2:** a marker $M=\{i,j\},H=\{i\}$ forces four other leaves $F$ to have one common bit $v$, not necessarily fixed. A further leaf $k$ satisfies $X_k\ge v$ on $E$, and some word on $E$ has $X_k=1,v=0$.
+
+In D and A3 the distinguished event (respectively $E,X_k=0$ and $E,X_k=1$) specifies a legal exact pair on $M\cup\{k\}$. In A2, take any $f\in F$. The event $E,X_k=1,v=0$ is equivalent, on the legal language, to the exact pair $ik$ on $M\cup\{k,f\}$. Each distinguished event therefore has probability at least $\varepsilon$, although no larger exact word is given a floor.
+
+#### Verification of the finite fact
+
+Run **python3 -IBS check_six.py** (Python 3.10+, standard library). The proof does not sample trees. Starting with one leaf, graft a new leaf as sibling to every possible clade, including the root, and canonically sort children. Removing one leaf and suppressing its parent reverses this construction. Thus all rooted shapes occur; set deduplication leaves 46 at size nine. Their independent orbit sum $9!/|\operatorname{Aut}(T)|$, summed over shapes, is 2,027,025. Arbitrary relabelling preserves all witnesses. The checker lists all clades and nested differences including the empty word and checks implications on the full language, not one chosen distribution.
+
+For D or A3, record all $(J,k)$ meeting the marker conditions before testing the rival cherry. A rival clade $D'$ creates a witnessing cherry precisely when $k\in D'$ and $|J\cap D'|=1$ for some recorded pair. Indeed the restricted clade then has size two and contains $k$; conversely such a cherry lifts to a clade of the rival. Count rival trees avoiding all those clades on every nonempty subset $S$ of the nine labels. Set $f(S)=0$ if $S$ is prohibited, $f(S)=1$ for a singleton, otherwise sum $f(A)f(B)$ over all unordered nontrivial bipartitions of $S$. By root decomposition this counts exactly the avoiding trees. With no prohibitions the full count is 2,027,025. A zero count proves the marker works against **every** rival, not just against the same shape.
+
+For D, all 46 counts are zero. For A3, 32 counts are zero. A2 is independent of the rival and holds for 45 shapes. The A2/A3 overlap is 31, so every shape is covered. The checker also verifies the quartet and five-leaf structural steps below.
+
+#### Separation proof
+
+For D and A3, let $i$ be the cherry mate of $k$ on $U|C$. There is $z\in J\setminus\{i\}$ for which $iz,kz$ are both forbidden on this quartet: choose the outermost leaf of a comb, or either opposite leaf on a balanced quartet. Denote the last leaf by $l$. Use
+$$
+  T_3=Z^P_{M,H}(Y)(Y_i-Y_k)(Y_z-\beta_Q)(1-\alpha_Q-Y_l).
+$$
+Although this uses seven positions in the union, expanding $Y_i-Y_k$ gives two products each on six; $Y_i$ itself is an allowed factor at nominal $\beta=0$. Consequently the difference between its two retained expectations has magnitude at most $2\Delta_6$. The entire score, not necessarily each summand, vanishes on both global observed constants.
+
+Under $Q$, conditional on $X$ before retention, the three contrast factors have mean product $\lambda_Q^3$ times the difference of the exact pair indicators $iz-kz$, hence zero. The marker is disjoint and conditionally independent. Under $P$, conditioning likewise, the three contrast factors give
+$$
+  \lambda_P(X_i-X_k)(d_\beta+\lambda_P X_z)(B-\lambda_P X_l).
+$$
+Multiplication by the marker contributes $\lambda_P^3\mathbf1_E$. Thus in D the raw expectation equals $\lambda_P^4 A d_\alpha\Pr_P(E,X_k=0)$; in A3 it is $-\lambda_P^4 B d_\beta\Pr_P(E,X_k=1)$. Dividing by the positive retention probability only increases absolute magnitude. Positivity follows from a legal quartet pair occurring with positive mass and a specified present and absent bit both being observed correctly with probability at least $\kappa^2$.
+
+For A2, on the five-leaf set $F\cup\{k\}$ of the rival tree, choose $C$ comprising $k$ and three leaves of $F$ with a forbidden pair $I$ incident to $k$. Such a choice always exists: on a $2+3$ split take a balanced quartet containing $k$; on a $1+4$ split an outer $k$ works with any triple, otherwise take the inner four unless $k$ is second in their comb, when deleting a terminal cherry leaf instead puts $k$ in a cherry. Let $J'$ be any rival-forbidden pair on $F$. Use
+$$
+   T_2= Z^P_{M,H}(Y)\big(Z^Q_{C,I}(Y)-Z^Q_{F,J'}(Y)\big).
+$$
+Again this is a difference of two six-coordinate products, equals zero at both globally constant observations, and has raw conditional expectation zero under $Q$. Under $P$ on $E$, if $X_k=v$, the quartet-pattern means cancel: all four latent bits agree in each quartet. Otherwise **only** $X_k=1,v=0$ is possible, and their difference is
+$A d_\beta B^2-B^2d_\beta^2=\lambda_P B^2 d_\beta$.
+The raw score expectation is therefore $\lambda_P^3B^2d_\beta\Pr_P(E,X_k=1,v=0)$. The order condition $X_k\ge v$ is essential here.
+
+Use the type of witness associated with the larger of $|d_\alpha|,|d_\beta|$. Since $A+B=\lambda_P+\lambda_Q\ge2\kappa$, exchange the roles of the two laws **before choosing** the witness if necessary to make $A\ge\kappa$ for D or $B\ge\kappa$ for A3/A2. All three formulas give $2\Delta_6\ge\kappa^5\varepsilon h$.
+
+Finally different rooted trees have different rooted quartet signatures. On a differing quartet take $iz$ legal under $P$ and forbidden under $Q$, exchanging roles if necessary, and $kz$ forbidden under $P$ adjacent to $iz$. Every legal pair has such a neighbour by the comb and balanced lists. The marker-free contrast $(Y_i-Y_k)(Y_z-\beta_R)(1-\alpha_R-Y_l)$ has retained expectation at least $\kappa^3\varepsilon$ in $P$ at $R=P$, and at most zero in $Q$ at $R=Q$. It is bounded by one and changes pointwise by at most $2h$. Thus $\kappa^3\varepsilon\le2\Delta_6+2h$, giving the stated tree bound since $\varepsilon\le1/2$.
+
+**Statistical consequence.** The fixed-proposal feasibility test of [Rate markers](#rate-markers) now uses six-coordinate tables, $\delta=\kappa^8\varepsilon^2/5$, and $L\ge\lceil8\delta^{-2}\log(2^{64}\binom n6/\xi)\rceil$ fresh retained columns. A one-sided Hoeffding bound on every event in every marginal makes its empirical TV error below $\delta/4$ with probability at least $1-\xi$. Accept a model within $\delta/2$ on every such table. The same rate-grid rounding and fixed-rate linear program work with this $\delta$. This matches the fourth power of $1/\varepsilon$ in [Fixed-size obstruction](#fixed-size-obstruction) at fixed $n\ge9,\kappa=1/2$; it does not establish optimal dependence on $n$, on $\kappa$, or minimality of the marginal order.
+
+### Fixed-size obstruction
+
+**A matching fourth-power lower bound for fixed larger trees with unknown errors**
+
+**Statistical experiment.** Each latent support is a nonempty clade or a clade minus one proper subclade of a rooted binary tree on $n\ge4$ labelled leaves. Require probability at least $\varepsilon$ on **each legal projected exact pair in each quartet**, not necessarily on every full-tree support. Conditional observations use a common unknown deletion rate $\alpha$ and addition rate $\beta$, independently on all bits, with $\lambda=1-\alpha-\beta\ge1/2$. Columns are i.i.d. Keep every observed nonconstant column. Each of the two global constants may be retained with any fixed probability in $[0,1]$, independently across columns. The observer sees retained columns only, not numbers rejected or waiting times.
+
+For a fixed proposed tree require false certification probability at most $0<\xi\le1/4$ under each wrong law and certification by retained column $L$ with probability at least $1-\xi$ under each correct law. No extra information about the generating law is available. The following lower bound holds even with full positive latent support and the **same known retention rule** under both hypotheses. It also applies to mandatory identification with either error at most $\xi$.
+
+Let $Z$ be any rooted binary tree on the other $n-2$ leaves, with two new labels $a,b$. Set
+$$
+ B=((a,b),Z),\qquad C=(a,(b,Z)).
+$$
+Let $m$ be the number of legal nonempty supports on $B$. For the fixed proposal $B$ and $0<\varepsilon\le1/(8m)$,
+$$
+ L\ \ge\ \frac{\log(1/[4\xi(1-\xi)])}
+                    {144\,5^n\,m^2 n^2\,\varepsilon^4}.             \tag{1}
+$$
+Together with the separation for $n\ge9$ in [Rate markers](#rate-markers) and its six-coordinate strengthening in [Six-coordinate bound](#six-coordinate-bound), this gives worst-proposal sample order $\Theta_n(\varepsilon^{-4}\log(1/\xi))$ for each fixed such $n$, as $\varepsilon$ decreases. The statement does not match dependence on $n$; in particular (1) loses an exponential factor. It is not an all-legal-mask floor lower bound or a clinical sample recommendation.
+
+#### Nested supports and an almost legal thinning
+
+The legal supports of $B$ are contained in those of $C$: the only lost clade $ab$ is still legal as the whole tree minus $Z$, its proper nonempty differences are singletons, and subtracting it from the root gives the clade $Z$. The two trees have identical induced quartets unless both $a,b$ are selected. On $a,b,c,d$, $c,d\in Z$, the respective quartets are $((a,b),(c,d))$ and $(a,(b,(c,d)))$, so the only additional projected pairs on $C$ are $bc,bd$. Each legal quartet pair lifts to a legal full-tree word by lifting nested clades via their least common ancestors.
+
+Let $x_*=\{b\}\cup Z$, using $Z$ also for its leaf set. Give every legal nonempty word on $B$ mass $2\varepsilon$ and add $1-2m\varepsilon$ to $x_*$, legal by losing $a$ from the whole tree. Call this law $p$. Thin each present bit independently at deletion probability $t=2\varepsilon$, obtaining a law $f$. Since $m\ge n$ by the singletons, $1-nt\ge3/4$. Without any deletion, every $B$-word retains at least $3\varepsilon/2$ mass. For every $k\in Z$, deleting only $k$ from the extra $x_*$ component contributes at least
+$$
+ (1-2m\varepsilon)t(1-t)^{n-2}\ge9\varepsilon/8
+$$
+to $\{b\}\cup(Z\setminus\{k\})$, legal on $C$ by loss of $k$ from its $b\cup Z$ clade. Taking $k=d$ or $k=c$ supplies every additional projected pair just listed.
+
+Every single deletion from $x_*$ is legal on $C$, since deleting $b$ gives $Z$ too. Hence the mass $d$ of $f$ outside the legal **nonempty** $C$-words satisfies
+$$
+ 0<d\le\binom{n-1}{2}t^2 + (2m\varepsilon)nt
+       \le6mn\varepsilon^2\le3/32 .
+$$
+For the extra $x_*$ component a violation requires at least two deletions; for the background, at least one. The empty mask has positive mass after thinning. Move all of this illegal mass $d$ uniformly onto the legal nonempty $C$-words, obtaining $q$. No legal mass decreased. Thus both laws are fully supported on their own nonempty languages, satisfy every projected pair floor, and $\operatorname{TV}(f,q)=d$.
+
+#### Two interior channels and the cost of testing
+
+For the single-bit channel $K(\alpha,\beta)=\left(\begin{smallmatrix}1-\beta&\alpha\\\beta&1-\alpha\end{smallmatrix}\right)$, take
+$$
+ G=K(1/5,1/5),\qquad F=G K(t,0)=K(1/5+3t/5,1/5).
+$$
+Both determinants are at least $1/2$ since $t\le1/(4m)\le1/16$. Observe $p$ through $F$ and $q$ through $G$. The raw laws $P=F^{\otimes n}p=G^{\otimes n}f,\ Q=G^{\otimes n}q$ have TV at most $d$ and every cell at least $5^{-n}$. Consequently their affinity $\rho=\sum_y\sqrt{P_y Q_y}$ satisfies
+$$
+ 1-\rho=\frac12\sum_y\frac{(P_y-Q_y)^2}{(\sqrt{P_y}+\sqrt{Q_y})^2}
+ \le 5^n d^2/4 .
+$$
+The positive and negative parts of $P-Q$ each have mass at most $d$, so their total squared norm is at most $2d^2$.
+
+Let $w_y$ be the common probability of retaining $y$, and $r,s$ the two total retention probabilities. Both are at least $8/25$: conditional on any input to $G^{\otimes n}$, the first two output bits differ with probability at least $2(1/5)(4/5)$. For retained affinity $\rho_*$,
+$$
+ 2\sqrt{rs}\,(1-\rho_*)
+ \le(\sqrt r-\sqrt s)^2+2\sqrt{rs}\,(1-\rho_*)
+ =\sum_y w_y(\sqrt{P_y}-\sqrt{Q_y})^2\le2(1-\rho).
+$$
+Thus $1-\rho_*\le 5^n d^2$. Also $1-\rho_*\le\operatorname{TV}_*\le d/\max(r,s)\le75/256<1/2$: if $r\ge s$, sum the positive parts of $w_y(P_y/r-Q_y/s)$, bounded by $w_y(P_y-Q_y)_+/r$, and reverse roles otherwise. Hence
+$$
+ -2\log\rho_*\le4(1-\rho_*)\le144\,5^n m^2 n^2\varepsilon^4 .
+$$
+Certification by $L$ must separate the two product laws in TV by at least $1-2\xi$. Cauchy–Schwarz bounds this by $\sqrt{1-\rho_*^{2L}}$, yielding (1). This is a lower bound on a retained-column horizon, not on expected stopping time.
+
+**Replay.** Run **python3 -IBS check_nested_lower.py** with Python 3.10+ and the standard library. Integer arithmetic checks all unlabelled shapes of $Z$ for $4\le n\le10$ and two representatives for $n=13$, two floor choices per shape and five retention rules. The general construction and Hellinger inequalities are analytic; the checks do not extrapolate from a simulation.
+
+### Nested languages
+
+**Strictly nested tree languages: the fourth-power obstruction needs a weak floor**
+
+**Scope.** Let $L(T)$ be the nonempty clades and nonempty differences of nested clades of a labelled rooted binary tree $T$. The whole leaf set is a clade. The experiment is that of [Fixed-size obstruction](#fixed-size-obstruction): common unknown bit-deletion and bit-addition probabilities $\alpha,\beta$ within a law, independent bit errors given the latent mask, $\lambda=1-\alpha-\beta\ge\kappa>0$, i.i.d. columns. Keep every nonconstant observation; independently retain each global constant with any fixed probability, possibly unknown and unequal. Only retained observations are used.
+
+For any **fixed pair** of trees with $L(B)\subsetneq L(C)$ on $n\ge5$ leaves, suppose every legal exact pair on each **five-leaf** latent projection has mass at least $\varepsilon$. This holds in particular if each legal full-tree word has mass at least $\varepsilon$. Two bounded scores involving the same five coordinates separate $B$ from $C$ by $\kappa^3\varepsilon$, uniformly in the unknown channels and constant retention rules. At fixed $n$, $0<\kappa<1$ the worst-case retained sample order for this pair is $\Theta_{n,\kappa}(\varepsilon^{-2}\log(1/\xi))$ for $0<\xi\le1/4$ as $\varepsilon$ decreases. The result is **not** an upper bound for nonnested pairs or for all-tree inference.
+
+#### Which languages can nest?
+
+For $n\ge4$, strict inclusion holds exactly for
+
+$$
+ B=((a,b),Z),\qquad C=(a,(b,Z)),
+$$
+
+up to labelling, where $Z$ is the same rooted binary tree on the other leaves.
+
+To prove necessity, restriction of a clade to selected leaves is empty or a clade on the induced rooted tree; proper nested differences restrict accordingly. Conversely, lift any nonempty restricted clade to its least common ancestor on the full tree (a singleton lifts to its own leaf). A proper nested pair lifts to a proper nested pair since the two least common ancestors are comparable and have distinct restrictions. Thus full-language inclusion implies inclusion of legal exact pairs on every quartet.
+
+On a balanced quartet just the two cherries are legal pairs; on a comb $(a,(b,(c,d)))$ every pair except $ac,ad$ is legal. In either signature the unique complementary pair of legal pairs gives the unrooted split, and a comb signature determines the rooted comb uniquely. Hence all unrooted quartet splits agree. They determine the unrooted binary tree: two leaves form a cherry exactly if every quartet containing them groups them together. For noncherries one may choose outside leaves off the two distinct internal vertices adjacent to the endpoints of their path. Delete one leaf of a common cherry, apply induction, and reinsert as its sibling (three leaves give the unique base).
+
+The two roots must subdivide distinct edges $e,f$ of this same unrooted tree. Delete $e$ and let $A$ be the side containing $f$. It has at least two leaves. If it has at least three, the endpoint $v$ of $e$ on this side has two forward branches. Choose one leaf beyond $f$ viewed from $v$, one in the other forward branch at $v$, a third distinct leaf anywhere in $A$, and one leaf $b_0$ across $e$. Both $e$ and $f$ separate selected leaves, and $v$ remains degree three in the selected subtree. The first root projects onto the pendant edge of $b_0$, giving a comb with $b_0$ outermost. The second root cannot project onto that edge: $f$ lies strictly on the other side of the surviving vertex $v$. The first comb signature cannot be contained in a different signature, a contradiction. Thus $A$ has two leaves and $f$ is one of their pendant edges, as claimed.
+
+Conversely, when moving from $B$ to $C$ only the clade $ab$ is lost. It remains legal as the full set minus $Z$; its nonempty proper differences are singletons; subtracting it from the root gives $Z$. All other old supports stay legal. A quartet on $a,b$ and two leaves from $Z$ acquires two additional legal pairs, giving strictness by the restriction and lifting argument.
+
+#### An observable five-bit witness
+
+Choose three leaves in $Z$, relabelled so the induced rooted triple is $(k,(i,j))$. For $t=0,1$ use
+
+$$
+ g_t(Y)=(Y_b-Y_a)(Y_k-Y_i)(t-Y_j).
+$$
+
+Both scores have absolute value at most one and vanish on the global observed constants. On $B$, any legal mask with $X_a\ne X_b$ has all of $Z$ absent or all present: a gain inside the cherry cannot include $Z$, and a gain at the root separating the cherry must lose one of its leaves. Thus both expected scores are zero by conditional independence.
+
+On $C$, evaluate the affine score at the unknown $t=1-\alpha_C$. Its raw conditional mean is
+
+$$
+ \lambda_C^3(X_b-X_a)(X_k-X_i)(1-X_j).
+$$
+
+If $X_a=1,X_b=0$ then all of $Z$ is present or absent (the loss is $b$ or the clade $b\cup Z$). If $X_a=0,X_b=1$ and the triple is mixed, the missing triple leaves are the restriction of a single lost clade in $Z$. A negative contribution would require $X_i=1,X_j=X_k=0$, i.e. the nonclade $jk$ as the missing pair. A positive contribution occurs exactly at $X\cap\{a,b,i,j,k\}=\{b,k\}$. This is legal: gain $b\cup Z$ and lose the clade of the least common ancestor of $i,j$. Its probability is at least $\varepsilon$ under the stated floor. The argument would also allow latent empty mass.
+
+Conditioning on retention divides each raw mean by its law's retention probability, because the scores vanish on both global constants. Consequently the affine combination $(1-\alpha_C)E_Cg_1+\alpha_C E_Cg_0$ is at least $\kappa^3\varepsilon$ and **one of the two observable endpoint means** is at least as large. No rate estimate or data-dependent choice of the five leaves is necessary. The five-coordinate retained laws therefore have total variation distance at least $\kappa^3\varepsilon/2$.
+
+Choose $C$ if either sample mean is at least $\kappa^3\varepsilon/2$, otherwise choose $B$. The one-sided Hoeffding inequality and a union bound suffice for both errors to be at most $\xi$ once
+
+$$
+ L\ge \left\lceil 8\kappa^{-6}\varepsilon^{-2}\log(2/\xi) \right\rceil .
+$$
+
+#### Matching lower bound for this fixed pair
+
+Let $r=|L(C)\setminus L(B)|$, $m=|L(C)|$, $p$ uniform on $L(B)$ and $q$ equal to $(1-r\varepsilon)p$ plus mass $\varepsilon$ on each of the $r$ added words. For $\varepsilon\le1/m$ every legal full word has mass at least $\varepsilon$ in its own law. Take common addition and deletion probability $e=(1-\kappa)/4$ and any **common** retention rule of the specified type. Write $h=2e(1-e)>0$. The raw laws $P,Q$ have every cell at least $e^n$, TV at most $r\varepsilon$, and retention probabilities $s,t$ at least $h$ (the first two observed bits differ with at least this probability).
+
+Writing $\rho=\sum_y\sqrt{P_yQ_y}$, the positive and negative parts of $P-Q$ each sum to at most $r\varepsilon$, so
+
+$$
+ 1-\rho\le\frac{\sum_y(P_y-Q_y)^2}{8e^n}\le\frac{r^2\varepsilon^2}{4e^n}.
+$$
+
+For retained affinity $\rho_*$, weighting squared square-root differences by the common retention probabilities gives $(\sqrt s-\sqrt t)^2+2\sqrt{st}(1-\rho_*)\le2(1-\rho)$. Thus $1-\rho_*\le r^2\varepsilon^2/(4he^n)$, less than $1/2$ for sufficiently small $\varepsilon$ at fixed $n,\kappa$. The product-law TV bound $1-2\xi\le\sqrt{1-\rho_*^{2L}}$ for a successful test now implies
+
+$$
+ L\ge\frac{he^n}{r^2\varepsilon^2}\log\frac{1}{4\xi(1-\xi)},
+$$
+
+using $-2\log\rho_*\le4(1-\rho_*)$. No sharp dependence on $n$ is claimed.
+
+**Why this matters.** [Fixed-size obstruction](#fixed-size-obstruction) requires a floor only on legal *quartet* pairs. Its construction need not give order-$\varepsilon$ mass to the five-leaf marker here. A floor on that one extra projected event already precludes its fourth-power difficulty for the specified nested comparison. The argument says nothing about a universal five-leaf recovery rule for nonnested pairs.
+
+### One local fit
+
+**One local calibration suffices to reconstruct the full rooted tree**
+
+**Corollary of the marker lemma and rate bound in [Rate markers](#rate-markers).** There is no need to fit a candidate topology on all $n$ leaves. Calibrate the two common rates on one fixed nine-leaf subset, then recover all rooted triples using quartets through one anchor. Two calibration choices are given below. The first directly uses the separation theorem. The second avoids both linear programming and topology search.
+
+#### Model and guarantee
+
+Take $n\ge9$ labelled leaves. The latent support is empty, a clade, or a clade minus one proper subclade of a rooted binary tree. Every legal projected exact pair on every quartet has latent probability at least $\varepsilon>0$. Conditional on the latent support, observe independent bits with unknown common deletion and addition probabilities $\alpha,\beta\ge0$, with $\lambda=1-\alpha-\beta\ge\kappa>0$. Retain every nonconstant observation. The two global constants may each be retained with an unknown fixed probability in $[0,1]$. Columns are i.i.d. and retention is independent across columns. There are no observed discarded counts or waiting times.
+
+Choose any fixed nine leaves $S$ and an anchor leaf before looking at data. Put $\mu=\kappa^3\varepsilon$, $m=\binom{n-1}3$. Choose the calibration method before sampling:
+
+* Method A (local model fit): $t=\kappa^9\varepsilon^2/64$.
+* Method B (score constraints): $t=\kappa^9\varepsilon^2/256$.
+
+It suffices to use
+$$
+ L\ \ge\ \left\lceil\max\left\{
+ \frac{\log(2^{513}/\xi)}{2t^2},\quad
+ \frac{32}{\mu^2}\log\frac{48m}{\xi}
+ \right\}\right\rceil
+$$
+fresh retained columns for unconditional probability of exact tree recovery at least $1-\xi$, $0<\xi<1$. Abort or abstain on any undefined or inconsistent reconstruction; abstention counts as failure. No split sample is required. The term of order $\varepsilon^{-4}$ is paid only once; the term involving $\log n$ has order $\varepsilon^{-2}$. This is a sufficient sample bound; the admissible floor may itself depend on $n$.
+
+#### Why one local law is valid
+
+Project the latent support onto $S$. Clades restrict to induced clades or the empty set, and differences of nested clades remain legal or empty. The quartet pair floors within $S$ are unchanged. A projected empty outcome is allowed. It is essential not to impose its absence.
+
+Before filtering, the projected noisy law $B$ is therefore a nine-leaf law with the same bit rates. If a nine-bit outcome is nonconstant it is certainly retained. Each local constant $b^9$ has effective retention $\tau_b=\Pr(\text{global retention}\mid Y_S=b^9)$, taking any value if the conditioning event has probability zero. Thus the retained local law is exactly $B(y)\tau_y/\sum_z B(z)\tau_z$, with $\tau_y=1$ for nonconstants. This is a statement about the **marginal observation law**, not a claim of independence from the hidden support after conditioning. The global retention decision is not applied a second time.
+
+Let $E$ be the event that the empirical retained law on $S$ has TV error strictly below $t$. The largest one-sided excess over $2^{512}$ events equals TV, so one-sided Hoeffding gives $\Pr(E^c)\le2^{512}\exp(-2Lt^2)\le\xi/2$.
+
+#### A. A direct finite model fit
+
+Search the labelled rooted trees on these nine leaves only (2,027,025 possibilities), and a grid for each rate of step $1/\lceil18/(t\kappa^2\varepsilon)\rceil$, enforcing nonnegative rates of sum at most $1-\kappa$. Seek any feasible model within retained nine-bit TV $2t$ of the empirical law. At fixed rates and tree this is a linear program:
+
+* Let $B_x$ be the raw observation law given legal word $x$, including the empty word. Use nonnegative $v_x=p_x/r$ with latent weights $p_x$ and retention probability $r$. For omissions set $0\le c_b\le\sum_x v_xB_x(b^9)$, $b=0,1$, and $\sum_xv_x-c_0-c_1=1$.
+* Each latent projected pair floor becomes $\sum_{x:x\cap C=I}v_x\ge\varepsilon\sum_xv_x$. The predicted retained law is $\sum_xv_xB_x(y)-\sum_b c_b\mathbf1_{\{y=b^9\}}$. Constrain total absolute error at most $4t$ with linear auxiliaries.
+* Conversely normalize $p_x=v_x/\sum v_x$ and take omitted fractions equal to the ratios of $c_b$ to their upper bounds (zero when undefined). These realize the fitted law.
+
+The true local retention is at least $\kappa^2\varepsilon$ by preserving one present and one absent bit of a legal projected pair. Rounding both rates down preserves the determinant bound and changes raw nine-bit TV by at most nine times mesh via coupling. With the same local $\tau_b$, conditioning increases this bound by at most twice the reciprocal of the original retention: the numerator event and the denominator each change by at most the raw TV. Hence the retained TV change is at most $t$. The rounded true model passes on $E$.
+
+Any passing fit has TV distance at most $3t$ from truth, hence so do its eight-bit marginals. By the first inequality of (1) in [Rate markers](#rate-markers) the fitted error $h=\max(|a-\alpha|,|b-\beta|)$ satisfies
+$$
+ h\le6t/(\kappa^6\varepsilon)=3\mu/32<\mu/8.
+$$
+Here and below $a,b$ denote the fitted deletion and addition rates.
+
+#### B. A fit without a topology search
+
+On $S$, consider rates $a,b$ on a grid with step $1/\lceil8/t\rceil$, again nonnegative with sum at most $1-\kappa$. For a quartet $C$ and pair $I$ use
+$$
+ V_{C,I}=\prod_{i\in I}(Y_i-b)\prod_{j\in C\setminus I}(1-a-Y_j).
+$$
+For adjacent quartets $C,F$ (three common leaves) and a pair $J$ in $F$, compute
+$$
+ D(C,I;F,J)=\max_{M}\sum_{y\in\{0,1\}^3}
+ \left|\widehat E[\mathbf1_{\{Y_M=y\}}(V_{C,I}-V_{F,J})]\right|
+$$
+over three-sets $M\subseteq S\setminus(C\cup F)$. Call a pair $I$ **good** on $C$ if for every adjacent $F$ there is a $J$ with $D(C,I;F,J)\le3t$. Retain a rate pair only when:
+
+1. every quartet has at least two good pairs;
+2. for each five-set and each distinguished leaf in it, some quartet in that five-set has a good pair containing that leaf.
+
+Choose a retained rate pair minimizing $a+b$, breaking ties arbitrarily. Good pairs are auxiliary constraints, not declarations of forbidden status.
+
+**Feasibility.** At true rates, if $I,J$ are forbidden on the true respective quartets, both quartet scores have zero conditional mean given the latent support before filtering. Their difference vanishes on observed constants, so it also has retained mean zero multiplied by any function of the disjoint $Y_M$. For each fixed $M$ the sum of absolute values above is the supremum of the signed expectation over such multipliers bounded by one. The difference of quartet scores has magnitude at most one: two scores of like sign differ by at most one; for opposite signs, align their two positive-designated factors and their two negative-designated factors. Some corresponding factors have opposite signs, with magnitudes summing to one, and all remaining factors have magnitude at most one. This argument also covers zeros.
+
+Thus on $E$, empirical error for each signed expectation is at most $2t$. Rounding both true rates down changes each quartet product by at most four times mesh, hence their difference by at most $t$. All truly forbidden pairs are good at the rounded rates. The two requirements follow from the quartet and five-leaf rival lemmas of [Rate markers](#rate-markers). In particular the chosen $a+b\le\alpha+\beta$.
+
+**Accuracy.** Use the true deletion markers of [Rate markers](#rate-markers). On their common $C$, their two triples cover five of the six possible pairs. At least one good pair $I$ lies in a triple by condition 1. For its corresponding $F$ choose the $J$ in the definition of good. For the true addition marker, use condition 2 on its $F\cup\{k\}$ to select a good pair $I$ containing $k$, then choose its $J$ on $F$. No consistency of the good pairs with one putative topology is needed.
+
+For either choice multiply the difference by the true three-bit exact-pattern score $Z_{M,H}$ of the marker, a function of $Y_M$ bounded by one. Its empirical absolute expectation is at most $3t$; here this means the absolute value of the empirical mean, not the mean absolute value. Hence its population retained mean has magnitude at most $5t$ on $E$. The cancellation identities of [Rate markers](#rate-markers) under the **true law only** use just the incidences of $k$ in $C,I$ and the fact that $J$ is a pair. With $A=1-\alpha-b,\ B=1-a-\beta$, they give
+$$
+ \kappa^4\varepsilon A^2|\alpha-a|\le5t,\qquad
+ \kappa^4\varepsilon B^2|\beta-b|\le5t.
+$$
+Because $a+b\le\alpha+\beta$, at least one of $A,B$ is at least $\lambda\ge\kappa$. If it is $A$, then $|\alpha-a|\le5t/(\kappa^6\varepsilon)<\kappa/2$ and $B=\lambda+\alpha-a\ge\kappa/2$; interchange roles otherwise. Therefore
+$$
+ h\le20t/(\kappa^6\varepsilon)=5\mu/64<\mu/8.
+$$
+
+#### Global recovery using the same data
+
+Examine the $m$ quartets through the fixed anchor. Every rooted triple occurs in one of them. For each pair $ik$ use all adjacent comparisons to $jk$, writing $l$ for the remaining leaf:
+$$
+ g_{ik,jk}(a,b)=(Y_i-Y_j)(Y_k-b)(1-a-Y_l).
+$$
+At true rates its raw mean is $\lambda^3$ times the difference of the projected exact pair probabilities. Its retained mean is the raw mean divided by global retention, since it vanishes on both global constants. A forbidden pair has no positive true comparison. Every legal pair has an adjacent forbidden competitor, giving mean at least $\mu$.
+
+There are 12 unordered adjacent comparisons per quartet and reversal changes the sign. For the scores at the **fixed true rates** Hoeffding for $[-1,1]$ gives absolute empirical error below $\mu/4$ for all of them except with probability at most $24m\exp(-L\mu^2/32)\le\xi/2$. At every observation the fitted-rate score differs from its true-rate value by at most $2h<\mu/4$ on $E$. These events can be intersected without any independence assumption. Thus declaring $ik$ legal iff some fitted empirical contrast exceeds $\mu/2$ reconstructs all these quartet pair sets with probability at least $1-\xi$.
+
+The pair sets determine rooted quartets: a balanced quartet permits its cherries and a comb forbids its two outer-leaf/cherry pairs. Extract all rooted triples by deletion. The leaf set below the least common ancestor of $i,j$ is exactly
+$$
+ \{i,j\}\cup\{k\notin\{i,j\}:\text{the triple does not group }i,j\}.
+$$
+Indeed an outsider gives $ij\mid k$, whereas an insider lies in one of the two child branches and groups with its member. These sets plus all singleton leaves yield precisely the clades; link each to its minimal strict superset. Reject invalid or inconsistent signatures or clade families.
+
+The local search has fixed dimension independent of $n$. Method B needs $O(t^{-2})$ rate candidates, each a finite nine-leaf calculation using the histogram; Method A uses the stated grid and linear programs instead. Global scores take $O(Ln^3)$ direct updates. These bounds are polynomial in input size and reciprocal margins for rational inputs, not claims of practical running times. Only one simple choice of constants is given.
+
+**Replay.** Run **python3 -IBS check_one_fit.py** and **python3 -IBS check_nine.py** using Python 3.10+ and the standard library. The former checks local retention and scoring identities plus reconstruction from anchor quartets. The latter proves the finite marker lemma. The coverage argument and grid bounds are analytic.
+
+### Finite certificates
+
+Save the five Python blocks below under the indicated filenames in one directory. The original section filenames in checker docstrings refer to the corresponding sections above. The following optional extraction command takes the complete note as its argument and writes **only** these five files to a new directory. It does not run them. Review each file before running it with **python3 -IBS** on Python 3.10 or later.
+
+```sh
+python3 -IBS - j-a-martins-1.md <<'PY'
+from pathlib import Path
+import re, sys
+s = Path(sys.argv[1]).read_text(encoding='utf-8')
+names = {'check_nine.py', 'check_six.py', 'check_nested_lower.py',
+         'check_nested_scope.py', 'check_one_fit.py'}
+blocks = re.findall(r'^#### Calibration replay: (check_\w+\.py)\n\n```python\n(.*?)^```$', s, re.M | re.S)
+if len(blocks) != len(names) or {k for k, _ in blocks} != names:
+    raise ValueError('missing or repeated calibration certificate')
+folder = Path('calibration-replay')
+folder.mkdir()
+for name, code in blocks:
+    (folder / name).write_bytes(code.encode('utf-8'))
+PY
+```
+
+A clean replay should report the following:
+
+| File | Finite check |
+|---|---|
+| check_nine.py | 46 shapes, 2,027,025 labelled trees by orbit count; 90 quartet and 525 five-leaf cases; 1,296 exact score tables. |
+| check_six.py | 46 shapes pass deletion; addition holds via 45 two-marker shapes and 32 three-marker shapes, 31 in both. The subset recurrence counts all 2,027,025 labelled rivals before exclusions. |
+| check_nested_lower.py | 98 latent-law pairs, 16,414 quartets and 490 retention comparisons. |
+| check_nested_scope.py | 15, 105, 945 and 10,395 labelled trees for sizes four to seven, with 12, 60, 450 and 4,410 strict ordered inclusions; 1,716 score checks. |
+| check_one_fit.py | 1,714 tree/anchor reconstructions, 400 projection/filter/rounding cases, and a population fixture accepting the true rate pair and rejecting the specified wrong pair. This is not a finite-sample implementation benchmark. |
+
+#### Calibration replay: check_nine.py
+
+```python
+"""Exact finite part of NINE.md. Python 3.10+, standard library."""
+from functools import cache
+from itertools import combinations, permutations, product
+from math import factorial, prod
+
+
+def need(condition):
+    if not condition:
+        raise ArithmeticError("nine-leaf certificate failed")
+
+
+def bits(x):
+    while x:
+        a = x & -x
+        yield a
+        x ^= a
+
+
+@cache
+def shapes(n):
+    if n == 1:
+        return ((),)
+    return tuple((a, b) for k in range(1, n//2+1)
+                 for a in shapes(k) for b in shapes(n-k)
+                 if 2*k != n or a <= b)
+
+
+def aut(t):
+    if not t:
+        return 1
+    a, b = t
+    return aut(a)*aut(b)*(2 if a == b else 1)
+
+
+def clades(t, labels):
+    labels = iter(labels)
+    result = set()
+
+    def visit(node):
+        if not node:
+            s = next(labels)
+        else:
+            s = visit(node[0]) | visit(node[1])
+        result.add(s)
+        return s
+
+    visit(t)
+    return frozenset(result)
+
+
+def legal(cl):
+    return cl | {a ^ b for a in cl for b in cl if a & b == b}
+
+
+def search(words, root):
+    # M=three marker leaves, I=required pair on M.
+    # common=all outside leaves forced present whenever X meets I on M.
+    first = {}
+    for m in map(sum, combinations(bits(root), 3)):
+        for i in map(sum, combinations(bits(m), 2)):
+            common = root ^ m
+            for x in words:
+                if x & m == i:
+                    common &= x
+            if common.bit_count() < 4:
+                continue
+            for k in bits(root & ~(m | common)):
+                for t in map(sum, combinations(bits(common), 3)):
+                    c = t | k
+                    f = t | min(bits(common ^ t))
+                    old = first.setdefault(c, (m, i, k, f))
+                    if old[2] != k:
+                        return c, old, (m, i, k, f)
+    raise ArithmeticError("missing deletion markers")
+
+
+def structural():
+    n = 9
+    root = (1 << n)-1
+    family = shapes(n)
+    need(len(family) == len(set(family)) == 46)
+    total = 0
+    for tree in family:
+        need(factorial(n) % aut(tree) == 0)
+        total += factorial(n)//aut(tree)
+        words = legal(clades(tree, bits(root)))
+        need(0 in words)
+        c, first, second = search(words, root)
+        need(c.bit_count() == 4 and first[2] != second[2])
+        # Replay each witness directly on every legal word.
+        for m, i, k, f in (first, second):
+            need(m.bit_count() == 3 and i.bit_count() == 2 and i & m == i)
+            need(f.bit_count() == 4 and not m & (f | k) and not k & f)
+            need(k.bit_count() == 1 and k & c and (c ^ k) & f == c ^ k)
+            matches = [x for x in words if x & m == i]
+            need(any(not x & k for x in matches))
+            need(all(x & f == f for x in matches))
+    need(total == prod(range(1, 2*n-2, 2)))
+    print(len(family), "shapes;", total, "labelled trees by orbit count; deletion markers passed")
+
+
+def labelled(n):
+    labels = [1 << j for j in range(n)]
+    result = {clades(t, p) for t in shapes(n) for p in permutations(labels)}
+    need(len(result) == prod(range(1, 2*n-2, 2)))
+    return result
+
+
+def rivals():
+    pairs = set(map(sum, combinations(bits(15), 2)))
+    triples = tuple(map(sum, combinations(bits(15), 3)))
+    signatures = set()
+    checked = 0
+    for cl in labelled(4):
+        present = pairs & legal(cl)
+        missing = pairs - present
+        signatures.add(frozenset(present))
+        need(all(any((i & j).bit_count() == 1 for j in missing) for i in present))
+        for a, b in combinations(triples, 2):
+            need(any(j & a == j or j & b == j for j in missing))
+            checked += 1
+    need(len(signatures) == 15 and checked == 90)
+    print(checked, "quartet/two-triple cases: passed")
+    checked = 0
+    for cl in labelled(5):
+        words = legal(cl)
+        for a in bits(31):
+            need(any(all((x & (a | sum(t))) != (a | z) for x in words)
+                     for t in combinations(bits(31 ^ a), 3) for z in t))
+            checked += 1
+    need(checked == 525)
+    print(checked, "five-leaf/distinguished-singleton cases: passed")
+
+
+def tensor(values, a, b, d):
+    # Unnormalised conditional expectation over all 256 raw observations.
+    v = values
+    for j in range(8):
+        bit = 1 << j
+        v = [(a if x & bit else d-b) * v[x & ~bit] +
+             (d-a if x & bit else b) * v[x | bit] for x in range(256)]
+    return v
+
+
+@cache
+def score(m, i, a, b, d):
+    return tuple(prod(((d if y & t else 0)-b if i & t else
+                       (0 if y & t else d)-a) for t in bits(m)) for y in range(256))
+
+
+def check_scores():
+    # M=bits 0:2, k=bit 3, F=bits 4:7. C replaces the last bit of F by k.
+    m, k, f, c = 7, 8, 240, 120
+    d = 10
+    channels = [(0, 0), (0, 3), (3, 0), (3, 4), (2, 7), (8, 1)]
+    count = 0
+    for (a, b), (u, v) in product(channels, repeat=2):
+        for i in map(sum, combinations(bits(c), 2)):
+            deletion = not i & k
+            pair = 3 if deletion else 1
+            marker = score(m, pair, a, b, d)
+            cross = (d-a-v)**2*(a-u) if deletion else (d-u-b)**2*(b-v)
+            for j in map(sum, combinations(bits(f), 2)):
+                q1, q2 = score(c, i, u, v, d), score(f, j, u, v, d)
+                values = [g*(x-y) for g, x, y in zip(marker, q1, q2)]
+                need(values[0] == values[-1] == 0)
+                need(max(map(abs, values)) <= d**7)
+                p, q = tensor(values, a, b, d), tensor(values, u, v, d)
+                for x in range(256):
+                    if x & c != i and x & f != j:
+                        need(q[x] == 0)
+                    if x & m != pair:
+                        need(p[x] == 0)
+                    elif x & f == (f if deletion else 0):
+                        fires = bool(x & k) != deletion
+                        need(p[x] == d**8*(d-a-b)**4*cross*int(fires))
+                count += 1
+    need(count == 1296)
+    print(count, "eight-bit difference-score tables: passed")
+
+
+if __name__ == "__main__":
+    structural()
+    rivals()
+    check_scores()
+```
+
+#### Calibration replay: check_six.py
+
+```python
+"""Finite proof of the six-coordinate structural lemma; no external data."""
+from functools import lru_cache
+from itertools import combinations
+from math import prod
+
+def need(ok):
+    if not ok:
+        raise ArithmeticError("independent marker audit failed")
+
+
+# Attach a fresh leaf above each node, including the root, and re-canonicalize.
+@lru_cache(None)
+def graft(t):
+    out={tuple(sorted(((),t)))}
+    if t:
+        for i in (0,1):
+            for u in graft(t[i]):
+                out.add(tuple(sorted((u,t[1-i]))))
+    return frozenset(out)
+
+
+def cluster_words(t):
+    leaves=[]
+    def all_below(node):
+        if not node:
+            leaves.append(1<<len(leaves))
+            b=leaves[-1]
+            return b,{b}
+        a,s=all_below(node[0])
+        b,r=all_below(node[1])
+        return a+b,s|r|{a+b}
+    full,cl=all_below(t)
+    need(len(cl)==2*len(leaves)-1)
+    # Every candidate lower clade must lie strictly inside the upper clade.
+    out=cl|{0}
+    for x in cl:
+        for z in cl:
+            if z!=x and x|z==x:
+                out.add(x-z)
+    return leaves,tuple(out)
+
+
+
+def verify(t):
+    leaves,words=cluster_words(t)
+    full=sum(leaves)
+    need(len(leaves)==9 and len(words)==len(set(words)) and 0 in words)
+    # Build every marker witness by direct comparison of all legal words.
+    triples={True:set(),False:set()}
+    for M in map(sum, combinations(leaves,3)):
+        for u in leaves:
+            if not u&M:continue
+            for delete,H in ((True,M-u),(False,u)):
+                rows=[x for x in words if x&M==H]
+                need(rows)
+                solid=[z for z in leaves if not z&M and all(bool(z&x)==delete for x in rows)]
+                for k in leaves:
+                    if k&M or k in solid or not any(bool(k&x)!=delete for x in rows):continue
+                    # H plus k absent (deletion) or present (addition) is an exact legal pair.
+                    mask=M|k
+                    pair=H if delete else H|k
+                    need(pair.bit_count()==2 and any(x&mask==pair for x in words))
+                    for J in map(sum,combinations(solid,3)):
+                        triples[delete].add((J,k))
+
+    # Two-marker addition alternative; all four F bits agree, with X_k >= X_F.
+    two=False
+    for i in leaves:
+        for j in leaves:
+            if i==j:continue
+            rows=[x for x in words if x&(i|j)==i]
+            for F in map(sum,combinations([z for z in leaves if z not in (i,j)],4)):
+                if not all(x&F in (0,F) for x in rows):continue
+                for k in leaves:
+                    if k&(F|i|j):continue
+                    if any(x&F and not x&k for x in rows):continue
+                    if not any(x&k and not x&F for x in rows):continue
+                    f=F&-F
+                    need(any(x&(i|j|k|f)==i|k for x in words))
+                    two=True
+    # Count surviving labelled rival trees by subset; no assumed rival shape.
+    def remaining(patterns):
+        dp=[0]*(1+full)
+        for D in range(1,full+1):
+            if D&(D-1)==0:
+                dp[D]=1
+                continue
+            if any(D&k and (D&J).bit_count()==1 for J,k in patterns):continue
+            a=(D-1)&D
+            while a:
+                b=D^a
+                if a<b:dp[D]+=dp[a]*dp[b]
+                a=(a-1)&D
+        return dp[full]
+    need(remaining(())==2027025)
+    need(remaining(triples[True])==0)
+    three=remaining(triples[False])==0
+    need(two or three)
+    return int(two),int(three),int(two and three)
+
+
+def rivals():
+    # Exhaustively check the quartet cherry and five-leaf existence steps.
+    shapes={()}
+    for n in range(2,6):
+        shapes=set().union(*(graft(t) for t in shapes))
+        if n<4:continue
+        cases=0
+        for t in shapes:
+            leaves,words=cluster_words(t)
+            for k in leaves:
+                if n==4:
+                    def cherries(t,a):
+                        if not t:return []
+                        if not t[0] and not t[1]:return [(a,a*2)]
+                        size=len(cluster_words(t[0])[0])
+                        return cherries(t[0],a)+cherries(t[1],a<<size)
+                    for i,j in cherries(t,1):
+                        if k!=i and k!=j: continue
+                        need(any(not (z&(i|j)) and (i|z) not in words and (j|z) not in words for z in leaves))
+                else:
+                    f=sum(leaves)-k
+                    need(any(not any(x&f==pair for x in words)
+                             for pair in map(sum,combinations([x for x in leaves if x!=k],2))))
+                    need(any(not any(x&(t3|k)==i|k for x in words)
+                             for t3 in map(sum,combinations([x for x in leaves if x!=k],3))
+                             for i in leaves if i&t3))
+                cases+=1
+        print(n,'leaves:',cases,'shape/designated-leaf cases')
+
+
+def main():
+    shapes={()}
+    for n in range(2,10):
+        shapes=set().union(*(graft(t) for t in shapes))
+    need(len(shapes)==46)
+    def aut(t):
+        if not t:return 1
+        return aut(t[0])*aut(t[1])*(1+(t[0]==t[1]))
+    need(sum(prod(range(1,10))//aut(t) for t in shapes)==2027025)
+    counts=tuple(map(sum,zip(*(verify(t) for t in sorted(shapes)))))
+    need(counts==(45,32,31))
+    print('46 shapes passed for deletion and addition; 2027025 labelled rivals per shape')
+    print('addition two-marker, three-marker, both:',counts)
+    rivals()
+
+
+if __name__=='__main__':
+    main()
+
+```
+
+#### Calibration replay: check_nested_lower.py
+
+```python
+"""Exact synthetic checks for NESTED-LOWER.md. No external data."""
+from functools import cache
+from itertools import combinations
+from math import comb
+
+
+def need(condition):
+    if not condition:
+        raise ArithmeticError("nested-pair lower-bound check failed")
+
+
+@cache
+def shapes(n):
+    if n == 1:
+        return ((),)
+    return tuple((a, b) for k in range(1, n//2+1)
+                 for a in shapes(k) for b in shapes(n-k)
+                 if 2*k != n or a <= b)
+
+
+def words(t):
+    i = 0
+    clades = set()
+
+    def visit(s):
+        nonlocal i
+        if s:
+            mask = visit(s[0]) | visit(s[1])
+        else:
+            mask = 1 << i
+            i += 1
+        clades.add(mask)
+        return mask
+
+    visit(t)
+    return clades | {x ^ y for x in clades for y in clades if x != y and x & y == y}
+
+
+def apply_channel(w, n, d, a, b):
+    for t in range(n):
+        bit = 1 << t
+        w = [((b if x & bit else d-b)*w[x & ~bit] +
+              (d-a if x & bit else a)*w[x | bit]) for x in range(1 << n)]
+    return w
+
+
+def pair_masses(v, language, m):
+    out = {}
+    for x in language:
+        pair = x & m
+        if pair.bit_count() == 2:
+            out[pair] = out.get(pair, 0) + v[x]
+    return out
+
+
+def check(n, z, factor):
+    bwords = words((((), ()), z))
+    cwords = words(((), ((), z)))
+    root = (1 << n)-1
+    xstar = root ^ 1
+    leaves = tuple(1 << j for j in range(n))
+    m, k = len(bwords), len(cwords)
+    need(m >= n and bwords < cwords and xstar in bwords)
+    need(all(xstar ^ i in cwords for i in leaves[1:]))
+    # epsilon=1/H; r=2/H. Unnormalised latent denominator H.
+    H = factor*m
+    need(H >= 8*m and 2*(3*H-6) >= 5*H)
+    w = [2*int(x in bwords) + (H-2*m)*(x == xstar) for x in range(root+1)]
+    need(sum(w) == H)
+    f = apply_channel(w, n, H, 2, 0)
+    denom = H**(n+1)
+    need(sum(f) == denom)
+    need(all(2*H*f[x] >= 3*denom for x in bwords))
+    need(all(8*H*f[xstar ^ i] >= 9*denom for i in leaves[1:]))
+    bad = sum(v for x, v in enumerate(f) if x not in cwords)
+    need(0 < bad*H**2 <= 6*m*n*denom and 32*bad <= 3*denom)
+    w2 = [k*v+bad if x in cwords else 0 for x, v in enumerate(f)]
+    need(sum(w2) == k*denom and all(w2[x] > 0 for x in cwords))
+    extra = 0
+    for selected in combinations(leaves, 4):
+        mask = sum(selected)
+        left, right = pair_masses(w, bwords, mask), pair_masses(w2, cwords, mask)
+        need(min(left.values()) >= 2 and H*min(right.values()) >= k*denom)
+        add = right.keys() - left.keys()
+        expected = {2 | x for x in selected if x > 2} if mask & 3 == 3 else set()
+        need(add == expected)
+        extra += len(add)
+    need(extra == 2*comb(n-2, 2))
+
+    # F=G K(2/H,0); use a common observation denominator k*denom*5**n.
+    P = [k*u for u in apply_channel(w, n, 5*H, H+6, H)]
+    Q = apply_channel(w2, n, 5, 1, 1)
+    need(P == [k*u for u in apply_channel(f, n, 5, 1, 1)])
+    obs = k*denom*5**n
+    need(sum(P) == sum(Q) == obs and min(min(P), min(Q)) >= k*denom)
+    need(sum(abs(a-b) for a, b in zip(P, Q))*denom <= 2*bad*obs)
+    for t0, t1 in ((9, 9), (9, 0), (0, 9), (0, 0), (4, 7)):
+        def keep(v):
+            return [t0*v[0], *(9*x for x in v[1:-1]), t1*v[-1]]
+        A, B = keep(P), keep(Q)
+        s, t = sum(A), sum(B)
+        need(25*min(s, t) >= 8*9*obs)
+        l1 = sum(abs(t*a-s*b) for a, b in zip(A, B))
+        need(8*denom*l1 <= 2*25*bad*s*t and 256*l1 <= 2*75*s*t)
+    return comb(n, 4)
+
+
+if __name__ == "__main__":
+    cases = tests = 0
+    for n in (*range(4, 11), 13):
+        trees = shapes(n-2)
+        if n == 13:
+            trees = (trees[0], trees[-1])
+        for z in trees:
+            for scale in (8, 23):
+                tests += check(n, z, scale)
+                cases += 1
+    print(cases, "latent-law pairs;", tests, "quartets;", 5*cases,
+          "retention comparisons: passed")
+```
+
+#### Calibration replay: check_nested_scope.py
+
+```python
+"""Exact small checks for NESTED-SCOPE.md; general classification is analytic."""
+from functools import cache
+from itertools import combinations, permutations
+from math import prod
+
+
+def need(ok):
+    if not ok:
+        raise ArithmeticError("nested-scope cross-check failed")
+
+
+@cache
+def trees(mask):
+    if mask.bit_count()==1:
+        return (frozenset((mask,)),)
+    return tuple(left|right|{mask} for x in range(1,mask)
+                 if x&mask==x and x<(mask^x)
+                 for left in trees(x) for right in trees(mask^x))
+
+
+@cache
+def language(clades):
+    return clades | {a^b for a in clades for b in clades if a!=b and a&b==b}
+
+
+def small(n):
+    full=2**n-1
+    leaf=[1<<i for i in range(n)]
+    all_trees=trees(full)
+    order={t:i for i,t in enumerate(all_trees)}
+    need(len(order)==len(all_trees)==prod(range(1,2*n-2,2)))
+    # Invert the whole word/tree incidence table and intersect its bitsets.
+    lang=[language(c) for c in all_trees]
+    need(len(set(lang))==len(lang))
+    bitrow=[0]*(full+1)
+    for i,L in enumerate(lang):
+        bit=1<<i
+        for z in L:
+            bitrow[z]|=bit
+    strict=set()
+    for i,L in enumerate(lang):
+        candidates=(1<<len(lang))-1
+        for z in L:
+            candidates &= bitrow[z]
+        candidates^=1<<i
+        while candidates:
+            bit=candidates&-candidates
+            j=bit.bit_length()-1
+            need(L<lang[j])
+            strict.add((i,j))
+            candidates^=bit
+    count=0
+    for a,b in permutations(leaf,2):
+        for Z in trees(full^a^b):
+            B=order[Z|{a,b,a|b,full}]
+            C=order[Z|{a,b,full^a,full}]
+            strict.remove((B,C))
+            for tri in combinations([l for l in leaf if l not in (a,b)],3):
+                t=sum(tri)
+                clades={x&t for x in Z}
+                cherry,={x for x in clades if x.bit_count()==2}
+                k=t^cherry
+                i,j=sorted(set(tri)-{k})
+                mask=t|a|b
+                for idx in (B,C):
+                    projected={x&mask for x in lang[idx]}-{0}
+                    induced=frozenset(x&mask for x in all_trees[idx])-{0}
+                    need(projected==language(induced))
+                    need(((b|k) in projected)==(idx==C))
+                    for x in projected:
+                        v=(int(bool(x&b))-int(bool(x&a)))*(int(bool(x&k))-int(bool(x&i)))
+                        if idx==B:
+                            need(v==0)
+                        need(v*int(not x&j)==int(x==b|k))
+                count+=1
+    need(not strict)
+    return len(all_trees),n*(n-1)*len(trees((1<<(n-2))-1)),count
+
+
+def score_test():
+    # a,b,i,j,k = 1,2,4,8,16. Exhaustive raw observations, all masks.
+    base=frozenset((1,2,4,8,16,12,28,31))
+    B=language(base|{3})
+    C=language(base|{30})
+    D=12
+    count=0
+    for alpha in range(D):
+        for beta in range(D-alpha):
+            lam=D-alpha-beta
+            for x in C|{0}:
+                prob=[]
+                for y in range(32):
+                    mass=1
+                    for bit in (1,2,4,8,16):
+                        one=D-alpha if x&bit else beta
+                        mass*=one if y&bit else D-one
+                    prob.append(mass)
+                need(sum(prob)==D**5)
+                def score(y,t):
+                    return ((int(bool(y&2))-int(bool(y&1)))*
+                            (int(bool(y&16))-int(bool(y&4)))*(t-int(bool(y&8))))
+                a,b=[sum(p*score(y,t) for y,p in enumerate(prob)) for t in (0,1)]
+                need(all(score(y,t)==0 for y in (0,31) for t in (0,1)))
+                if x in B:
+                    need(a==b==0)
+                need(alpha*a+(D-alpha)*b==D**3*lam**3*int(x==18))
+                count+=1
+    return count
+
+
+if __name__=="__main__":
+    for n in range(4,8):
+        print("n =",n,"trees, strict ordered inclusions, triple audits =",small(n))
+    print("latent-mask/channel score checks:",score_test())
+```
+
+#### Calibration replay: check_one_fit.py
+
+```python
+"""Independent finite audit for ONE-FIT.md. Python 3.10+, no imports from siblings."""
+from functools import cache
+from itertools import combinations
+
+
+def need(ok):
+    if not ok:
+        raise ArithmeticError("one-fit audit failed")
+
+
+def bits(x):
+    while x:
+        b = x & -x
+        yield b
+        x ^= b
+
+
+def subsets(x, k):
+    return map(sum, combinations(bits(x), k))
+
+
+@cache
+def shapes(n):
+    if n == 1:
+        return ((),)
+    return tuple((a, b) for k in range(1, n//2+1)
+                 for a in shapes(k) for b in shapes(n-k)
+                 if 2*k != n or a <= b)
+
+
+def clades(t):
+    result = set()
+    counter = 0
+
+    def visit(z):
+        nonlocal counter
+        if not z:
+            counter += 1
+            m = 1 << (counter-1)
+        else:
+            m = visit(z[0]) | visit(z[1])
+        result.add(m)
+        return m
+
+    visit(t)
+    return result
+
+
+def legal(cl):
+    return cl | {x ^ y for x in cl for y in cl if x & y == y}
+
+
+def recover(cl, anchor):
+    root = max(cl)
+    words = legal(cl)
+    triples = {}
+    for rest in subsets(root ^ anchor, 3):
+        c = rest | anchor
+        valid = {x & c for x in words if (x & c).bit_count() == 2}
+        bad = set(subsets(c, 2)) - valid
+        need(len(valid) in (2, 4))
+        marked = {i for i in subsets(c, 2) if any(
+            (i & j).bit_count() == 1 and i in valid and j in bad
+            for j in subsets(c, 2))}
+        need(valid == marked)
+        for t in subsets(c, 3):
+            if len(valid) == 2:
+                group, = [x for x in valid if x & t == x]
+            else:
+                a, b = tuple(bad)
+                outer, cherry = a & b, a ^ b
+                group = cherry if cherry & t == cherry else t ^ outer
+            need(group.bit_count() == 2 and group & t == group)
+            need(triples.setdefault(t, group) == group)
+    need(set(triples) == set(subsets(root, 3)))
+    recovered = set(bits(root))
+    for pair in subsets(root, 2):
+        recovered.add(pair | sum(i for i in bits(root ^ pair)
+                                 if triples[pair | i] != pair))
+    need(recovered == cl)
+
+
+def reconstruction():
+    count = 0
+    for n in range(4, 11):
+        for t in shapes(n):
+            cl = clades(t)
+            for anchor in bits((1 << n)-1):
+                recover(cl, anchor)
+                count += 1
+    print(count, "tree/anchor recoveries passed")
+
+
+def channel(w, n, d, a, b):
+    v = list(w)
+    for i in range(n):
+        bit = 1 << i
+        v = [(b if y & bit else d-b)*v[y & ~bit] +
+             (d-a if y & bit else a)*v[y | bit] for y in range(1 << n)]
+    return v
+
+
+def project(v, omitted):
+    # Compress the omitted bit out of a full ten-bit vector.
+    lo = omitted-1
+    return [v[(y & lo) | ((y & ~lo) << 1)] +
+            v[(y & lo) | ((y & ~lo) << 1) | omitted] for y in range(512)]
+
+
+def projection_and_rounding():
+    cases = 0
+    fixture = None
+    for t in (shapes(10)[0], shapes(10)[-1]):
+        full = legal(clades(t))
+        w = [1 + (x*37) % 53 if x in full else 0 for x in range(1024)]
+        for d, a, b in ((10, 2, 1), (9, 0, 4), (13, 8, 0), (7, 0, 0)):
+            raw = channel(w, 10, d, a, b)
+            for omitted in bits(1023):
+                p = project(w, omitted)
+                nine = project(raw, omitted)
+                need(nine == [d*k for k in channel(p, 9, d, a, b)])
+                grid = 1024
+                fitted = channel(p, 9, grid, a*grid//d, b*grid//d)
+                for k0, k1 in ((9, 9), (0, 0), (9, 0), (0, 9), (4, 2)):
+                    retained = project([k0*raw[0], *(9*x for x in raw[1:-1]),
+                                        k1*raw[-1]], omitted)
+                    need(retained[1:-1] == [9*x for x in nine[1:-1]])
+                    need(0 <= retained[0] <= 9*nine[0])
+                    need(0 <= retained[-1] <= 9*nine[-1])
+                    # Give the fitted local model the same effective retentions.
+                    scale = 9*nine[0]*nine[-1]
+                    B = [k*scale for k in fitted]
+                    B[0] = fitted[0]*retained[0]*nine[-1]
+                    B[-1] = fitted[-1]*retained[-1]*nine[0]
+                    r, s = sum(retained), sum(B)
+                    need(min(r, s) > 0)
+                    l1 = sum(abs(s*x-r*y) for x, y in zip(retained, B))
+                    need(l1*grid <= 36*s*9*sum(nine))
+                    cases += 1
+                    if fixture is None and (k0, k1) == (4, 2) and omitted == 512:
+                        fixture = p, retained, d, a, b
+    print(cases, "local projection, effective filtering and rounding cases passed")
+    return fixture
+
+
+def test_rate(fixture, truth):
+    # Exact zero-tolerance version of the moment screening predicate.
+    p, retained, d, a, b = fixture
+    if not truth:
+        a, b = 0, 0
+    groups = tuple(subsets(511, 4))
+    moments = {}
+    for c in groups:
+        for i in subsets(c, 2):
+            values = []
+            for y, wt in enumerate(retained):
+                val = wt
+                for bit in bits(c):
+                    x = d*int(bool(y & bit))
+                    val *= x-b if i & bit else d-a-x
+                values.append(val)
+            for m in subsets(511 ^ c, 3):
+                row = [0]*512
+                for y, val in enumerate(values):
+                    row[y & m] += val
+                moments[c, i, m] = tuple(row[z] for z in range(512) if z & m == z)
+
+    good = {c: set() for c in groups}
+    for c in groups:
+        for i in subsets(c, 2):
+            for f in groups:
+                if (c & f).bit_count() != 3:
+                    continue
+                markers = tuple(subsets(511 ^ (c | f), 3))
+                if not any(all(moments[c, i, m] == moments[f, j, m] for m in markers)
+                           for j in subsets(f, 2)):
+                    break
+            else:
+                good[c].add(i)
+        if truth:
+            forbidden = set(subsets(c, 2)) - {x & c for x, w in enumerate(p) if w}
+            need(forbidden <= good[c])
+    all_two = min(map(len, good.values())) >= 2
+    all_five = all(any(i & k for c in subsets(five, 4) for i in good[c])
+                   for five in subsets(511, 5) for k in bits(five))
+    need((all_two and all_five) == truth)
+    print("Exact moment constraints:", (a, b, d), "pass" if truth else "rejected")
+
+
+if __name__ == "__main__":
+    reconstruction()
+    fixture = projection_and_rounding()
+    test_rate(fixture, True)
+    test_rate(fixture, False)
+```
