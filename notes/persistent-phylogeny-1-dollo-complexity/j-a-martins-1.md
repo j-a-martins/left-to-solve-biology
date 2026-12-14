@@ -1806,3 +1806,635 @@ if __name__=="__main__":
 
 </details>
 
+
+## Which constant observation was removed matters
+
+For independent pure deletion on a fully supported quartet, let `w` be the width of the common survival interval divided by its fixed interior mean `m`. The table gives the leading **largest minimum legal exact-pair mass** compatible with two trees giving identical observed laws, asymptotically as `w→0`. “Zero” and “one” mean the observed constant masks, not hidden states. Retained probabilities do not include the removed counts.
+
+| Calibrated moments | Omitted observations | Rooted topology ambiguity | Unrooted split ambiguity |
+|---|---|---:|---:|
+| Mean | None, zero only, or one only | `w²/2` | `w²/8` |
+| Mean | Both | `w²/2` | `w²/4` |
+| Mean and second moment | None | None | None |
+| Mean and second moment | Zero only | `w³/16` | `w³/40` |
+| Mean and second moment | Both | `w³/16` | `w³/32` |
+| Mean and second moment | One only | `a₀w⁴/[64(√a₀+√2)²]` | `a₀w⁴/[128(√(a₀+1/2)+√2)²]` |
+
+Here `a₀=(1−m)^−2−1`. The constants are worst-case over eligible shared calibration moments and interval locations at fixed mean; this is not a finite-sample error rate. The omitted-1111-only case in the last row requires five or more shared survival nodes when the interval is sufficiently narrow; the examples use exactly five. The proof and exact synthetic verifier for the table were reviewed separately, and the two scripts reproduced 105 and 32 exact checks on the root replay. Details follow.
+
+<details>
+<summary>Proof: mean and second moment across observation designs</summary>
+
+# Rare-pair ambiguity: the unrooted split, two calibrated moments and omitted constants
+
+**Supplement to WIDTH.md.** The setting is an abstract rooted binary quartet. A legal nonempty mask is a clade or a clade minus one proper subclade, with the full set a clade. A latent mask $X$ has every legal nonempty mask positive, no others. A column-specific survival $R\in(0,1)$ is independent of $X$. Present bits survive independently given $X,R$; absent bits remain absent. The observed four-bit law may be conditioned on omitting specified constant masks, without retaining their frequencies. The statements concern exact distributions, not empirical recovery from data.
+
+Fix $0<m<1$. Two models share the same mean $m=ER$, a known common containing interval of diameter at most $wm$, and, in the two-moment setting, the same $ER^2$. Define the ambiguity boundary as the supremum of the smaller of the two minimum legal **exact-pair** masses among models with identical observation laws but different answers. The answer may be the rooted topology or just the unrooted split. The supremum is worst-case over the shared interval, calibrated moments other than the fixed mean, and all allowed distributions. Thus “known variance” does not mean a fixed nonzero variance while the interval shrinks.
+
+## Result
+
+Each nonzero entry is the leading term of the boundary, with relative error tending to zero as $w\downarrow0$. “Zero” means omit observed 0000, “one” omit observed 1111. The raw mean-only rooted result is from WIDTH.md and included for comparison.
+
+| Known | Omit | Different rooted topologies | Different unrooted splits |
+|---|---|---:|---:|
+| Mean | Neither, zero only or one only | $w^2/2$ | $w^2/8$ |
+| Mean | Both | $w^2/2$ | $w^2/4$ |
+| Mean and variance | Neither | No ambiguity | No ambiguity |
+| Mean and variance | Zero only | $w^3/16$ | $w^3/40$ |
+| Mean and variance | Both | $w^3/16$ | $w^3/32$ |
+
+Mean and variance with **only 1111 omitted** is treated separately below. The other exclusions are not interchangeable. In particular removing 1111 *in addition* to 0000 does not change the leading worst-case rooted ambiguity but increases the leading split ambiguity. Lower examples use the same known nodes on both sides: three nodes for mean only, four nodes for two moments. These node counts are minimal for ambiguity in the respective settings, since $j+1$ distinct known nodes with moments of orders $0,\ldots,j$ give an invertible Vandermonde system.
+
+### 1. Rooted upper bound with two known moments
+
+Write $M_j=ER^j$. The interval midpoint is $b$, its half length $h\le wm/2$. For $h>0$,
+$
+ R^3 = 3bR^2-3b^2R+b^3+\tfrac34 h^2(R-b)
+       + \tfrac14 h^3 T_3((R-b)/h),
+ \qquad T_3(y)=4y^3-3y .
+$
+As $|T_3|\le1$ on $[-1,1]$, the unknown $M_3$ lies in a known interval of length at most $(wm)^3/16$. If $h=0$ the moments are known. Divide by the known positive $M_2$, and clip to $[0,1]$, to enclose $A=M_3/M_2$.
+
+For adjacent pairs $I=ik,J=jk$ and remaining label $\ell$, the score $g_a=(Y_i-Y_j)Y_k(a-Y_\ell)$ has unfiltered mean
+$
+ M_3(\pi_I-\pi_J)+(a-A)M_2 E[(X_i-X_j)X_k],
+$
+where $\pi_I$ is the latent pair mass. Both constants score zero, so retention preserves signs and magnifies absolute means. A forbidden start has at least one nonpositive endpoint mean against each neighbor. Each legal start has an adjacent forbidden comparator: balanced quartets admit exactly the complementary cherries; combs forbid the two pairs from the outer leaf to the cherry, as follows by listing clades. Thus if every legal pair has mass at least $\varepsilon>w^3/16$, each legal start admits a comparison with **both** endpoint means at least $\gamma=m^3(\varepsilon-w^3/16)>0$ using $M_3\ge m^3$. Mark exactly those starts. These signatures specify all 15 rooted quartets. The associated fixed-sample rule with both empirical means above $\gamma/2$ has error at most $48\exp(-L\gamma^2/8)$ on $L$ i.i.d. retained columns, by Hoeffding over 12 undirected comparisons, two endpoints and two tails.
+
+With raw observations and known first two moments there is a stronger identity. Write $s_J=\Pr(Y\supseteq J)$, $K=1-\sum_i s_i/M_1+\sum_{|I|=2}s_I/M_2$, and $C_I=\sum_{|J|=3,\ I\not\subseteq J}s_J$. Inclusion-exclusion using the absent latent zero mask yields
+$
+ \pi_I=s_I/M_2-K+C_I/M_3.
+$
+Every $C_I>0$ by full support, and at least one pair is forbidden. Consequently $1/M_3=\max_I (K-s_I/M_2)/C_I$; the maximizers are precisely the missing pairs. This also applies when the raw law can be reconstructed from known discarded masses. The full-support hypothesis in this paragraph matters.
+
+### 2. A common upper bound for changes of split
+
+Write $P,Q$ for the normalized latent laws, $\mu,\nu$ for the two mixing laws, $M_j,N_j$ for their moments, $D_j=M_j/N_j$. Write
+$
+ a=D_3-D_2,\qquad K_* =D_4-2D_3+D_2.
+$
+Orient the two models so $a\ge0$, which is possible by reciprocating the $D_j$. In the following, $p$ denotes the exponent, $A_*$ the leading bound on $a$, and $b_*$ the proportionality in $K_*$:
+$
+\begin{array}{c|ccc}
+ &p&A_*&b_*\\\hline
+ \text{mean only}&2&w^2/2&1/2\\
+ \text{two moments}&3&w^3/16&2
+\end{array}
+\qquad
+ 0\le a\le A_*+O(w^{p+1}),\quad K_*=b_*a+O(w^{p+1}).
+ \tag{1}
+$
+Indeed with only the mean shared, $D_j=1+\binom{j}{2}u+O(w^3)$ for $j\le4$, where $u=(\operatorname{Var}_\mu R-\operatorname{Var}_\nu R)/m^2$ has absolute value at most $w^2/4$. With two moments shared $D_2=1$; the cubic bound gives $a\le w^3/16$, and $D_4-1=4a+O(w^4)$ by expansion about $m$. All errors are uniform at fixed $m$, since $|R-m|\le wm$.
+
+Let $V^\uparrow_J=\sum_{I\supseteq J}V_I$. The raw observed inclusion sums are $M_{|J|}P^\uparrow_J$ and $N_{|J|}Q^\uparrow_J$. If retained laws coincide, all retained raw weights in the second model are $c>0$ times those in the first. Let $\eta$ be the second raw all-ones weight divided by $c$, minus the first. It is zero when all-ones is observed. For every nonempty $J$,
+$
+ Q^\uparrow_J/c=D_{|J|}P^\uparrow_J+\eta/N_{|J|}.
+$
+Hence for each pair $I$ with $T_I$ the total $P$-weight of triples containing $I$, and $F=P_{abcd}$,
+$
+ Q_I/c=D_2P_I-aT_I+K_*F+C,\qquad
+ C=\eta H_2,\quad H_2=1/N_2-2/N_3+1/N_4.
+ \tag{2}
+$
+Here $H_2\to(1-m)^2/m^4>0$.
+
+Each quartet signature contains exactly one complementary pair of legal pairs. Its partition is the unrooted split. Distinct splits therefore force at least one loss $I$ ($P_I>0=Q_I$) and one gain $J$ ($Q_J>0=P_J$). Applying (2) to $I,J$ gives $|C|=O(w^p)$, hence $\eta=O(w^p)$. Inverting inclusion sums on nonempty masks yields $Q/c=P+O(w^p)$ there. Summing and using no latent empty mass gives $c=1+O(w^p)$. This also justifies the normalisation when both constants are omitted.
+
+If both constants are omitted, subtract the two pair equations:
+$
+ Q_J/c+D_2P_I=a(T_I-T_J)\le a .
+$
+Thus the smaller legal-pair floor $\varepsilon$ is at most $A_*/2+O(w^{p+1})$.
+
+If 1111 is retained, $C=0$. The gain and loss equations give
+$
+ \varepsilon\le a\min\{b_*F,\ 1-(1+b_*)F\}+O(w^{p+1})
+ \le A_* b_* /(1+2b_*)+O(w^{p+1}).
+ \tag{3}
+$
+This covers the raw and zero-only split bounds. If **only 1111 is omitted and only the mean is known**, the inclusion transform also holds at empty, with $D_0=N_0=1$. Put $H_0=\sum_{j=0}^4(-1)^j\binom4j/N_j\to(1-m)^4/m^4>0$. The empty-mass equation is
+$
+ 0=u\sum_{|I|=2}P_I+O(w^3)+\eta H_0 .
+$
+Indeed the second-order terms for triples and the full mask cancel. Since $a=2u+O(w^3)$, $\eta\le O(w^3)$ and thus $C\le O(w^3)$. Write $V=K_*F+C$. The gain and loss equations imply
+$
+ \varepsilon\le V+O(w^3)\le aF/2+O(w^3),\qquad
+ 2\varepsilon\le a(1-F)+O(w^3).
+$
+Optimizing gives $w^2/8+O(w^3)$, as in (3).
+
+### 3. Sharp common alphabets
+
+For each lower bound all displayed weights are unnormalised until the last step. Let $z>0$ tend to zero. At fixed $m$ all nodes lie strictly in $(0,1)$ for sufficiently small $z$.
+
+**Mean only.** Reverse the two mixing laws of WIDTH.md: use $t=z^2$, $r=m/(1-zt)$, nodes $r(1-t),r,r(1+t)$ and respective weights
+$
+ \mu=(1/2,z,1/2-z),\qquad \nu=(2z,1-3z,z).
+$
+The mean is $m$, $w=2z^2/(1-z^3)$, and $x=D_2-1=(1-4z)t^2 r^2/N_2\sim z^4$. Direct finite differences give
+$
+ k=(D_3-1)/x=3rN_2/N_3=3+3z^3+O(z^4),\qquad
+ h=(D_4-1)/x=(6+t^2)r^2N_2/N_4=6+12z^3+O(z^4).
+$
+Thus $a\sim2z^4\sim A_*$, $K_*/a\to1/2$.
+
+**Two moments.** Take $w=z$, $R=m(1+wy/2)$, $y=(-1,-1/2,1/2,1)$. Mix weight $1-z$ on $(0,2,0,1)/3$ for $\mu$, or $(1,0,2,0)/3$ for $\nu$, with weight $z$ on the uniform law in both. All four nodes are shared with positive weights. The first two moments agree, $M_3-N_3=(1-z)m^3 w^3/16$ and $M_4-N_4=4m(M_3-N_3)$. Thus $a\sim A_*$, $K_*/a\to2$. Both parametrisations cover every sufficiently small positive $w$.
+
+### 4. Sharp split constructions
+
+Use comb $P$ forbidding $ac,ad$ and comb $Q$ forbidding $bd,cd$. The splits are $ab\mid cd$ and $ad\mid bc$, respectively. Assign $P$ weight $z$ on each singleton and each of $abc,abd,acd$, and weight 1 on $bcd$. Put its two forbidden pairs and empty at zero. Choose the full weight $F$ and shift $C$ by
+$
+ (F,C)=
+ \begin{cases}
+ (1/(2b_*),0), &\text{for the raw or one-constant witnesses below},\\
+ (z,a/2-K_*z), &\text{for the sharper both-omitted witnesses}.
+ \end{cases}
+$
+Set
+$
+ P_{bd}=P_{cd}=\frac{a(1+z)-K_*F-C}{D_2}\sim a/2 .
+$
+Normally let $P_{ab}=P_{bc}=z$. The only exception is the **raw mean-only construction** (which also covers either individual omission). Here set
+$
+ B=(k-3)(1+3z)+(4k-6-h)=3z^3+O(z^4),\qquad
+ P_{ab}=P_{bc}=B/2-P_{bd}>0 .
+$
+
+Take $\eta=C/H_2$, and define $Q$ on nonempty masks by inverting
+$
+ Q^\uparrow_J=D_{|J|}P^\uparrow_J+\eta/N_{|J|}
+ \quad (J\ne\varnothing).
+$
+Set the latent empty weight to zero. The observed weights on all nonempty masks agree before normalization except that the full weight increases by $\eta$. Indeed their inclusion sums differ by this same constant on every nonempty set. For the raw mean-only construction, $\eta=0$ and totals agree as well: extending the inversion to $J=\varnothing$ gives
+$
+ Q_\varnothing=x\{B+(3-k)(1+3z)+(6-4k+h)\}=0.
+$
+In each construction the desired retained laws therefore coincide after normalising and conditioning.
+
+Formula (2), now with unnormalised weights and $c=1$, yields $Q_{bd}=Q_{cd}=0$ and $Q_{ac}=Q_{ad}=K_*F+C-2az\sim a/2$. Every other nonempty weight differs from its original positive value by $O(a)$, negligible even against $B/2-P_{bd}$ in the raw witness. The two totals tend to $1+1/(2b_*)$ for the first choice, and to 1 for the second. Hence the smaller floor is asymptotic to $A_* b_* /(1+2b_*)$ and $A_*/2$, respectively. For two moments the first choice needs 0000 omitted, as required by the table.
+
+### 5. Sharp rooted construction with two moments
+
+Reverse the two four-node laws above, so $a=D_3-1\sim-w^3/16$ and $b=K_*/a\to2$. Take balanced $P$ with weight $z$ on each singleton, $ab,cd,abcd$, weight $bz/2$ on $abc,abd,acd$, weight 1 on $bcd$ and all other weights zero. Define $Q$ from nonempty inclusion sums as above with $\eta=0$, setting the empty input to zero. Then $Q_{ac}=Q_{ad}=0$, $Q_{bc}=Q_{bd}=-a(1-bz/2)\sim w^3/16$. Other nonempty weights are positive by an $O(w^3)$ perturbation. Both totals tend to one. The two observed laws agree after omitting 0000, whether or not 1111 is also omitted. The root changes while the unrooted split stays fixed.
+
+### Replay
+
+Run **python3 -IBS check_width_moments.py** (standard library). All 15 signatures are obtained from clades. For the lower bounds, five width parameters and three fixed means are checked by exact forward channel updates, including equality of the normalized retained laws and the required support changes. These finite checks illustrate the analytic limits; they are not an extrapolation proof.
+
+</details>
+
+<details>
+<summary>Proof: only the all-one mask omitted</summary>
+
+# Why dropping only 1111 costs fourth order
+
+**Remaining cell of WIDTH_MOMENTS.md.** Here a column has four bits, latent support $X$ and an independent random survival probability $R\in(0,1)$. Given $X,R$, each present bit survives independently with probability $R$; no absent bit is added. Every legal **nonempty** support on a rooted binary quartet has positive mass and no other support is possible. Legal means a clade, or a clade minus one proper subclade, counting the full set as a clade. The first two moments of $R$ are known. Condition on not seeing 1111, without keeping the fraction discarded. In particular **0000 is still observed**.
+
+Fix $0<m=ER<1$. Two models must share both moments and a containing interval of diameter at most $wm$. Allow the common second moment and interval to vary with $w$. Among pairs with identical conditional observed laws, let $B_{\rm root}$ be the supremum of the smaller of the two minimum legal exact-pair masses when the rooted topologies differ. Define $B_{\rm split}$ similarly, requiring different unrooted splits. Then with $a_0=(1-m)^{-2}-1$,
+
+$$
+\lim_{w\downarrow0}\frac{B_{\rm root}}{w^4}=
+ \frac{a_0}{64(\sqrt{a_0}+\sqrt2)^2},\qquad
+\lim_{w\downarrow0}\frac{B_{\rm split}}{w^4}=
+ \frac{a_0}{128(\sqrt{a_0+1/2}+\sqrt2)^2}.
+$$
+
+Five shared, known survival values suffice for these sharp examples. With at most four shared known values there is **no** ambiguity for sufficiently small $w$ at fixed $m$. In contrast, retaining both constants gives identification for arbitrary survival laws with these moments; dropping 0000 alone permits ambiguity of order $w^3$. These are statements about the specified four-bit distributions, not empirical recovery or biological data.
+
+## 1. The empty-mask constraint
+
+Write $P,Q$ for the two normalized latent laws, $\mu,\nu$ for the mixing laws, $M_j,N_j$ for their moments, $D_j=M_j/N_j$. Orient them so that $u=D_3-1\ge0$. Put $v=D_4-1$, $\Delta=v-4u$. For any vector $V$ write $V^\uparrow_J=\sum_{I\supseteq J} V_I$. The raw observed inclusion sums are $M_{|J|}P^\uparrow_J$ and $N_{|J|}Q^\uparrow_J$.
+
+The second raw observed vector is $c>0$ times the first except possibly at 1111. Thus for **all** $J$, including empty,
+
+$$
+ Q^\uparrow_J/c=D_{|J|}P^\uparrow_J+\tau/N_{|J|}.
+$$
+
+The shift $\tau$ is the excess full-mask probability after dividing by $c$. Let $H$ have inclusion sums $H^\uparrow_J=1/N_{|J|}$, and write $H_j$ for its value at any mask of size $j$. Then $H_0\to(1-m)^4/m^4>0$ and $H_2\to(1-m)^2/m^4$, by expanding the inverse inclusion transform at the constant channel. Set $a=H_2/H_0-1\to a_0>0$.
+
+Write $L$ for the total exact triple mass in $P$, $F$ for its full mass and $C_I$ for the sum of its two triple masses **not** containing pair $I$. Inverting the inclusion sums and using $P_\varnothing=Q_\varnothing=0$ gives
+
+$$
+ 0=-uL+\Delta F+\tau H_0,\qquad
+ Q_I/c-P_I=u(C_I+aL+2F)-a\Delta F.
+ \tag{1}
+$$
+
+Directly, before substituting the empty equation the pair shift is $-u(L-C_I+2F)+vF+\tau H_2$.
+
+Each rooted quartet has a missing exact pair: a comb $(a,(b,(c,d)))$ forbids $ac,ad$, and a balanced tree permits just its two cherry pairs, up to relabeling. These signatures distinguish all 15 rooted trees. If $u=0$ every pair shifts by the same amount, which must be zero because neither tree has all pairs. Hence an ambiguity requires $u>0$. Write
+
+$$
+ d=a\Delta F/u-aL-2F,\qquad Q_I/c-P_I=u(C_I-d).
+$$
+
+A missing pair on each side forces $0\le d\le L$. Thus $\Delta>0$ and
+
+$$
+ u=\frac{a F\Delta}{aL+2F+d}\le a\Delta/2.
+ \tag{2}
+$$
+
+## 2. Why the unknown cubic moment cannot move freely
+
+Let $Z=(R/m-1)/w$. Its common containing interval has length at most one, contains zero, and $|Z|\le1$. Let $\delta_j=E_\mu Z^j-E_\nu Z^j$ and $n_j=N_j/m^j$. Then $n_j=1+O(w^2)$ for fixed $j$, $\delta_0=\delta_1=\delta_2=0$, and exactly
+
+$$
+ u=w^3\delta_3/n_3,\qquad
+ \Delta=w^4\delta_4/n_4+4u(n_3/n_4-1).
+ \tag{3}
+$$
+
+Initially $u=O(w^3)$, so $\Delta=O(w^4)$. Equation (2) forces $u=O(w^4)$ and hence $\delta_3=O(w)$. All error terms are uniform at fixed $m$.
+
+For an interval of length one centered at $t$ covering the two offset laws, the polynomial
+$(Z-t)^4-(Z-t)^2/4+1/128$ has absolute value at most $1/128$ on it (the rescaled fourth Chebyshev polynomial). Therefore $|\delta_4-4t\delta_3|\le1/64$. Equations (2)–(3) give
+
+$$
+ 0<\Delta\le w^4/64+O(w^5),\qquad
+ c=1+O(w^4).
+ \tag{4}
+$$
+
+For the second assertion use $\tau=(uL-\Delta F)/H_0=O(w^4)$ and $1/c=1+\tau$.
+
+If the two laws together use at most four offsets, take a monic quartic vanishing on them, padding the root list by zeros as needed. Its expected difference gives $\delta_4=(\sum_i z_i)\delta_3$ for these roots. Thus $|\Delta|=O(wu)$ by (3), contradicting (2) when $w$ is small enough.
+
+## 3. Upper constants
+
+Write $\varepsilon$ for the minimum positive pair mass over the two laws. Whenever the rooted topologies differ at least one pair is exclusive to one side. By (1)–(2) its mass is at most $\max(1,c)uL$. Different splits force an exclusive pair on **each** side, since each signature contains a unique complementary pair of legal pairs. Thus for a different split $\varepsilon\le\max(1,c)u\min(d,L-d)$. The function $\min(d,L-d)/(aL+2F+d)$ on $[0,L]$ is largest at $d=L/2$. Consequently,
+
+$$
+ \varepsilon_{\rm root}\le\max(1,c)\Delta\,\frac{aFL}{aL+2F},
+ \qquad
+ \varepsilon_{\rm split}\le\max(1,c)\Delta\,\frac{aFL}{2((a+1/2)L+2F)}.
+$$
+
+For $F+L\le1$ and $s>0$, $FL/(sL+2F)\le1/(\sqrt s+\sqrt2)^2$, with equality at $F+L=1$, $F/L=\sqrt{s/2}$. This follows by expanding $(F+L)(sL+2F)-FL(\sqrt s+\sqrt2)^2=(\sqrt s L-\sqrt2 F)^2$. Substituting (4) proves both upper bounds.
+
+## 4. Five-node construction attaining the bounds
+
+For every sufficiently small $w>0$ put $z=\sqrt w$, $b=1/\sqrt8$ and let $Z$ take values $(-1/2,-b,0,b,1/2)$, so $R=m(1+wZ)$ stays in $(0,1)$. Define
+
+$$
+ A=(2b^2,0,1-4b^2,0,2b^2),\quad B=(0,1/2,0,1/2,0),\quad
+ J=(-1,1/(2b),0,-1/(2b),1).
+$$
+
+Set $\nu=z A+(1-z)B$, $\mu=(1-z)A+zB+sJ$. Both have offset mean zero and second moment $b^2$. The odd perturbation has zero total, zero first, second and fourth moments and third moment $t_*=1/4-b^2$. Thus $\delta_3=st_*$ and $\delta_4=h=(1-2z)b^2t_*\to1/64$. The values $a,n_3,n_4$ depend only on $\nu$, already fixed.
+
+Use **unnormalized** latent weights until the last step. Take $L=1$, and choose $(F,d)=(\sqrt{a_0/2},2z)$ for the root example or $(\sqrt{(a_0+1/2)/2},1/2)$ for the split example. Make (2) exact by setting
+
+$$
+ u=\frac{aFh w^4}{n_4(a+2F+d)+4aF(n_4-n_3)},\qquad
+ s=\frac{u n_3}{t_* w^3}.
+$$
+
+This solves (3) and (2) jointly. For small $w$, $u>0$, $s=O(w)=o(z)$, so all five weights are strictly positive in both laws.
+
+Assign each singleton weight $z$, the full mask weight $F$ and the empty mask zero. The following complete the definition of $P$.
+
+- **Change of root.** Use the balanced tree $ab\mid cd$. The triple $acd$ has weight $1-3z$ and the other three have $z$ each. Put $P_{ab}=P_{cd}=z$, the four other pairs zero. Then $C_{ac}=C_{ad}=2z=d$ and $C_{bc}=C_{bd}=1-2z$.
+- **Change of split.** Use the comb forbidding $ac,ad$. The triple $bcd$ has weight $1-3z$ and the other three have $z$ each. Put $P_{ab}=P_{bd}=z$, $P_{bc}=P_{cd}=u(1/2-2z)$; $P_{ac}=P_{ad}=0$. Then $C_{bc}=C_{cd}=2z$ and $C_{ac}=C_{ad}=1-2z$.
+
+In both cases set $\tau=(uL-\Delta F)/H_0$ and define $Q$ by inverting $Q^\uparrow_J=D_{|J|}P^\uparrow_J+\tau/N_{|J|}$, including the empty index. Equation (1) holds with $c=1$ for these unnormalized vectors. In the first example $Q$ forbids $ac,ad$ and adds $bc,bd$ at weight $u(1-4z)$. In the second it forbids $bc,cd$ and adds $ac,ad$ at weight $u(1/2-2z)$, changing the split from $ab\mid cd$ to $ac\mid bd$. Every other positive weight changes by $O(w^4)=o(z)$ under the fixed finite inverse transform. Both vectors therefore have precisely the claimed full legal supports.
+
+The two unnormalized observed laws differ only by $\tau$ at 1111, so normalizing and omitting 1111 gives the exact same conditional law. The latent totals converge to $1+F$. The smaller floor is asymptotic to $u/(1+F)$ for the root and $u/[2(1+F)]$ for the split. Using (2), $\Delta\sim w^4/64$ and the chosen values of $F,d$ attains both constants.
+
+## Exact checks
+
+Run **python3 -IBS check_one_filter.py** (standard library). It uses rational lower approximations to $b$ and $F$ in the construction and recomputes all dependent quantities. For four means and four widths on each of the two examples it checks support positivity, the first two moments, the inverse shift, equality after omission of 1111, and inequality before omission by exact arithmetic and direct forward probabilities. Only the displayed convergence diagnostics use floating point. The proof, not a finite fit, gives the limits.
+
+</details>
+
+<details>
+<summary>Copy check_width_moments.py</summary>
+
+```python
+"""Exact finite replays for the moment/omission boundary (Python 3.10+)."""
+from fractions import Fraction as F
+from itertools import permutations
+
+MASKS = range(16)
+BITS = (1, 2, 4, 8)
+PAIRS = tuple(i for i in MASKS if i.bit_count() == 2)
+TRIPLES = tuple(i for i in MASKS if i.bit_count() == 3)
+BALANCED = frozenset((5, 6, 9, 10))
+LEFT = frozenset((5, 9))
+RIGHT = frozenset((10, 12))
+RAW = ()
+ZERO = (0,)
+ONES = (15,)
+BOTH = (0, 15)
+
+
+def need(condition):
+    if not condition:
+        raise ArithmeticError("moment-boundary fixture failed")
+
+
+def normalise(v):
+    need(min(v) >= 0 and sum(v) > 0)
+    return tuple(F(x)/sum(v) for x in v)
+
+
+def restrict(v, omitted):
+    return normalise([v[i] for i in MASKS if i not in omitted])
+
+
+def check_trees():
+    table = {}
+    for a, b, c, d in permutations(BITS):
+        for inner in ((a+b, c+d), (b+c+d, c+d)):
+            clades = frozenset((0, 15, *BITS, *inner))
+            allowed = {u-v for u in clades for v in clades if not (v & ~u)}
+            f = frozenset(set(MASKS) - allowed)
+            need(f.issubset(PAIRS))
+            splits = {min(i, 15-i) for i in PAIRS if i not in f and 15-i not in f}
+            need(splits == {min(a+b, c+d)})
+            for i in set(PAIRS)-f:
+                need(any(i & j for j in f))
+            need(table.setdefault(f, splits) == splits)
+    need(len(table) == 15)
+    for f in table:
+        for h in table:
+            if table[f] != table[h]:
+                need(f-h and h-f)
+    need(table[LEFT] == table[BALANCED] != table[RIGHT])
+    return table
+
+
+def forward(p, nodes, weights):
+    # Direct per-coordinate channel updates, without using the inverse formula.
+    law = [F(0)]*16
+    for r, mass in zip(nodes, weights):
+        current = list(p)
+        for k in BITS:
+            for i in MASKS:
+                if i & k:
+                    current[i-k] += (1-r)*current[i]
+                    current[i] *= r
+        for i in MASKS:
+            law[i] += current[i]*mass
+    need(sum(law) == sum(p) and min(law) >= 0)
+    return law
+
+
+def survival(m, z, order, swap=False):
+    if order == 1:
+        t = z**2
+        r = m/(1-z*t)
+        nodes = (r*(1-t), r, r*(1+t))
+        high = (F(1,2), z, F(1,2)-z)
+        low = (2*z, 1-3*z, z)
+    else:
+        nodes = tuple(m*(1+z*y/2) for y in (-1, F(-1,2), F(1,2), 1))
+        high = tuple((1-z)*F(u,3)+z/4 for u in (0,2,0,1))
+        low = tuple((1-z)*F(u,3)+z/4 for u in (1,0,2,0))
+    need(0 < min(nodes) <= max(nodes) < 1 and min(high+low)>0)
+    need(sum(high) == sum(low) == 1)
+    mu, nu = (low, high) if swap else (high, low)
+    def moments(v):
+        return [sum(a*r**j for a,r in zip(v,nodes)) for j in range(5)]
+    M, N = moments(mu), moments(nu)
+    need(M[1] == N[1] == m and M[order] == N[order])
+    w = (max(nodes)-min(nodes))/m
+    D = [u/v for u,v in zip(M,N)]
+    if order == 1:
+        need(D[2]-1 == (1-4*z)*z**4*r**2/N[2])
+        need(D[3]-1 == (D[2]-1)*3*r*N[2]/N[3])
+        need(D[4]-1 == (D[2]-1)*(6+z**4)*r**2*N[2]/N[4])
+    else:
+        need(abs(M[3]-N[3]) == (1-z)*m**3*w**3/16)
+        need(M[4]-N[4] == 4*m*(M[3]-N[3]))
+        center = sum(nodes[::3])/2
+        half = (nodes[-1]-nodes[0])/2
+        for v in (M,N):
+            quadratic = 3*center*v[2]-3*center**2*v[1]+center**3
+            quadratic += 3*half**2*(v[1]-center)/4
+            need(abs(v[3]-quadratic) <= (m*w)**3/32)
+    return nodes,mu,nu,N,D,w
+
+
+def transformed(P,D,N,eta=F(0)):
+    # Upward sums followed by the inverse transform, ignoring the empty input.
+    Q = [D[i.bit_count()]*sum(P[j] for j in MASKS if j & i == i)
+         + eta/N[i.bit_count()] for i in MASKS]
+    for k in BITS:
+        for i in MASKS:
+            if not (i & k):
+                Q[i] -= Q[i+k]
+    return Q
+
+
+def verify(P,Q,nodes,mu,nu,eta,omitted,f,g):
+    if omitted in (RAW, ONES):
+        need(Q[0] == 0 and sum(P) == sum(Q))
+    Q[0] = F(0)
+    for law,forbidden in ((P,f),(Q,g)):
+        need({i for i in MASKS if law[i] <= 0} == set(forbidden) | {0})
+        need(all(law[i]==0 for i in set(forbidden) | {0}))
+    raw_p,raw_q = forward(P,nodes,mu),forward(Q,nodes,nu)
+    need(raw_p[1:15] == raw_q[1:15] and raw_q[15]-raw_p[15] == eta)
+    need(restrict(raw_p,omitted) == restrict(raw_q,omitted))
+    return min(law[i] for law in (normalise(P),normalise(Q)) for i in PAIRS if law[i])
+
+
+def split(m,z,order,omitted):
+    nodes,mu,nu,N,D,w = survival(m,z,order)
+    a = D[3]-D[2]
+    kap = D[4]-2*D[3]+D[2]
+    need(a > 0 and kap > 0)
+    P = [F(0)]*16
+    for i in (*BITS,7,11,13):
+        P[i] = z
+    P[14] = F(1)
+    P[15] = z if omitted==BOTH else F(1, 1 if order==1 else 4)
+    C = a/2 - kap*P[15] if omitted==BOTH else F(0)
+    P[10] = P[12] = (a*(1+z) - kap*P[15] - C)/D[2]
+    if order == 1 and omitted != BOTH:
+        k,h = [(D[j]-1)/(D[2]-1) for j in (3,4)]
+        B = (k-3)*(1+3*z)+(4*k-6-h)
+        P[3] = P[6] = B/2 - P[10]
+    else:
+        P[3] = P[6] = z
+    L = 1/N[2] - 2/N[3] + 1/N[4]
+    eta = C/L
+    need(L>0 and (omitted != BOTH or eta>0))
+    Q = transformed(P,D,N,eta)
+    need(Q[5] == Q[9] == kap*P[15]+C-2*a*z)
+    need(Q[10] == Q[12] == 0)
+    val = verify(P,Q,nodes,mu,nu,eta,omitted,LEFT,RIGHT)
+    need(val == min(P[10]/sum(P),Q[5]/sum(Q)))
+    return val/w**(order+1)
+
+
+def root(m,z):
+    nodes,mu,nu,N,D,w = survival(m,z,2,True)
+    a = D[3]-1
+    b = (D[4]-1)/a - 2
+    P = [F(0)]*16
+    for i in (*BITS,3,12,15):
+        P[i] = z
+    P[7] = P[11] = P[13] = b*z/2
+    P[14] = F(1)
+    Q = transformed(P,D,N)
+    need(Q[5] == Q[9] == 0 and Q[6] == Q[10] == -a*(1-b*z/2))
+    val = verify(P,Q,nodes,mu,nu,F(0),ZERO,BALANCED,LEFT)
+    need(val == Q[6]/sum(Q))
+    return val/w**3
+
+
+if __name__ == "__main__":
+    check_trees()
+    means = F(1,10), F(1,2), F(9,10)
+    print("z : mean split raw; mean split both; two-moment root zero;"
+          " two-moment split zero; two-moment split both")
+    for denominator in (32,100,1000,10000,10**6):
+        z = F(1,denominator)
+        values = []
+        for m in means:
+            raw = split(m,z,1,RAW)
+            need(split(m,z,1,ZERO) == split(m,z,1,ONES) == raw)
+            row = (raw,split(m,z,1,BOTH),root(m,z),split(m,z,2,ZERO),split(m,z,2,BOTH))
+            if denominator == 10**6:
+                limits = (F(1,8), F(1,4), F(1,16), F(1,40), F(1,32))
+                need(all(abs(v-l) < F(1,10000) for v,l in zip(row,limits)))
+            values.append(row)
+        print(f"1/{denominator}: " + " ".join(f"{float(v):.8f}" for v in values[1]))
+    print("All 15 signatures and 105 rational channel/filter checks passed.")
+```
+
+</details>
+
+<details>
+<summary>Copy check_one_filter.py</summary>
+
+```python
+"""Sharp quartic collision with only 1111 deleted. Exact arithmetic, stdlib 3.10+."""
+from fractions import Fraction as Q
+from math import isqrt
+
+MASK = range(16)
+BITS = (1, 2, 4, 8)
+PAIRS = (3, 5, 6, 9, 10, 12)
+
+
+def require(b):
+    if not b:
+        raise ArithmeticError("one-filter check failed")
+
+
+def normalise(p):
+    require(min(p) >= 0 and sum(p) > 0)
+    return tuple(Q(x, sum(p)) for x in p)
+
+
+def sqrt_floor(x, D):
+    return Q(isqrt((x.numerator * D * D) // x.denominator), D)
+
+
+def moments(nodes, weights):
+    return [sum(r**j * p for r,p in zip(nodes,weights)) for j in range(5)]
+
+
+def forward(p, nodes, weights):
+    # Direct summation over rates, latent masks and retained bits.
+    out = [sum(w*p[x]*(r**y.bit_count())*((1-r)**(x^y).bit_count())
+               for r,w in zip(nodes,weights) for x in MASK if y & x == y) for y in MASK]
+    require(sum(out)==1 and min(out) >= 0)
+    return out
+
+
+def invert_up(v):
+    out = list(v)
+    for k in BITS:
+        for i in MASK:
+            if not (i & k):
+                out[i] -= out[i|k]
+    return out
+
+
+def certificate(m, index, split):
+    # Rational approximants of two limiting positive square roots.
+    z = Q(1,index)
+    w = z*z
+    b = sqrt_floor(Q(1,8), index*index)
+    t = Q(1,4)-b*b
+    a0 = (1-m)**(-2)-1
+    F = sqrt_floor((a0+Q(split,2))/2, index*index)
+    d = Q(1,2) if split else 2*z
+    require(0 < b < Q(1,2) and F>0 and z<Q(1,4))
+    offsets = (-Q(1,2),-b,Q(0),b,Q(1,2))
+    nodes = [m*(1+w*x) for x in offsets]
+    require(0 < min(nodes) < max(nodes) < 1 and max(nodes)-min(nodes)==w*m)
+    hi = [2*b*b, 0, 1-4*b*b, 0, 2*b*b]
+    lo = [0, Q(1,2), 0, Q(1,2), 0]
+    nu = [z*h+(1-z)*l for h,l in zip(hi,lo)]
+    N = moments(nodes,nu)
+    n3, n4 = N[3]/m**3,N[4]/m**4
+    H = invert_up([1/N[j.bit_count()] for j in MASK])
+    require(H[0]>0 and all(H[i]==H[3] for i in PAIRS))
+    a = H[3]/H[0]-1
+    require(a>0)
+    h = (1-2*z)*b*b*t
+    u = a*F*h*w**4 / (n4*(a+2*F+d) + 4*a*F*(n4-n3))
+    s = u*n3/(t*w**3)
+    odd = [-1,1/(2*b),0,-1/(2*b),1]
+    mu = [(1-z)*j + z*k + s*e for j,k,e in zip(hi,lo,odd)]
+    M = moments(nodes,mu)
+    require(min(mu+nu)>0 and M[:3]==N[:3] and M[0]==1 and M[1]==m)
+    require(M[3]/N[3]-1==u>0)
+    v = M[4]/N[4]-1
+    require((v-4*u)*a*F == u*(a+2*F+d))
+    require(moments(offsets,mu)[4]-moments(offsets,nu)[4] == h)
+    p = [Q(0)]*16
+    for bit in BITS:
+        p[bit]=p[15^bit]=z
+    p[15]=F
+    p[14 if split else 13]=1-3*z
+    if split:
+        p[3]=p[10]=z
+        p[6]=p[12]=u*(d-2*z)
+        f1,f2 = {5,9},{6,12}
+    else:
+        p[3]=p[12]=z
+        f1,f2 = {5,6,9,10},{5,9}
+    up = [sum(p[j] for j in MASK if j&i==i) for i in MASK]
+    ratios = [x/y for x,y in zip(M,N)]
+    R = invert_up([ratios[i.bit_count()]*up[i] for i in MASK])
+    q = [x-R[0]*h0/H[0] for x,h0 in zip(R,H)]
+    for i in PAIRS:
+        C = sum(p[15^k] for k in BITS if i&k)
+        require(q[i]-p[i]==u*(C-d))
+    p,q = normalise(p),normalise(q)
+    require({i for i in MASK if p[i]==0}==f1|{0})
+    require({i for i in MASK if q[i]==0}==f2|{0})
+    split1 = {i for i in PAIRS if i not in f1 and (15^i) not in f1}
+    split2 = {i for i in PAIRS if i not in f2 and (15^i) not in f2}
+    require(len(split1)==len(split2)==2 and (split1!=split2)==split)
+    y1=forward(p,nodes,mu)
+    y2=forward(q,nodes,nu)
+    require(y1[15]!=y2[15] and normalise(y1[:15])==normalise(y2[:15]))
+    floor = min(r[i] for r in (p,q) for i in PAIRS if r[i])
+    return floor/w**4
+
+
+def main():
+    for m in (Q(1,5),Q(1,2),Q(3,4),Q(9,10)):
+        a0=(1-m)**(-2)-1
+        for split in (False,True):
+            vals=[certificate(m,k,split) for k in (64,256,1024,4096)]
+            lim=float(a0)/(64*(1+int(split))*(float(a0+Q(split,2))**.5+2**.5)**2)
+            print(m, "split" if split else "root",
+                  [round(float(v),10) for v in vals],"limit",round(lim,10))
+    print("32 collisions: exact first two moments, full support and 15-mask conditional laws.")
+
+
+if __name__=="__main__":
+    main()
+```
+
+</details>
+
