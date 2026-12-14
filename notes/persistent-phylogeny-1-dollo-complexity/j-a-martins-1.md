@@ -3730,3 +3730,1080 @@ if __name__ == "__main__":
     test_rate(fixture, True)
     test_rate(fixture, False)
 ```
+
+
+## Observation assumptions and rooted tree recovery
+
+**Statistical supplement, 14 December 2026.** How much information is lost if the observation errors can be dependent, or if an error calibration is only approximate? Three results answer different versions of that question. All concern i.i.d. synthetic columns under the rooted binary 1-Dollo mask model; all moment and frequency assumptions refer to the law **before** filtering. Only the two global observed constants can be discarded. A local projection is never filtered a second time.
+
+1. **[Unknown rates on seven labels](#unknown-rates-on-seven-labels).** Give each legal exact pair (two ones and all other selected bits zero) probability at least $\varepsilon$ on every **four- and five-label** projection. For $n\ge7$, conditional four-wise independence suffices even if the two common bit-error rates are unknown. A difference of rooted trees forces a difference of at least $\kappa^4\varepsilon/16$ in total variation on some retained **four-label** table, where $1-\alpha-\beta\ge\kappa>0$. This yields an inverse-square sample cost at fixed $n$ and $0<\kappa<1$. Six labels can fail when the latent empty mask is allowed and the two observed constants are discarded. Four is a sufficient independence order here; this does **not** prove it necessary.
+2. **[Known rates and the independence boundary](#known-rates-and-the-independence-boundary).** With known rates, the quartet floor alone suffices under conditional three-wise independence. Pairwise independence alone fails even for one fixed, known error distribution with full support. Within each counterexample, both competing trees use the same additive error law. This is a worst-case threshold for the independence assumption, not a claim that all pairwise models fail.
+3. **[Robust abstention with fixed calibration](#robust-abstention-with-fixed-calibration).** For a fixed reference channel and predeclared bounds on conditional error moments, a finite rule controls the unconditional probability of a wrong answer and can abstain. Two exact collisions delimit the tolerance scale in different regimes: order $\varepsilon$ for third-moment deviations at one interior reference with exact lower moments, versus order $\varepsilon^2$ when first-moment deviations are allowed at a noiseless reference and only retained columns are observed. These are not guarantees for rates fitted on the same data.
+
+The first result strengthens the **frequency assumption** relative to the [quartet-only bound](#unknown-bit-errors-six-coordinate-separation-and-sharp-rarity-cost) while weakening conditional independence. The previous [fourth-power lower bound](#fixed-size-obstruction) under a quartet-only floor is therefore consistent with the inverse-square result here. None of the three results requires observing rejected counts. None addresses unknown selection of nonconstant observations or establishes a clinical error model. The original combinatorial recognition question is unchanged. [Replay instructions](#observation-replay) and standalone checks follow the proofs.
+
+### Unknown rates on seven labels
+
+**Four-bit recovery under unknown errors: a seven-label threshold**
+
+**Result.** In the synthetic rooted 1-Dollo model below, give each legal
+exact pair on every **four- and five-label projection** pre-error mass at
+least $\varepsilon>0$. For $n\ge7$, different rooted binary trees satisfy
+$$
+ \Delta_4:=\max_{|D|=4}
+ \mathrm{TV}(P_{Y_D\mid\mathrm{ret}}, Q_{Y_D\mid\mathrm{ret}})
+ \ \ge\ \delta:=\kappa^4\varepsilon/16.
+$$
+The errors can be unknown, different between explanations, and only
+**conditionally four-wise independent**. No rejected counts are needed.
+A finite procedure recovers the whole tree, not just a yes/no answer for a
+fixed proposal. At fixed $n\ge7$ and $0<\kappa<1$, the worst-case retained
+sample order is $\Theta_{n,\kappa}(\varepsilon^{-2}\log(1/\xi))$ as
+$\varepsilon$ decreases, for error $0<\xi\le1/4$.
+
+Seven is sharp as a universal size threshold **when the latent empty mask is
+allowed and both observed constants can be discarded**. The six-label
+collision below survives even a known common retention fraction and known
+$\lambda$. It does not establish sharpness for a model excluding latent
+empty masks. Four is *sufficient* for the observed marginal order and
+conditional independence, not asserted minimal.
+
+#### Model
+
+On a labelled rooted binary tree the legal masks are empty, a clade, or a
+clade minus a proper subclade. The whole tree is a clade. For any selected
+labels the projected language equals the language of the induced rooted
+tree: intersect clades and discard duplicates, or lift restricted clades to
+their least common ancestors. A proper nested pair lifts to a proper nested
+pair. In particular an **exact pair** on $C$ means $X\cap C=I$ for a
+specified two-set $I$, with all other labels *in* $C$ absent and all labels
+*outside* $C$ unrestricted. An all-legal-nonempty-full-word floor implies
+both projected floors. Other legal words need not have positive mass.
+
+Given the entire latent mask $X$, any at most four observed bits are
+independent with $\Pr(Y_i=1\mid X)=\beta+\lambda X_i$,
+$\lambda=1-\alpha-\beta\ge\kappa>0$, for common deletion and addition
+probabilities $\alpha,\beta$ within a law. Across i.i.d. columns retain
+every nonconstant observation and independently keep each global constant
+with any fixed probability, possibly different for the two constants and
+between laws. No local constant removal is performed. Each law has
+retention $r\ge\varepsilon\kappa^2$: take one legal quartet pair and
+correctly observe one present and one absent bit.
+
+#### A bounded sign certificate
+
+Consider six selected labels. Use a nonempty matching with $d$ edges and
+one selector $s_v$ on each unmatched vertex, each chosen from
+$$
+ 1,\quad Y-\beta_P,\quad Y-\beta_Q,\quad
+ 1-\alpha_P-Y,\quad 1-\alpha_Q-Y.
+$$
+For $j$ selectors other than 1 the score
+$$
+ g(Y)=\prod_{(u,v)} (Y_u-Y_v)\prod_{v\ \mathrm{unmatched}}s_v(Y_v)
+$$
+is used only if its degree $k=d+j\le4$. Expanding the differences gives $2^d$ terms,
+each a product on at most four distinct coordinates. Therefore the raw
+conditional mean factors into means of the original factors, *without*
+needing independence on six bits. In particular the matching contributes
+$\lambda_R^d\prod(X_u-X_v)$ under law $R=P,Q$. The score vanishes on
+both global constants, so its retained mean is its raw mean divided by $r$.
+
+Each expanded term has oscillation at most one. Its factors have absolute
+value at most one; if the term has opposite signs at two words, some factor
+changes sign there and its two magnitudes sum to one. Thus
+$$
+ |E_{P\mid\mathrm{ret}}g-E_{Q\mid\mathrm{ret}}g|
+       \le 2^d \Delta_4 .
+$$
+The selectors may use the two unknown channels in this *separation*
+argument; the recovery rule below does not know either channel.
+
+Exchange laws if necessary so $u=\alpha_P-\alpha_Q\ge0$. Put
+$v=\beta_P-\beta_Q$, $A=1-\alpha_P-\beta_Q=\lambda_P+v=\lambda_Q-u$,
+$B=1-\alpha_Q-\beta_P=\lambda_P+u=\lambda_Q-v$. In particular $B\ge\kappa$.
+The means of each selector at latent bits $(0,1)$ are:
+
+| selector | $P$ | $Q$ |
+|---|---|---|
+| $1$ | $(1,1)$ | $(1,1)$ |
+| $Y-\beta_P$ | $(0,\lambda_P)$ | $(-v,B)$ |
+| $Y-\beta_Q$ | $(v,A)$ | $(0,\lambda_Q)$ |
+| $1-\alpha_P-Y$ | $(\lambda_P,0)$ | $(A,-u)$ |
+| $1-\alpha_Q-Y$ | $(B,u)$ | $(\lambda_Q,0)$ |
+
+Codes $+1,-1$ denote weak signs (possibly zero); $+2,-2$ guarantee that
+sign with magnitude at least $\kappa/2$. Zero in the selector table is
+exact. The following conservative codes exhaust all channels. In the
+third and fourth regimes $u=\lambda_Q-A$ and $-v=\lambda_P-A$ are strong.
+
+| regime | codes $(u,v,A,B)$ | distinct ordered six-tree pairs not certified |
+|---|---|---:|
+| $v\ge0$ | $(1,1,2,2)$ | 900 |
+| $v<0,\ A\ge\kappa/2$ | $(1,-1,2,2)$ | 3870 |
+| $0\le A<\kappa/2$ | $(2,-2,1,2)$ | 1170 |
+| $A<0$ | $(2,-2,-1,2)$ | 0 |
+
+A six-tree pair is **certified** if a score has one weak sign on all
+legal latent words of the first tree and the opposite weak sign on all
+legal words of the second, for the raw conditional means. In addition,
+on at least one side some word must meet both requirements:
+
+1. Every matching difference is nonzero and every used selector has a
+   strong code.
+2. This word is the **unique legal six-bit extension** of an exact pair
+   on four or five of the six labels.
+
+Its probability is at least $\varepsilon$ on that side. All same-side
+contributions have its sign and the other side cannot cancel the gap.
+Combining the bounds and using $r\le1$ gives
+$$
+ 2^d\Delta_4\ge\kappa^d(\kappa/2)^j\varepsilon,\qquad
+ \Delta_4\ge(\kappa/2)^k\varepsilon\ge\kappa^4\varepsilon/16.
+$$
+
+#### Finite lemma and replay
+
+**Lemma.** For each of the four regimes, every distinct pair of rooted
+binary trees on seven labels has either a certified six-label restriction
+or the seven-label certificate below.
+
+This is a computer-assisted finite proof. Run **python3 -IBS check_seven_four.py** (Python 3.10+, standard library). It uses integer
+bitsets and no floating-point decisions.
+
+1. Recursively enumerate unordered nontrivial bipartitions at the root,
+   and combine every left and right subtree. Root decomposition gives
+   each labelled tree exactly once. Child-sorted parenthesizations with
+   leaf labels erased give one representative per shape. There are
+   945 trees and 6 shapes on six labels, 10,395 trees and 11 shapes on
+   seven labels.
+2. Enumerate $15(5^4-4^4)+45\cdot5^2+15=6675$ matching/selector choices
+   per regime: with one matched edge exclude four active selectors. Orienting each matched edge by index loses nothing:
+   reversing it flips both signs. For each law and choice store bitsets of
+   the 64 latent words with positive code, negative code, or all factors
+   strong. Zero products need no sign. Independently mark words forced by
+   a four- or five-label exact pair, checking uniqueness over the whole
+   legal language, not just the support of an example distribution.
+3. For each first-tree shape test every labelled rival. For each score
+   allowing one sign on the first language, ban that sign on the rival;
+   if the first tree lacks a strong forced word, require one on the rival.
+   Expand the unresolved distinct pairs by all simultaneous permutations
+   of the six labels. The table counts these ordered pairs, not orbits;
+   **unresolved does not mean indistinguishable**.
+4. For each seven-label first-tree shape and all distinct labelled rivals
+   ($11\cdot10{,}394$ comparisons per regime), delete each label in turn
+   and renumber the rest. All comparisons except six in the second regime
+   have a differing restriction outside the unresolved list. Each of
+   those six has the reverse-comb form below. Simultaneous relabelling
+   preserves languages, matchings up to a global sign, and forced words.
+
+##### Closing the reverse-comb cases
+
+Index the seven leaves $0,\ldots,6$. The first tree is a comb in this
+order from outermost to innermost. Optionally replace the split between the
+outermost leaf and the rest with the split between the outermost **two**,
+as a cherry, and the remaining comb. The second tree is the reverse comb
+with the same independent option. All remaining pairs are simultaneous
+relabellings of these four templates, as verified by the checker. Here
+$v<0$ and $A\ge\kappa/2$. Use
+$$
+ g=(Y_2-Y_5)(Y_6-\beta_Q)
+ \big[(Y_0-\beta_P)(1-\alpha_P-Y_1)
+       -(Y_3-\beta_P)(1-\alpha_P-Y_4)\big].
+$$
+This is a sum of four signed products on four coordinates. Its absolute
+retained mean difference is at most $4\Delta_4$. As above it vanishes
+on constants and its raw conditional mean can be evaluated termwise.
+Use mask indices $\sum_i2^iX_i$.
+
+* Under $P$ the raw conditional mean is
+  $\lambda_P^3(v+\lambda_P X_6)H$ where
+  $H=(X_2-X_5)[X_0(1-X_1)-X_3(1-X_4)]$.
+  Over the first language $H=1$ at 104, $H=-1$ at 12, 15 and optionally
+  14, and vanishes elsewhere. Each negative case has $X_6=0$, hence gives
+  a nonnegative contribution. Word 104 is forced by the exact pair
+  $\{3,5\}$ on $\{2,3,4,5\}$ and has $X_6=1$.
+* Under $Q$ the first two factors contribute
+  $\lambda_Q^2(X_2-X_5)X_6$. The only active words are 95, 96, 112, 120
+  and 123. The two ordered pairs of bracket bits agree except at 112
+  and 120. In these two cases $X_2-X_5=-1$ and the conditional bracket
+  is respectively $(-v)A-(-v)(-u)$ or $(-v)A-B(-u)$, both nonnegative.
+
+These word lists are checked directly on all four templates. The mean
+under $Q$ is nonpositive; that under $P$ is at least
+$\lambda_P^3 A\varepsilon\ge\kappa^4\varepsilon/2$. This gives
+$\Delta_4\ge\kappa^4\varepsilon/8$ here. The score was discovered by a
+sparse linear search requiring coefficientwise signs in the nonnegative
+parameters $u,-v,A$ on the remaining pairs. The proof uses only the
+displayed factored score and exact word checks, not an optimizer.
+
+For larger trees choose seven labels containing a differing rooted triple.
+Such a triple exists: for any pair $i,j$ its least common ancestor's clade
+is the pair together with precisely those other labels $k$ for which the
+rooted triple is *not* $ij\mid k$. These clades and the singletons
+determine the tree. The seven-label lemma then gives the asserted gap.
+
+#### Recovery from retained columns
+
+One-sided Hoeffding on all events of all four-label marginals makes each
+empirical TV error strictly below $\delta/4$ with probability at least
+$1-\xi$ once
+$$
+ L\ge\left\lceil 8\delta^{-2}\log(2^{16}\tbinom n4/\xi)\right\rceil .
+$$
+Here is an explicit local procedure, avoiding a search over all $n$-trees.
+
+On each seven-set test each rooted candidate and each grid point
+$\alpha,\beta\ge0,\ \alpha+\beta\le1-\kappa$ with mesh
+$1/\lceil20/(\delta\varepsilon\kappa^2)\rceil$. At fixed rates use
+nonnegative weights $w_x$ on the legal seven-bit masks with
+$1\le W=\sum w_x\le1/(\varepsilon\kappa^2)$, and nonnegative constant
+corrections $c_0,c_1$ with $W-c_0-c_1=1$. Enforce every legal exact-pair
+floor on four- and five-subsets as $\sum_{x:x\cap C=I}w_x\ge\varepsilon W$.
+For every four-subset $D$ of the seven-set form the **signed** table
+$$
+ q_D(y)=\sum_x w_x K_D(y\mid x)
+          -\sum_{b=0,1}c_b\mathbf1_{\{y=b^4\}},
+$$
+where $K_D$ is the product bit channel restricted to $D$. Require its
+absolute deviations from the empirical table to sum to at most $\delta$
+per table. This is a linear program using absolute-value auxiliaries.
+
+The true local tree has a feasible grid point: use its projected latent
+weights divided by global retention $r$ and the two globally omitted
+probabilities divided by $r$ as corrections. At true rates the predicted
+tables then equal the population retained marginals. Round both rates
+down, preserving the determinant constraint and leaving weights and
+corrections unchanged. Each table moves by at most four times mesh times
+$W$ in half-$\ell_1$ by product coupling, at most $\delta/4$.
+
+Conversely, even the signed relaxation cannot admit a wrong tree on the
+good event. Each table has total mass one. For each term in the expansion
+of $g$ use any four-table containing its coordinates; all lower projections
+agree by construction. The constant corrections cancel in the sum because
+$g$ vanishes on both constants. The resulting score is $W$ times its raw
+mean for the normalized weights, with $W\ge1$. The same sign proof and
+oscillation bound therefore separate these tables from the true ones by
+at least $\delta$ in maximum half-$\ell_1$, whereas feasibility gives
+at most $3\delta/4$. No claim that all feasible signed tables arise from
+a genuine global law is needed.
+
+Use the unique admitted tree on each seven-set to recover the rooted
+triples and assemble clades as above; abstain on ambiguity, missing
+solutions or inconsistency. At rational inputs this is polynomial in
+$n,1/\varepsilon,1/\kappa$ and input bit lengths (constant-size local LPs,
+fixed seven-set enumeration). This is not a practical runtime estimate.
+
+#### Lower bound and the two different floors
+
+For fixed $n$ take any different trees, apply the same independent
+symmetric error $e=(1-\kappa)/4>0$ and retain everything. On each tree
+put mass $\varepsilon$ at every nonempty legal word and the remaining
+mass on the same singleton; let $M$ be the larger nonempty language size.
+For $\varepsilon\le1/M$ this gives the two floors and observed
+$\mathrm{TV}\le M\varepsilon$ with every observed cell at least $e^n$.
+The affinity $\rho=\sum_y\sqrt{P_yQ_y}$ satisfies
+$1-\rho\le \sum_y(P_y-Q_y)^2/(8e^n)\le M^2\varepsilon^2/(4e^n)$.
+For small enough $\varepsilon$, $-2\log\rho\le4(1-\rho)$.
+A successful test must have
+$1-2\xi\le\mathrm{TV}(P^{\otimes L},Q^{\otimes L})
+\le\sqrt{1-\rho^{2L}}$ by Cauchy–Schwarz. This implies
+$L\ge e^n\log(1/[4\xi(1-\xi)])/(M^2\varepsilon^2)$.
+The lower bound is for the worst case over allowed retention rules.
+
+* **Only four-label floors.** The nearly legal thinning construction in
+  [Fixed-size obstruction](#fixed-size-obstruction) requires order $\varepsilon^{-4}\log(1/\xi)$ already
+  at $\kappa=1/2$, even with fully independent errors. The additional
+  order-$\varepsilon$ five-label events here are substantive.
+* **Only five-label floors.** Take $(Z,((a,b),c))$ and $(Z,((a,c),b))$
+  with the same remaining subtree $Z$, $|Z|\ge2$. The two three-leaf
+  subtrees each permit all seven nonempty words there. The only language
+  difference comes from subtracting a proper clade from the root:
+  the exclusive words are the complements of $ab$ and $ac$, respectively.
+  Neither can be gained below the root. Both contain at least three
+  positives on every five-set. Thus every legal exact five-label pair
+  lifts to the nonempty language intersection. Uniform mass on that
+  intersection of size $m$ satisfies a $1/m$ five-pair floor on both
+  trees, with identical observations even without errors. If strict
+  positivity on all legal nonempty words is required instead, mix that
+  common law with mass $t\le1/2$ on the respective exclusive word. The
+  five-pair floor is still at least $1/(2m)$ while raw TV is $t$ and
+  $L$-column TV is at most $Lt$. There is no uniform finite horizon.
+
+#### Why six labels do not suffice in general
+
+Use bit values $a,b,c,d,e,f=1,2,4,8,16,32$ and trees
+$$
+ T=(((a,b),(c,d)),(e,f)),\qquad U=(((a,b),(e,f)),(c,d)).
+$$
+For each tree in **increasing order of legal mask indices including 0**,
+the following positive integer weights each sum to 1372:
+
+    T: 27 21 21 93 9 6 9 6 151 16 16 77 9 8 9 8 153 252 16 16 204 8 8 229
+    U: 229 16 16 124 8 8 204 57 8 16 21 8 16 21 205 6 6 187 9 9 153 9 9 27
+
+Extend by zero outside each language to vectors $p,q$. The two projected
+floors hold for $\varepsilon=6/1372$. Use independent errors
+$(\alpha,\beta)=(2/10,1/10)$ and $(1/10,2/10)$, respectively. For the
+integer channel matrices with rows observed, columns latent,
+$$
+ A=\begin{pmatrix}9&2\\1&8\end{pmatrix},\qquad
+ B=\begin{pmatrix}8&1\\2&9\end{pmatrix},
+$$
+direct multiplication in the checker gives
+$$
+ A^{\otimes6}p-B^{\otimes6}q=29400000(e_{63}-e_0).
+$$
+Both raw vectors have denominator 1,372,000,000 after normalization.
+On discarding both constants the 62 retained coordinates agree, and even
+their common unnormalized sum is 1,272,680,234. Thus knowing the pooled
+discard count cannot resolve these rooted trees. Separate discarded
+zero and one counts would distinguish this witness. These two trees have
+the same unrooted topology; this is not an unrooted impossibility.
+
+The weights were found by imposing the 62 linear equalities, using
+symmetries within each cherry and seeking positive integer kernel vectors;
+the replay needs no optimizer.
+
+### Known rates and the independence boundary
+
+**How much within-column independence is necessary?**
+
+Consider a rooted binary labelled tree. A legal nonempty mask is a clade or a clade minus a strictly smaller clade. Columns are independent and identically distributed. In each induced quartet, every legal exact pair has positive probability before observation error. Each noisy bit has conditional deletion rate $\alpha$ and addition rate $\beta$, with $\lambda=1-\alpha-\beta>0$. All observed nonconstants are retained; each global observed constant can be kept independently with a fixed, possibly unknown, probability.
+
+**Sharp boundary for known rates.** Conditional three-wise independence of the output bits given the entire latent mask suffices to identify the rooted tree. Conditional pairwise independence does not, even with nine leaves, $\alpha=\beta=1/4$, and a **single known, input-independent, fully supported additive error distribution** common to both hypotheses. Both latent laws below have positive mass on every legal nonempty mask. The collision is exact before filtering, so even counts of rejected columns under the same filter cannot repair it.
+
+This is a worst-case statement, not an assertion that all dependent channels fail. It concerns a simultaneous noise law across coordinates, not a loss of independence between columns. It does not establish the minimum order for **unknown** rates.
+
+#### Sufficiency with known rates
+
+For distinct $i,j,k,l$, the score
+$$
+ g=(Y_i-Y_j)(Y_k-\beta)(1-\alpha-Y_l)
+$$
+is a difference of two degree-three products. Its conditional expectation given the latent mask is $\lambda^3$ times the difference between the indicators of exact quartet pairs $ik$ and $jk$. Only conditional three-wise independence is used. At either global observed constant the score is zero, so its retained mean is the raw mean divided by the positive retention probability.
+
+A balanced quartet $((a,b),(c,d))$ permits pairs $ab,cd$; a comb $(a,(b,(c,d)))$ permits $ab,bc,bd,cd$. Every legal pair has an adjacent forbidden pair, and a forbidden pair never beats an adjacent pair in expectation. Thus positive comparisons recover the permitted set. This determines the quartet: for a comb the unique vertex of degree one is the outer leaf and the unique vertex of degree three is the second leaf. The rooted quartets determine every rooted triple, hence the tree: the leaves under the least common ancestor of $i,j$ are $i,j$ and precisely those other $k$ for which the triple does not group $i,j$ together. These statements require at least four leaves. The score's absolute value is at most one; a legal versus forbidden comparison has retained mean at least $\lambda^3\varepsilon$ if $\varepsilon$ is a common positive floor on legal projected pairs.
+
+#### A change invisible to pairwise measurements
+
+On a disjoint leaf set $Z$ take any rooted binary tree, denoted by the same symbol. Write juxtaposition for unions and define
+$$
+ B=(((a,b),c),Z),\qquad C=((a,(b,c)),Z).
+$$
+The two legal languages differ only in $cZ$ (exclusive to $B$) and $aZ$ (exclusive to $C$). Indeed the only changed clades are $ab$ and $bc$, all nonempty subsets of $abc$ are legal on either side, and subtracting the changed clade from the full root produces exactly the two exceptions.
+
+Using point masses on disjoint blocks $\{a,c\},\{b\},Z$, define the signed measure
+$$
+ v=(\delta_a-\delta_c)\otimes(\delta_\varnothing-\delta_b)
+       \otimes(\delta_Z-\delta_\varnothing).
+$$
+Its positive atoms are $aZ,ab,c,bcZ$, and its negative atoms are $a,abZ,cZ,bc$. Let $m$ be the size of the nonempty language of $B$ and $\eta=1/(2m-1)$. Give $p$ mass $\eta$ on $cZ$ and $2\eta$ on each common word. Then $q=p+\eta v$ gives zero mass to $cZ$, mass $\eta$ to $aZ$, and mass at least $\eta$ to every common word. These are probability laws with full nonempty support on their respective trees. Every legal projected pair has mass at least $\eta$, because nested clades on a restricted tree lift to nested clades on the full tree via their least common ancestors.
+
+For $S$ a subset of labels, write $\chi_S(x)=(-1)^{|S\cap x|}$. The coefficient $\sum_x v_x\chi_S(x)$ is nonzero exactly when $S$ contains **one of $a,c$, the label $b$, and an odd number of labels in $Z$**. This follows immediately by multiplying the three block differences. In particular the two latent laws agree on every one- and two-coordinate marginal.
+
+#### One fixed, full-support error channel at nine leaves
+
+Let $|Z|=6$. Set $Y=X\mathbin{\mathrm{xor}}N$ with the mask $N$ independent of $X$, and $s_i=(-1)^{N_i}$. A biased sign below means $+1$ with probability $3/4$, so mean $1/2$. Draw one of the following regimes for each column. Conditional on the regime, the two blocks are independent.
+
+| Regime | Signs on $a,b,c$ | Signs on $Z$ |
+|---|---|---|
+| Probability $2/7$ | With probability $5/6$ use one common biased sign; otherwise use three independent biased signs. | With probability $1/4$ use six independent fair signs; otherwise choose uniformly among the vectors with sum zero. |
+| Probability $5/7$ | Uniform on $+++, -++, +-+, ++-$. | Choose sign sum $2,4,6$ with probabilities $3/80,66/80,11/80$ respectively, then choose uniformly at that sum. |
+
+The first regime alone gives every error mask positive probability. The three left-hand signs have mean $1/2$ in both regimes and distinct-pair product means $7/8,0$, respectively. The six right-hand signs have means $0,7/10$ and distinct-pair product means $-3/20,41/100$: for a uniformly permuted sign vector with sum $s$, the latter is $(s^2-6)/30$. Mixing yields mean $1/2$ for every sign and product mean $1/4$ for every distinct pair, including cross-block pairs. Thus all errors are pairwise independent Bernoulli$(1/4)$, conditionally as well as marginally.
+
+For every coefficient in the support of $v$, the noise moment $\mathbb E\prod_{i\in S}s_i$ vanishes in both regimes. In the first regime the right-hand block is invariant under simultaneous sign reversal and the selected number is odd. In the second regime the selected two left-hand signs have product mean zero. Since $\chi_S(X\mathbin{\mathrm{xor}}N)=\chi_S(X)\chi_S(N)$, all output coefficients agree. The characters form a basis on the binary cube (their mutual inner products under the uniform measure are zero), so the output laws coincide. No test can have both errors below $1/2$ at any horizon.
+
+**For arbitrary $n\ge4$, allowing smaller $\lambda$.** Use the same trees and signed change, and assign each sign vector mass
+$$
+ 2^{-n}\left(1+\lambda\sum_i s_i+\lambda^2\sum_{i<j}s_i s_j\right),
+ \qquad 0<\lambda<1/\sqrt n .
+$$
+The parenthesis equals $\big((1+\lambda\sum_i s_i)^2+1-n\lambda^2\big)/2>0$. Orthogonality gives total mass one, the first two moments $\lambda,\lambda^2$, and zero moments of every higher order, hence the same collision at $\alpha=\beta=(1-\lambda)/2$. This last formula alone does **not** give the nine-leaf $\lambda=1/2$ example.
+
+**Replay.** Run **python3 -IBS check_independence.py** with Python 3.10+ and the standard library. The checker enumerates the six unlabelled shapes on six leaves, tests all projected quartet floors, checks every pairwise error probability, and compares every raw output cell by exact XOR convolution, independently of the Walsh argument. The arbitrary-size extension above is analytic.
+
+### Robust abstention with fixed calibration
+
+**Calibrated reference rates: a robust abstention rule and two sharp tolerance orders**
+
+Consider i.i.d. binary columns on a labelled rooted binary tree, $n\ge4$. Each latent support $X$ is empty, a clade or a clade minus a proper subclade. Every legal exact pair on every induced quartet has latent probability at least $\varepsilon>0$. Keep every observed nonconstant column. The two global observed constants may each be kept independently with an unknown fixed probability. The data are $L$ retained columns; no rejected counts are used.
+
+The calibration inputs are **fixed before looking at the data**: reference deletion and addition rates $\alpha,\beta$, $\lambda=1-\alpha-\beta>0$, the floor $\varepsilon$, and the error envelope below. These are assumptions, not estimated guarantees. All error constraints apply **before filtering, conditional on the entire mask $X$**. No independence among coordinates is otherwise assumed.
+
+#### 1. A bias bound using at most three-coordinate moments
+
+Write $m_u=\beta+\lambda u$ for $u=0,1$, and $R_i=Y_i-m_{X_i}$. Suppose that, for each set $S$ of one, two or three distinct indices,
+$$
+ \left|\mathbb E\left[\prod_{i\in S}R_i\mid X\right]\right|\le\eta_{|S|}.
+$$
+For adjacent quartet pairs $ik,jk$ with fourth leaf $l$, put
+$$
+ g_{ij;k,l}=(Y_i-Y_j)(Y_k-\beta)(1-\alpha-Y_l),\quad
+ M=\max(\beta,1-\beta)\max(\alpha,1-\alpha).
+$$
+Then $|g|\le M$. With $d=X_i-X_j,\ u=X_k,\ v=1-X_l,\ D=R_i-R_j$, the exact expansion is
+$$
+ g-\lambda^3duv=
+ \lambda^2(Duv+dR_kv-duR_l)
+ +\lambda(DR_kv-DuR_l-dR_kR_l)-DR_kR_l.
+$$
+The raw conditional mean therefore differs from $\lambda^3duv$ by at most
+$$
+ b=4\lambda^2\eta_1+5\lambda\eta_2+2\eta_3.             \tag{1}
+$$
+Here $duv$ is the signed difference of the two exact latent pair indicators on the quartet. No four-bit error moment enters.
+
+**Alternative input.** If every conditional three-bit law is within total variation $\tau$ of its reference product law, use $b=2M\tau$ instead. Indeed, split $Y_i-Y_j=(Y_i-1/2)-(Y_j-1/2)$; each of the two products has range width at most $M$. The reference product gives the same ideal mean. This is a different assumption from bounds only on selected moments.
+
+#### 2. Filtering: a lower bound that does not require a rejected count
+
+For $u,v\in\{0,1\}$ let $d_{uv}=m_u+m_v-2m_um_v$ and set
+$$
+ D_{uv}=\big[d_{uv}-(|1-2m_u|+|1-2m_v|)\eta_1-2\eta_2\big]_+.
+$$
+For the TV alternative take $D_{uv}=[d_{uv}-\tau]_+$. These are lower bounds on the conditional probability of observed disagreement for two bits with latent values $u,v$, by expanding $Y_i+Y_j-2Y_iY_j$, or by marginalization.
+
+Three observed bits are mixed precisely when two of the three pairs disagree. Thus the conditional mixed probability is at least
+$$
+ \rho_1=D_{01}+\tfrac12\min(D_{00},D_{11})
+ \quad\text{on a mixed latent triple},\qquad
+ \rho_0=\min(\rho_1,\tfrac32D_{00},\tfrac32D_{11})
+ \quad\text{on any triple}.
+$$
+Any fixed triple extends to a quartet. Each of the at least two legal exact quartet pairs makes that triple mixed, on disjoint events of probability at least $\varepsilon$ each. A mixed observed triple guarantees retention, so the global retention probability $r$ satisfies
+$$
+ r\ge\rho:=\rho_0+2\varepsilon(\rho_1-\rho_0).              \tag{2}
+$$
+The score $g$ vanishes on both global observed constants. Its retained expectation is its raw mean **divided by $r$**, not its raw mean.
+
+#### 3. A simultaneous rule, including nested rivals
+
+Take a predetermined family of $q$ quartets covering all rooted triples, for example all $\binom{n-1}3$ quartets through one anchor. For a single quartet test take $q=1$. Let $s=\lambda^3\varepsilon$. Abstain if $\rho=0$ or $b\ge s$. Otherwise, for each exact pair $I$ on each quartet let $\widehat V_I$ be the largest empirical mean of $g$ comparing $I$ against an adjacent pair, always with $I$ positive. Set
+$$
+ t=M\sqrt{2\log(24q/\xi)/L},\qquad 0<\xi<1.
+$$
+Keep a candidate quartet signature only if **both** conditions hold:
+* for every pair it permits, $\widehat V_I\ge s-b-t$;
+* for every pair it forbids, $\widehat V_I\le b/\rho+t$.
+
+A balanced quartet $((a,b),(c,d))$ permits $ab,cd$. A comb $(a,(b,(c,d)))$ permits $ab,bc,bd,cd$. Check each of the 15 labelled signatures. If any quartet lacks a unique surviving signature, or the signatures are inconsistent, abstain. Otherwise output their rooted tree. One can reconstruct via triples: the descendants of the least common ancestor of $i,j$ are $i,j$ and all other $k$ for which the triple does not group $i,j$. Check the resulting clades and quartet signatures.
+
+**Guarantee.** Every legal pair has an adjacent forbidden pair, so its population maximum is at least $(s-b)/r\ge s-b$. Every forbidden pair has maximum at most $b/r\le b/\rho$. One-sided Hoeffding over 24 directed comparisons per quartet gives simultaneous absolute error at most $t$ with probability at least $1-\xi$, since the reverse comparisons supply the other tails. On this event the true signatures all survive. Thus the probability of any erroneous output is at most $\xi$, **not** a conditional error guarantee given non-abstention. Moreover if
+$$
+                       s-b-b/\rho>2t,                       \tag{3}
+$$
+all wrong signatures are excluded on this event. Merely checking positive wins would not exclude a rival whose permitted pair set strictly contains the true one. Failure of (3) is not a proof of nonidentifiability.
+
+#### 4. How large a violation can the guarantee tolerate?
+
+The following two lower constructions use nonempty full legal support with each word of mass at least $\varepsilon$. Thus they also satisfy the projected floor: clades on a restriction lift by choosing the least common ancestors of their labels, and strict nesting is preserved. The orders below are for fixed $n$, small $\varepsilon$, and enough observations to make $t$ smaller than half the displayed population gap. They are not sharp constants.
+
+##### A. Interior calibration, exact one- and two-bit laws
+
+At $\alpha=\beta=1/4,\ \eta_1=\eta_2=0$, (2) gives $\rho\ge9/16$. If $\eta_3\le\varepsilon/64$, (3)'s left side is at least $11\varepsilon/288$. Conversely, a conditional third-moment allowance $\eta_3=\varepsilon/4$ already permits an exact collision. Each alternative has input-independent, fully supported additive XOR error with those exact one- and two-bit marginals. The **two joint error laws can differ** inside the same calibration envelope.
+
+Take $B=(((a,b),c),Z), C=((a,(b,c)),Z)$ for any rooted tree on the remaining leaves $Z$, identifying sets by juxtaposition. The exclusive words are $cZ$ and $aZ$: all nonempty subsets of $abc$ are legal in both, and subtracting the only changed clade from the full root gives those exceptions. Let
+$$
+ v=\delta_{aZ}+\delta_{ab}+\delta_c+\delta_{bcZ}
+    -\delta_a-\delta_{abZ}-\delta_{cZ}-\delta_{bc}.
+$$
+Give $p$ mass $\varepsilon$ on $cZ$, $2\varepsilon$ on every common word, and put the remaining mass on the full word. Set $q=p+\varepsilon v$. They are full laws on their respective nonempty languages. Use $0<\varepsilon\le4^{-n}/4$.
+
+For a signed measure $p$ let $\widehat p(S)=\sum_xp_x(-1)^{|S\cap x|}$. Every $|\widehat p(S)|\ge1/2$, since the mass off the full word is at most $2^{n+1}\varepsilon\le1/4$. The signed change factors over $\{a,c\},\{b\},Z$ as $(\delta_a-\delta_c)\otimes(\delta_\varnothing-\delta_b)\otimes(\delta_Z-\delta_\varnothing)$. Thus $\widehat v=0$ through degree two, and all magnitudes are at most eight. For $q$ use independent flips of probability $1/4$, with noise law $\widehat G(S)=2^{-|S|}$. For $p$ use
+$$
+                    \widehat F(S)=\widehat G(S)\widehat q(S)/\widehat p(S).
+$$
+The spectra of $F,G$ agree through degree two and differ by at most $2\varepsilon$ elsewhere. By inverse Walsh transform, every atom of $F$ is at least $4^{-n}-2\varepsilon>0$; total mass is one. First and second marginal laws are unchanged. For a triple the centered residual product mean has magnitude at most $2\varepsilon/8$: write $R_i=-(-1)^{X_i}((-1)^{N_i}-1/2)/2$ for error mask $N$. Lower-degree terms coincide with the product reference. Equivalently each triple differs from the reference by TV at most $\varepsilon$, by inversion on just that triple. The two raw laws agree exactly since XOR convolution multiplies spectra. Even observing all columns cannot resolve this ambiguity. The worst-case tolerable third-moment error is therefore of order $\varepsilon$ for this interior calibration.
+
+##### B. A noiseless reference allowing small first-moment errors
+
+At $\alpha=\beta=0$, if all $\eta_j\le\varepsilon^2/44$, then $b\le\varepsilon^2/4$, $\rho\ge2\varepsilon(1-\varepsilon^2/11)$, and the population gap in (3) exceeds $\varepsilon/2$ for $0<\varepsilon\le1/2$. In contrast to A, a violation of order $\varepsilon^2$ suffices for exact ambiguity **with one common error channel** if constants are discarded.
+
+Take $B=((a,b),Z)$ and $C=(a,(b,Z))$ with $n\ge4$. Every $B$-word is legal on $C$: the missing clade $ab$ is the full set minus $Z$, its smaller differences are singletons and its complement is $Z$. The inclusion is strict, since on any quartet $a,b,c,d$ with $c,d\in Z$ the comb adds $bc,bd$. Let $m$ count common nonconstant words and $k>0$ count $C$-exclusive words. Assume $\varepsilon\le 1/[2(m+k+1)]$.
+
+Give $p$ mass $\varepsilon$ on each common nonconstant word and the remainder on the full word. Give $q$ mass $\varepsilon$ on each exclusive word and on the full word, spreading the rest uniformly on the $m$ common nonconstants. Use the same channel for both: identity except that the full word changes to **each** exclusive word with probability
+$$
+               \theta=\frac{m\varepsilon^2}{1-(m+k+1)\varepsilon+mk\varepsilon^2}.
+$$
+Total change probability is $k\theta\le2mk\varepsilon^2\le1/8$. Even the full conditional TV error from the reference, and hence all three moment errors, are bounded by this. The raw nonconstant probabilities are proportional: on common words the ratio $P/Q$ is $c=m\varepsilon/[1-(k+1)\varepsilon]$; on exclusive words it is $(1-m\varepsilon)\theta/(\varepsilon+\varepsilon\theta)=c$. Discarding both constants therefore gives identical retained laws. Rejection counts are not observed. This construction allows first-moment errors, not exact noiseless per-bit means, which would force no error at all.
+
+#### 5. Falsifiable synthetic control
+
+Run **python3 -IBS check_robust_moments.py** with Python 3.10+ and the standard library. The positive control is a uniform balanced four-leaf law over its 11 nonempty legal masks, $\varepsilon=1/16$, independent reference flips of probability $1/4$, with the error mass at each $N$ perturbed by $(-1)^{|N\cap\{a,b,c\}|}/(16\cdot1024)$. This preserves pairwise calibration and gives $\eta_3=1/8192$. With $t=1/512$, (3) holds. The checker must recover exactly the balanced signature on raw and filtered population tables, and verifies the score bias on all conditional rows. This is deterministic exact arithmetic, not a simulated success rate. For actual i.i.d. synthetic observations, $L=2^{20}$ gives $t<1/512$ at $\xi=1/20$ on one quartet.
+
+The negative controls check both collisions by direct probability comparisons, not only by restating the moment argument. These tests neither validate a real observation channel nor infer a real tree. If the calibration envelope, projection floor or filtering assumption lacks independent support, the coverage statement has no established application.
+
+### Observation replay
+
+Python 3.10+ and the standard library suffice. Copy each of the three Python blocks below to its indicated filename, or use this extraction command from a directory containing the complete note. It creates a **new** directory and does not execute the extracted files. Review each one before running it with **python3 -IBS**. Standalone section names in the source comments refer to the proofs above.
+
+```sh
+python3 -IBS - j-a-martins-1.md <<'PY'
+from pathlib import Path
+import re, sys
+s = Path(sys.argv[1]).read_text(encoding='utf-8')
+names = {'check_seven_four.py', 'check_independence.py', 'check_robust_moments.py'}
+pattern = r'^#### Observation replay: (check_\w+\.py)\n\n```python\n(.*?)^```$'
+blocks = re.findall(pattern, s, re.M | re.S)
+if len(blocks) != len(names) or {k for k, _ in blocks} != names:
+    raise ValueError('missing or repeated observation certificate')
+folder = Path('observation-replay')
+folder.mkdir()
+for name, code in blocks:
+    (folder / name).write_bytes(code.encode('utf-8'))
+PY
+```
+
+A clean replay should give:
+
+| File | What to check |
+|---|---|
+| check_seven_four.py | 62 equal nonconstant cells on six labels; 900, 3,870, 1,170, 0 unresolved ordered six-pairs under the four regimes. For seven labels, 114,334 shape/label comparisons per regime, with 0, 6, 0, 0 requiring the additional reverse-comb score. |
+| check_independence.py | 512 positive noise atoms and 36 independent pairs; all 3,072 raw output cells agree across six tree pairs. |
+| check_robust_moments.py | 384 conditional score comparisons, 224 moment checks, unique recovery under five retention rules; seven interior and fourteen boundary collisions at sizes four through ten. |
+
+The first replay is part of a finite proof. The later two verify exact synthetic witnesses; they do not substitute for the probability bounds or the analytic extensions.
+
+#### Observation replay: check_seven_four.py
+
+```python
+"""Degree-four finite sign certificate on seven labels and exact six-label collision.
+
+Python 3.10+, standard library. No numerical tolerances, solvers, or data.
+Run as: python3 -IBS check_seven_four.py
+"""
+from functools import cache
+from itertools import permutations, product
+from math import prod
+
+
+def check(condition):
+    if not condition:
+        raise AssertionError("inconsistent certificate")
+
+
+@cache
+def trees(mask):
+    """All rooted binary trees as frozensets of clade bit masks."""
+    if mask.bit_count() == 1:
+        return (frozenset([mask]),)
+    return tuple(left | right | {mask}
+                 for side in range(1, mask)
+                 if side & mask == side and side < (mask ^ side)
+                 for left in trees(side) for right in trees(mask ^ side))
+
+
+def shape(t):
+    def visit(clade):
+        if clade.bit_count() == 1:
+            return "*"
+        # The numerically greatest proper subclade is maximal by inclusion.
+        child = max(x for x in t if x != clade and x & clade == x)
+        return "(" + "".join(sorted((visit(child), visit(clade ^ child)))) + ")"
+    return visit(max(t))
+
+
+def language(t):
+    # Includes empty (equal clades), even if the full law forbids it.
+    return t | {a ^ b for a in t for b in t if a & b == b}
+
+
+def packed(masks):
+    return sum(1 << x for x in set(masks))
+
+
+def forced(legal):
+    """Six-bit words forced by the value of an exact pair on 4 or 5 bits."""
+    result = set()
+    for keep in range(64):
+        if keep.bit_count() not in (4, 5):
+            continue
+        for x in legal:
+            pair = x & keep
+            if pair.bit_count() == 2 and all(
+                    y == x or y & keep != pair for y in legal):
+                result.add(x)
+    return packed(result)
+
+
+def matchings(bits, free=()):
+    if not bits:
+        yield (), free
+        return
+    yield from matchings(bits[1:], free + bits[:1])
+    for j in range(1, len(bits)):
+        for previous, remainder in matchings(bits[1:j] + bits[j+1:], free):
+            yield ((bits[0], bits[j]),) + previous, remainder
+
+
+def certificates(da, db, a, b):
+    """Bitsets (positive, negative, strong) for each law.
+
+    +1/-1 mean allowed weak signs, and +2/-2 guarantee strength.
+    """
+    selectors = (
+        ((2, 2), (2, 2)),        # no selector
+        ((0, 2), (-db, b)),      # Y - beta_P
+        ((db, a), (0, 2)),       # Y - beta_Q
+        ((2, 0), (a, -da)),      # 1 - alpha_P - Y
+        ((b, da), (2, 0)),       # 1 - alpha_Q - Y
+    )
+    all_words = (1 << 64) - 1
+    bits = tuple(1 << i for i in range(6))
+    ones = {i: packed(x for x in range(64) if x & i) for i in bits}
+    for pairs, rest in matchings(bits):
+        if not pairs:
+            continue
+        positive, negative = all_words, 0
+        for i, j in pairs:
+            plus, minus = ones[i] & ~ones[j], ones[j] & ~ones[i]
+            positive, negative = ((positive & plus) | (negative & minus),
+                                  (positive & minus) | (negative & plus))
+        for choices in product(selectors, repeat=len(rest)):
+            degree = len(pairs) + sum(x != selectors[0] for x in choices)
+            if degree > 4:
+                continue
+            certificate = []
+            for law in range(2):
+                p, n, s = positive, negative, positive | negative
+                for bit, choice in zip(rest, choices):
+                    x, y = choice[law]
+                    one, zero = ones[bit], all_words ^ ones[bit]
+                    plus = (zero if x > 0 else 0) | (one if y > 0 else 0)
+                    minus = (zero if x < 0 else 0) | (one if y < 0 else 0)
+                    strong = ((zero if abs(x) == 2 else 0) |
+                              (one if abs(y) == 2 else 0))
+                    p, n = (p & plus) | (n & minus), (p & minus) | (n & plus)
+                    s &= strong
+                check(s and not (s & ~(p | n)) and not (p & n))
+                certificate.extend((p, n, s))
+            yield tuple(certificate)
+
+
+def rename(t, perm):
+    return packed(sum(1 << j for i, j in enumerate(perm) if x & (1 << i))
+                  for x in t)
+
+
+@cache
+def restrictions(t):
+    """Delete each label and compress the higher bit indices by one."""
+    return tuple(packed({(x & ((1 << j) - 1)) | ((x >> (j + 1)) << j)
+                         for x in t} - {0}) for j in range(7))
+
+
+def unresolved(six, representatives, regime):
+    certs = list(certificates(*regime))
+    check(len(certs) == 15 * (5**4 - 4**4) + 45 * 5**2 + 15)
+    data = {t: (packed(language(t)), forced(language(t))) for t in six}
+    missing = []
+    for t in representatives:
+        legal, witnesses = data[t]
+        choices = set()
+        for pp, pn, ps, qp, qn, qs in certs:
+            # ban is the forbidden sign on Q. If P already has a forced
+            # strong word, Q need not have one. Otherwise require it on Q.
+            demand = None if witnesses & ps else qs
+            if not legal & pn:
+                choices.add((qp, demand))
+            if not legal & pp:
+                choices.add((qn, demand))
+        for u, (other, marked) in data.items():
+            if u != t and not any(not (other & ban) and
+                                  (need is None or marked & need)
+                                  for ban, need in choices):
+                missing.append((t, u))
+    return {(rename(t, perm), rename(u, perm))
+            for perm in permutations(range(6)) for t, u in missing}
+
+
+def comb(order, root_cherry):
+    t = {1 << i for i in order}
+    t.update(sum(1 << i for i in order[j:]) for j in range(6))
+    if root_cherry:
+        t.remove(127 ^ (1 << order[0]))
+        t.add((1 << order[0]) | (1 << order[1]))
+    return frozenset(t)
+
+
+def reverse_certificate(seven):
+    """Check the extra degree-four sign proof on all four templates."""
+    valid = set(seven)
+    for c in (False, True):
+        left = comb(tuple(range(7)), c)
+        right = comb(tuple(reversed(range(7))), c)
+        check(left in valid and right in valid)
+        nonzero = {}
+        for word in language(left):
+            x = [(word >> i) & 1 for i in range(7)]
+            value = (x[2] - x[5]) * (x[0]*(1-x[1]) - x[3]*(1-x[4]))
+            if value:
+                nonzero[word] = value
+        expected = {104: 1, 12: -1, 15: -1}
+        if not c:
+            expected[14] = -1
+        check(nonzero == expected)
+        check({x for x in language(left) if x & 60 == 40} == {104})
+        active = set()
+        for word in language(right):
+            x = [(word >> i) & 1 for i in range(7)]
+            if x[6] and x[2] != x[5]:
+                active.add(word)
+                if word in (112, 120):
+                    check(x[2] - x[5] == -1 and x[:2] == [0, 0] and x[4])
+                else:
+                    check(x[:2] == x[3:5])
+        check(active == {95, 96, 112, 120, 123})
+    orbit = {(comb(p, c), comb(p[::-1], e))
+             for p in permutations(range(7))
+             for c, e in product((False, True), repeat=2)}
+    check(len(orbit) == 11340)
+    return orbit
+
+
+def exhaust():
+    six, seven = trees(63), trees(127)
+    reps6 = tuple({shape(t): t for t in six}.values())
+    reps7 = tuple({shape(t): t for t in seven}.values())
+    check(len(set(six)) == len(six) == 945 and len(reps6) == 6)
+    check(len(set(seven)) == len(seven) == 10395 and len(reps7) == 11)
+    check({x for t in seven for x in restrictions(t)} ==
+          {packed(t) for t in six})
+    orbit = reverse_certificate(seven)
+    for regime, expected, extra in [
+            ((1, 1, 2, 2), 900, 0), ((1, -1, 2, 2), 3870, 6),
+            ((2, -2, 1, 2), 1170, 0), ((2, -2, -1, 2), 0, 0)]:
+        missed = unresolved(six, reps6, regime)
+        check(len(missed) == expected)
+        number = rescued = 0
+        for t in reps7:
+            for u in seven:
+                if u != t:
+                    if not any(x != y and (x, y) not in missed
+                               for x, y in zip(restrictions(t), restrictions(u))):
+                        check(regime == (1, -1, 2, 2) and (t, u) in orbit)
+                        rescued += 1
+                    number += 1
+        check(number == 11 * 10394 and rescued == extra)
+        print(regime, "unresolved six-label ordered pairs:", len(missed),
+              "certified seven-label comparisons:", number, "rescued:", rescued)
+
+
+def channel(a, b, weights):
+    """Integer channel tensor application by direct summation."""
+    matrix = ((10 - b, a), (b, 10 - a))
+    return [sum(w * prod(matrix[(y >> i) & 1][(x >> i) & 1]
+                         for i in range(6)) for x, w in weights.items())
+            for y in range(64)]
+
+
+def collision():
+    base = {1, 2, 4, 8, 16, 32, 3, 12, 48, 63}
+    t, u = frozenset(base | {15}), frozenset(base | {51})
+    check(t != u and t in trees(63) and u in trees(63))
+    p = dict(zip(sorted(language(t)),
+                 [27, 21, 21, 93, 9, 6, 9, 6, 151, 16, 16, 77, 9,
+                  8, 9, 8, 153, 252, 16, 16, 204, 8, 8, 229], strict=True))
+    q = dict(zip(sorted(language(u)),
+                 [229, 16, 16, 124, 8, 8, 204, 57, 8, 16, 21, 8, 16,
+                  21, 205, 6, 6, 187, 9, 9, 153, 9, 9, 27], strict=True))
+    check(sum(p.values()) == sum(q.values()) == 1372)
+    check(min(p.values()) == min(q.values()) == 6)
+    r, s = channel(2, 1, p), channel(1, 2, q)
+    check(sum(r) == sum(s) == 1372000000)
+    check([x - y for x, y in zip(r, s)] == [-29400000] + 62 * [0] + [29400000])
+    check(sum(r[1:-1]) == sum(s[1:-1]) == 1272680234)
+    print("Six-label collision: 62 equal retained coordinates, common retention.")
+
+
+if __name__ == "__main__":
+    collision()
+    exhaust()
+```
+
+#### Observation replay: check_independence.py
+
+```python
+"""Exact finite obstruction for INDEPENDENCE.md; Python 3.10+, no external data."""
+from fractions import Fraction as F
+from functools import cache
+from itertools import combinations
+from math import comb, lcm
+
+def need(test):
+    if not test:
+        raise ArithmeticError("conditional independence check failed")
+
+@cache
+def shapes(n):
+    if n == 1:
+        return ((),)
+    return tuple((x, y) for k in range(1, n//2+1)
+                 for x in shapes(k) for y in shapes(n-k)
+                 if k*2 != n or x <= y)
+
+def language(t):
+    clades = set()
+    bits = iter(1 << k for k in range(9))
+
+    def down(t):
+        u = next(bits) if not t else down(t[0]) | down(t[1])
+        clades.add(u)
+        return u
+
+    need(down(t) == 511)
+    return clades | {x-y for x in clades for y in clades if x != y and x & y == y}
+
+def error_distribution():
+    raw = []
+    for n in range(512):
+        i = (n & 7).bit_count()  # minus signs in the left block
+        j = (n >> 3).bit_count()
+        common = {0: F(3, 4), 3: F(1, 4)}.get(i, 0)
+        left1 = F(5, 6)*common + F(1, 6)*F(3**(3-i), 4**3)
+        right1 = F(1, 4*64) + F(3, 4*comb(6, 3))*(j == 3)
+        left2 = F(int(i <= 1), 4)
+        right2 = F({0: 11, 1: 66, 2: 3}.get(j, 0), 80*comb(6, j))
+        raw.append(F(2, 7)*left1*right1 + F(5, 7)*left2*right2)
+
+    den = lcm(*(z.denominator for z in raw))
+    w = [int(den*z) for z in raw]
+    need(min(w) > 0 and sum(w) == den)
+    for i, j in combinations(range(9), 2):
+        mask = 1 << i | 1 << j
+        for pattern in (0, 1 << i, 1 << j, mask):
+            value = sum(v for n, v in enumerate(w) if n & mask == pattern)
+            need(16*value == 3**(2-pattern.bit_count())*den)
+    # Not three-wise independent: the marginal on a,b and one outside bit
+    # has zero third sign moment, versus 1/8 under independent flips.
+    need(sum((-1)**((n & 11).bit_count())*v for n, v in enumerate(w)) == 0)
+    return w
+
+def check(z, noise):
+    a, b, c, Z = 1, 2, 4, 504
+    B = language(((((), ()), ()), z))
+    C = language((((), ((), ())), z))
+    need(B-C == {c | Z} and C-B == {a | Z})
+    p = [int(x in B) + int(x in B & C) for x in range(512)]
+    q = p.copy()
+    for x in (a | Z, a | b, c, b | c | Z):
+        q[x] += 1
+    for x in (a, a | b | Z, c | Z, b | c):
+        q[x] -= 1
+    den = 2*len(B)-1
+    for law, support in ((p, B), (q, C)):
+        need(sum(law) == den and min(law) >= 0)
+        need({x for x, v in enumerate(law) if v} == support)
+        for quartet in combinations(range(9), 4):
+            mask = sum(1 << j for j in quartet)
+            legal = {x & mask for x in support if (x & mask).bit_count() == 2}
+            need(len(legal) in (2, 4))
+            need(all(sum(law[x] for x in support if x & mask == target) >= 1
+                     for target in legal))
+
+    for i, j in combinations(range(9), 2):
+        mask = 1 << i | 1 << j
+        for pattern in (0, 1 << i, 1 << j, mask):
+            need(sum(p[x]-q[x] for x in B | C if x & mask == pattern) == 0)
+    P = [sum(p[x]*noise[x ^ y] for x in B) for y in range(512)]
+    Q = [sum(q[x]*noise[x ^ y] for x in C) for y in range(512)]
+    need(P == Q and min(P) > 0 and sum(P) == den*sum(noise))
+    return den
+
+if __name__ == "__main__":
+    trees = shapes(6)
+    need(len(trees) == 6)
+    noise = error_distribution()
+    denominators = sorted(check(z, noise) for z in trees)
+    print("512 positive error masks; all 36 pairwise laws independent at flip rate 1/4")
+    print("6 tree pairs; 1512 legal projected quartet checks; 3072 raw output cells agree")
+    print("Latent mass floor denominators:", denominators)
+```
+
+#### Observation replay: check_robust_moments.py
+
+```python
+"""Exact finite controls for ROBUST-MOMENTS.md; synthetic binary tables only."""
+from fractions import Fraction as F
+from itertools import combinations, permutations
+from math import factorial, lcm, prod
+
+def need(ok):
+    if not ok:
+        raise ArithmeticError("robustness control failed")
+
+def words(tree):
+    clades = set()
+    def down(t):
+        if isinstance(t, int):
+            mask = t
+        else:
+            mask = down(t[0]) | down(t[1])
+        clades.add(mask)
+        return mask
+    down(tree)
+    return clades | {x ^ y for x in clades for y in clades if x != y and x & y == y}
+
+def pair(w):
+    return frozenset(x for x in w if x.bit_count() == 2)
+
+def signatures():
+    sig = {pair(words(t))
+           for a,b,c,d in permutations((1,2,4,8))
+           for t in (((a,b),(c,d)),(a,(b,(c,d))))}
+    need(len(sig) == 15)
+    return sig
+
+def control():
+    # Unit of probability for the perturbed four-bit XOR noise: 1/16384.
+    noisy = [64*3**(4-y.bit_count()) + (-1)**((y & 7).bit_count()) for y in range(16)]
+    den = sum(noisy)
+    need(min(noisy) > 0 and den == 16384)
+    leaves = (1,2,4,8)
+    M, lam, eps, eta3, t = F(9,16), F(1,2), F(1,16), F(1,8192), F(1,512)
+    b, s, rho = 2*eta3, lam**3*eps, F(19,32)
+    need(s-b-b/rho > 2*t)
+    # An exact upper bound on log(480) from a positive exponential partial sum.
+    need(sum(F(25,4)**j/factorial(j) for j in range(20)) > 480)
+    need(2*M**2*F(25,4) < 2**20*t**2)
+    target = words(((1,2),(4,8)))
+    need(len(target) == 11)
+    data = [sum(noisy[x ^ y] for x in target) for y in range(16)]
+    comparisons = {}
+    for i,j,k,l in permutations(leaves):
+        # Numerator of 16*g, since beta=1/4=alpha.
+        g = [(int(bool(y&i))-int(bool(y&j))) *
+             (4*bool(y&k)-1)*(3-4*bool(y&l)) for y in range(16)]
+        need(g[0] == g[-1] == 0 and max(map(abs,g)) <= 16*M)
+        for x in range(16):
+            obs = F(sum(noisy[x ^ y]*g[y] for y in range(16)),16*den)
+            ideal = lam**3*(int(x == i|k)-int(x == j|k))
+            need(abs(obs-ideal) <= b)
+        comparisons.setdefault(i|k,[]).append(g)
+    need(len(comparisons) == 6 and all(len(a) == 4 for a in comparisons.values()))
+    for x in range(16):
+        for j in (1,2,3):
+            for sel in combinations(leaves,j):
+                residual = sum(noisy[x ^ y]*prod(4*bool(y&i)-1-2*bool(x&i)
+                                                  for i in sel) for y in range(16))
+                exact = F(abs(residual),den*4**j)
+                need(exact == (eta3 if sum(sel) == 7 else 0))
+    for r0,r1 in ((0,0),(0,9),(9,0),(9,9),(2,7)):
+        w = [r0*data[0], *(9*z for z in data[1:-1]), r1*data[-1]]
+        need(F(sum(w),9*sum(data)) >= rho)
+        V = {key:max(F(sum(u*v for u,v in zip(g,w)),16*sum(w)) for g in scores)
+             for key,scores in comparisons.items()}
+        def fits(candidate, slack):
+            return all(v >= s-b-slack if key in candidate else v <= b/rho+slack
+                       for key,v in V.items())
+        need([sig for sig in signatures() if fits(sig,t)] == [pair(target)])
+        # At error t in either direction: true always passes, rivals always fail.
+        need(fits(pair(target),0))
+        need([sig for sig in signatures() if fits(sig,2*t)] == [pair(target)])
+    print("Positive: 384 conditional scores, 224 residual moments, 5 filters, unique tree")
+
+def walsh(v):
+    w = list(v)
+    bit = 1
+    while bit < len(w):
+        for x in range(len(w)):
+            if x & bit:
+                continue
+            a,b = w[x],w[x+bit]
+            w[x],w[x+bit] = a+b,a-b
+        bit *= 2
+    return w
+
+def common_tree(leaves):
+    if len(leaves) == 1:
+        return leaves[0]
+    k = len(leaves)//2
+    return common_tree(leaves[:k]),common_tree(leaves[k:])
+
+def interior(n):
+    N = 2**n
+    H = 4**(n+1)  # epsilon=1/H
+    leaves = [1 << k for k in range(n)]
+    a,b,c = leaves[:3]
+    rest = common_tree(leaves[3:])
+    Z = sum(leaves[3:])
+    B = words((((a,b),c),rest))
+    C = words(((a,(b,c)),rest))
+    need(B-C == {c|Z} and C-B == {a|Z})
+    p = [int(x in B)+int(x in B & C) for x in range(N)]
+    p[-1] += H-sum(p)
+    q = p[:]
+    for x in (a|Z,a|b,c,b|c|Z):
+        q[x] += 1
+    for x in (a,a|b|Z,c|Z,b|c):
+        q[x] -= 1
+    for w,support in ((p,B),(q,C)):
+        need(sum(w) == H and min(w) >= 0 and {x for x,t in enumerate(w) if t} == support)
+    ph,qh = walsh(p),walsh(q)
+    need(min(abs(z) for z in ph) >= H//2)
+    G = [3**(n-x.bit_count()) for x in range(N)]
+    Gden = sum(G)
+    gh = walsh(G)
+    fh = [F(gv*qv,pv) for pv,qv,gv in zip(ph,qh,gh)]
+    for mask,z in enumerate(fh):
+        need(abs(z-gh[mask])*H <= 2*Gden)
+        if mask.bit_count() <= 2:
+            need(z == gh[mask])
+    base = lcm(*(z.denominator for z in fh))
+    Fw = walsh([int(z*base) for z in fh])
+    Fden = N*base*Gden
+    need(sum(Fw) == Fden and min(Fw)*2*Gden >= Fden)
+    # Verify all triple TVs and conditional centered moments using the raw masks.
+    # In an additive channel changing the input only changes the residual signs.
+    for triple in combinations(leaves,3):
+        mask = sum(triple)
+        diff = {}
+        for x in range(N):
+            y = x & mask
+            diff[y] = diff.get(y,0) + Fw[x]*Gden-G[x]*Fden
+        need(sum(abs(v) for v in diff.values())*H <= 2*Fden*Gden)
+        mu = sum(t*prod(4*bool(x&bit)-1 for bit in triple) for x,t in enumerate(Fw))
+        need(abs(mu)*4*H <= 64*Fden)
+    # Direct convolution, independently of spectral cancellation.
+    for y in range(N):
+        left = sum(p[x]*Fw[x ^ y] for x in B)
+        right = sum(q[x]*G[x ^ y] for x in C)
+        need(left*Gden == right*Fden)
+
+def boundary(n):
+    a,b,*z = [1 << k for k in range(n)]
+    Z = common_tree(z)
+    B = words(((a,b),Z))
+    C = words((a,(b,Z)))
+    full = 2**n-1
+    common,exclusive = B-{full},C-B
+    m,k = len(common),len(exclusive)
+    need(B < C and full in C and k)
+    for h in (2,11):
+        eps = F(1,h*(m+k+1))
+        theta = m*eps**2/(1-(m+k+1)*eps+m*k*eps**2)
+        need(0 < k*theta <= 2*m*k*eps**2 <= F(1,8))
+        p = {x:eps for x in common}
+        p[full] = 1-m*eps
+        q = {x:(1-(k+1)*eps)/m for x in common}
+        q.update({x:eps for x in exclusive | {full}})
+        def observe(w):
+            need(sum(w.values()) == 1 and min(w.values()) >= eps)
+            v = w.copy()
+            for x in exclusive:
+                v[x] = w.get(x,0)+theta*w[full]
+                v[full] -= theta*w[full]
+            need(sum(v.values()) == 1 and min(v.values()) > 0)
+            del v[full]
+            return {x:z/sum(v.values()) for x,z in v.items()}
+        need(observe(p) == observe(q))
+
+if __name__ == "__main__":
+    control()
+    for n in range(4,11):
+        interior(n)
+        boundary(n)
+    print("Negative: 7 interior collisions (2032 cells); 14 boundary collisions, n=4..10")
+```
