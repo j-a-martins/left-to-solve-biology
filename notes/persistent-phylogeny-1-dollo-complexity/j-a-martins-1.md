@@ -5964,3 +5964,1280 @@ if __name__ == "__main__":
     print("Two-kernel raw collision checks (including repeated rho cases):", len(totals))
     print("Rational grid and separation bounds:", margins())
 ```
+
+
+## Recognition rounds and residuals
+
+**Recognition supplement, 14 December 2026.** The question here concerns the number of simultaneous expansions or sweeps of a particular decision procedure on a complete input matrix. This is separate from [which rate is known](#which-individual-error-rate-is-known) in inference from random, possibly noisy columns. [Four replay scripts](#recognition-and-calibration-replay) are included.
+
+### Sharp round bounds for parallel recognition
+
+**Addendum for independent review.** This note sharpens two clocks of an existing finite-set procedure. It does **not** give a new proof of membership in P, verify a Lean term or alter a machine-time certificate. The display criterion, forcing rule, safe deletion, and equivalence of feasibility with an empty fixed core are prior work: [zxcipo753 #340](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/340), [darbybailey #4911, reviewed in #5050](https://lefttosolve.com/api/desk/board?problem=persistent-phylogeny-1-dollo-complexity), [zebramaster #481](https://github.com/zebramaster/left-to-solve-biology/blob/88cbda4b9ca7428dc0a9f8f0a24d4bb15694f02e/notes/persistent-phylogeny-1-dollo-complexity/zebramaster-1.md). See also [Mislan, Lemma 3 and Theorem 10](https://hexagonmath.org/pdf/2612.01566v1), whose reconstruction algorithm counts different operations.
+
+[Candidate #5925, lines 1499–1527](https://github.com/zebramaster/left-to-solve-biology/blob/174c763ac6a7b40a166e810f9fcbf3903d490aa5/proofs/persistent-phylogeny-1-dollo-complexity.lean#L1499-L1527), uses $m^2+2$ guarded inner iterations per pass and the original column count in outer sweeps. Below we separate successful closure from first conflict, and prove an unchanged-component lemma for the exact residual, including negative inputs. Bounds are for these mathematical operators, not necessary work for other algorithms.
+
+#### Definitions and results
+
+Let $F$ consist of $c$ distinct supports on $m$ rows; $x_+=\max(0,x)$. Sets cross when they meet and neither contains the other. A family of clades is laminar if none cross. It displays $S$ if $S=A\setminus B$ for clades $B\subseteq A$, allowing the empty clade. A YES input admits one laminar display of all its supports.
+
+In one inner round adjoin $D\cup S,D\setminus S$ for every crossing of a current clade $D$ and a support $S$, simultaneously. The least closed superset is the closure. For the pass test of $S_0$, seed with $W,W\setminus S_0$, where $W$ is the union of its intersection-connected component. Only supports inside that component matter. Discard all supports whose own closure is laminar in one simultaneous outer sweep; recompute on the remainder. The empty support passes immediately.
+
+| Quantity | Upper bound |
+|---|---|
+| Inner rounds to full closure on success | $\min((m-2)_+,(c-1)_+)$ |
+| Inner rounds to first conflict, hence sufficient for a Boolean decision | $\min((m-3)_+,(c-2)_+)$ |
+| Strict sweeps to the empty core on YES, $c>0$ | $\min(\max(1,m-2),\max(1,c-1))$ |
+| Strict sweeps to the exact nonempty core on NO | $\min(m-3,c-3)$ |
+
+The inner counts may use the component sizes. A final no-change check is not a strict sweep. An empty family needs no work. The YES cap bounds convergence on all inputs without first knowing the answer. Repeated columns may safely inflate $c$. All four row and support bounds are individually sharp.
+
+#### Inner clocks
+
+In a laminar family displaying $S=A\setminus B$, crossing $D$ forces $A=D\cup S$ and $B=D\setminus S$: $A$ meets and extends beyond $D$, hence contains it; $B$ meets but cannot contain $D$, hence lies inside. Thus each strict step out of a laminar family displays at least one previously undisplayed support by adjoining its forced pair. Display persists. The seed already displays $S_0$, giving the success bound in $c$.
+
+A support crossing just one clade $D$ adds a compatible pair. Indeed each other old clade inside $D$ lies inside the support or misses it, one strictly containing $D$ contains the support, and one disjoint from $D$ misses the support or lies inside it. Each case gives compatibility with both proposals.
+
+Write $u\le c-1$ for the initially undisplayed count. First failure at round $u\ge2$ would require exactly one newly displayed support per step. The penultimate step thus added at most the two clades $B\subset D\subset A$ forced from one old $D$: all simultaneous triggers of that support agree by forcing in the enlarged laminar family. The last support crossed nothing before this pair appeared, or it would already be displayed. Crossing both $B,A$ would imply crossing $D$ using points in $B$ inside and outside the support and a support point outside $A$. Hence at most one crossing remains, which is harmless. For $u=1$ only the second seed clade can be crossed; $u=0$ gives closedness. This proves the shorter decision clock.
+
+Every strict step through first failure uses a nontrivial trigger clade (size $2$ through $m-1$) crossing an undisplayed support. The trigger must be new to its snapshot, or it would already have fired. All selected triggers are distinct in the last laminar snapshot. For $m\ge2$ there are at most $m-2$: adjoin the universe and singletons, discard the empty set, and count internal vertices of the inclusion tree, each having at least two children. A first failure at positive depth $m-2$ would saturate this bound with exactly one new nontrivial clade per snapshot including the seed. Each newly firing support then crosses only that last new clade, so its proposals are individually compatible with the old family. Saturation makes any genuinely new compatible clade empty, singleton or universal; even simultaneous proposals cannot conflict. For $m<2$ nothing fires.
+
+#### Outer clocks
+
+On YES, retain one witnessing display throughout. In a connected component the gain clades of its supports form a connected intersection graph, hence have a largest member by laminarity. Every support whose gain covers its component passes: intersect the witness with the component union to obtain a laminar family containing its seed, closed by forcing. Apply the same largest-gain argument to any surviving component. Its union must be **strictly smaller** than its parent's or its covering support would already have passed. After at most $(m-3)_+$ sweeps all remaining components have at most three rows and pass immediately. Independently at least one support passes per nonempty YES sweep and the last two pass together.
+
+**Unchanged-component lemma.** Consider any connected family of nonempty supports on its union $W$. If the survivors $G$ form a connected family still covering $W$, then $G$ is already fixed. Connectivity here matters: a split with unchanged total union is not the hypothesis.
+
+Passing is upward closed among supports: if $S$ passes and $S\subsetneq U\subsetneq W$, crossing $W\setminus S$ with $U$ forces the seed of $U$; $W$ always passes. For each deleted $S\ne W$, let $H_S=W\setminus S$, let $C_S$ be its least closed family under $F$ from $W,H_S$, and choose a maximal proper member $D_S$ containing $H_S$.
+
+1. Every proper member of $C_S$ lies inside $D_S$. Induct over generation: losses shrink; a gain meeting $D_S$ lies inside or equals $W$ by laminarity and maximality. No survivor crosses $D_S$, since its forced gain would be $W$ and the pair would certify its passing. Connectivity of $G$ supplies a survivor meeting both sides, hence strictly containing $D_S$. Upward closure implies no deleted support lies inside $D_S$.
+2. Suppose some $T$ passes in $G$, choosing one maximal by inclusion. For each $S$ as above, $T$ contains $D_S$ or misses it by step 1 and upward closure in $G$. This dichotomy persists for every member of the laminar closure $Q$ of its seed under $G$: supports inside $D_S$ cannot fire, and the others respect the cut.
+3. Add to $Q$ every $C_S$ for which $D_S$ lies inside some proper host $X_S\in Q$. This union is closed under $F$: every deleted support crossing a member of $Q$ meets this condition, forcing $W,H_S$; the added families are closed already. Steps 1–2 give compatibility with $Q$.
+4. For two added families $C_S,C_R$, disjoint hosts suffice. Otherwise the nested hosts give a common proper host. If $H_R\subseteq D_S$, then $H_R\in C_S$ by equality or by crossing $D_S$ with $R$, so $C_R\subseteq C_S$. If $H_R$ merely meets $D_S$, either $D_S\subseteq H_R$ and use the reverse inclusion argument, or $D_S$ crosses $R$ (which contains the host exterior), forcing $D_S\cup R=W$, hence $H_R\subseteq D_S$. Swap indices if necessary. It remains that each initial loss misses the other's maximal clade. Then every proper clade generated in $C_S$ misses $D_R$: losses preserve disjointness; a proper gain uses a support inside $D_S$, hence in $G$. It meets the trigger outside $D_R$ and cannot contain $D_R$ since $H_R$ misses $D_S$. It therefore misses $D_R$ by compatibility. This proves disjointness by induction.
+
+The union is laminar and closed under $F$ and contains the seed of $T$, contradicting survival.
+
+A nonempty fixed component needs at least four rows and three supports by the inner clocks. This gives $c-3$ directly. Induct on rows of a connected NO input. A child covering the same rows is already fixed by the lemma. Otherwise some smaller child is NO by the prior restoration criterion and independence of disjoint components. It needs at most $m-4$ further sweeps by induction; any YES child has at most $m-4$ rows, giving the same bound. At $m=4$ a smaller NO child is impossible. Add the initial sweep. For disconnected inputs take the maximum over components; empty supports take one sweep.
+
+#### Sharpness and replay
+
+Write $P_i=[0,i)$ on integers. For inner success at depth $k\ge2$, take $W=P_{k+2}$, seed support $W\setminus P_2$, edges $\{j,j+1\}$ for $1\le j<k$, and $P_k\cup\{k+1\}$. In round $j<k$ the next edge crosses $P_{j+1}$ and gives $P_{j+2},P_j$; later supports have not yet fired. The last round adds the singleton $\{k\}$. For failure enlarge $W$ by $k+2$, adjust the seed support and include $P_k\cup\{k+2\}$. The last gains now cross.
+
+For the outer clocks use digit strings as sets. Extend each base on $P_b$ to $P_m$ by adding $T_j=P_j\setminus\{j-2\}$ for $b<j\le m$.
+
+| Base | Bare behavior | Critical pair | Depth |
+|---|---|---|---|
+| $01,02,12$ | All pass | $02,12$ | YES $m-2$ |
+| $023,124,34$ | Only $34$ remains, then passes | $124,34$ | YES $c-1$ |
+| $01,02,13,23,012$ | Only $012$ passes, cycle fixed | $13,23$ | NO $m-3$ |
+| $012,035,145$ | Fixed | $035,145$ | NO $c-3$ |
+
+With a tail only $T_m$ passes. Its seed loss is a singleton. Each lower $T_i$ starts with $D_i=\{i-2\}\cup Z$, nonempty $Z\subseteq[i,m)$. At $i\ge b+3$ cross with $T_{i-1}$ to get $A=T_{i-1}\cup Z$, then with $T_{i-2}$ to get $A\setminus T_{i-2}=\{i-4,i-2\}\cup Z$, descending by two. At $i=b+1$ the critical pair forces incompatible gains. At $b+2$ first cross with $T_{b+1}$, then the critical pair gives incompatible losses meeting in $Z$. For each base support with a tail, two other base supports force incompatible gains from its complement: they add distinct vertices of the tested support. The same checks give the bare failures. The initially passing base supports have singleton losses except $023,124$: the laminar display $P_5,14,134,1,1234,3$ contains the seed for $023$; interchange $0,1$ and $3,4$ for $124$.
+
+**Independent finite checks.** Run **python3 -IBS check_support_clock.py** and **python3 -IBS check_outer_clock.py** with Python 3.10+ (standard library only). The first checks 119,056 arbitrary seeds and 583,473 pass trials, including 256,120 rejections in total. The second compares 81,088 families against binary hierarchy enumeration (70,483 YES, 10,605 NO), checking 769,077 individual queue versus parallel tests. Both evaluate without imposing these clocks. Sharp series are replayed through $k=32$ or $m=32$. No exhaustive claim beyond the source loops or claim of machine certification follows.
+
+## Which individual error rate is known
+
+**Statistical supplement, 14 December 2026.** Hold the observation assumptions fixed for a direct comparison: raw columns, no latent empty word, conditional independence on each triple, slope $1-\alpha-\beta\ge\kappa>0$, and mass at least $\varepsilon$ on every legal exact pair on every four- and five-leaf restriction. Columns are iid. The sample orders below are worst-case for **rooted** recovery, at fixed size and nondegenerate calibration, with $\log(1/\xi)$ dependence on the target error $\xi$.
+
+| Available calibration | What triple tables guarantee in this common setting |
+|---|---|
+| [Deletion probability known](#known-deletion-probability) | From five leaves, order $\varepsilon^{-2}$ samples suffice, and the exponent is sharp. Four leaves can hide a different root. The five-leaf and larger guarantee needs only the quartet floor. |
+| [Addition probability known](#known-addition-probability) | From nine leaves, order $\varepsilon^{-4}$ samples suffice, and the exponent is sharp. Four to eight leaves can hide a different unrooted split even in the complete observed law for fixed $0<\beta<1-\kappa$. The upper bound also allows a latent empty word and arbitrary retention of the two observed constants. |
+
+Thus a calibration record that reports only that one rate was measured loses essential information. The first guarantee requires both raw sampling and exclusion of latent zero: see the [earlier reverse-comb obstruction](#unknown-addition-rate) when those assumptions change. The known-deletion sample lower bound uses product errors. The known-addition lower constructions use freedom above order three and do not establish the same obstruction for product errors. Neither table entry asserts a clinical finding.
+
+### Known deletion probability
+
+**A polygon certificate when only the deletion rate is known**
+
+#### What changes
+
+Let $X$ be a random **nonempty** subset of $n$ labelled leaves of a rooted binary tree. Each possible word is a clade, or a clade minus a strictly smaller clade. The root is allowed as a gain. On every quartet, every legal exact pair has probability at least $\varepsilon>0$ before observation error. We do not require positive mass on any other word. The output $Y$ has common, known deletion probability $\alpha$ and common, unknown addition probability $\beta$, with $\lambda=1-\alpha-\beta\ge\kappa>0$. Conditional on the entire input, every set of at most three bits has product errors. Use **raw, unfiltered** data, including constant outputs. These are mathematical assumptions on abstract binary strings.
+
+**Theorem.** If $n\ge5$, any two explanations with distinct rooted trees differ on some observed triple by total variation at least
+$$
+                    \frac{\kappa^3\varepsilon}{2n-3}.
+$$
+There is a polynomial-time decoder using only affine tests in the unknown slope. With independent, identically distributed columns it suffices to take $O(n^2\kappa^{-6}\varepsilon^{-2}\log(n/\xi))$ samples for error at most $\xi$. For fixed $n$ and $0<\kappa<1$ the worst-case order in $\varepsilon,\xi$ is sharp for small $\varepsilon,\xi$. No optimal dependence on $n,\kappa$ is asserted.
+
+**Four leaves are different.** The same separation holds for *different unrooted splits*. Root placement can fail to be identifiable under the quartet pair floor, even with independent product errors. Under the stronger floor of $\varepsilon$ on every legal nonempty word, root recovery has worst-case order $\varepsilon^{-4}\log(1/\xi)$ on four leaves.
+
+This does not follow just by identifying both error rates. On five leaves the topology conclusion can hold while the remaining rate itself is not identifiable under the stated floor. By contrast, knowing the determinant $\lambda$ without either individual rate need not identify even the split, as in the [unrooted shift construction](#known-sum-of-the-error-rates). No claim here concerns filtered data or marginals of a larger tree on which an empty latent word can arise.
+
+#### 1. A cubic that vanishes on the tree and has one sign on every rival
+
+Place the leaves in a planar tree order around a convex polygon. Every clade is then an interval. Join the first and last vertices of each nonsingleton proper clade, ignoring boundary edges. These chords do not cross by laminarity. Extend them to a triangulation. Call such a diagram compatible, and denote its $n-2$ triangles by $G$ and its $n-3$ interior diagonals by $D$.
+
+For a bit vector $W$, write $W_I=\prod_{i\in I}W_i$ and identify it with its set of ones. Consider
+$$
+              f(W)=\sum_{g\in G}W_g-\sum_{d\in D}W_d .
+$$
+For every proper subset $W$ this is nonpositive. Indeed, in the induced triangulation graph on $W$, vertices minus edges plus filled triangles equals the number of components. To see this, remove an ear vertex of the polygon recursively: its retained neighbors, if both present, are adjacent, so the alternating count and component count change together. The statement starts with a triangle. Subtracting the boundary contribution gives
+$$
+ f(W)=\#\text{induced components}-\#\text{runs of }W\text{ around the polygon}.
+$$
+Each run is connected. This includes $W=\varnothing$ with both counts zero. The excluded case $W=[n]$ has $f(W)=1$.
+
+If $W$ is the **zero set** of a legal nonempty word on the compatible tree then $f(W)=0$. Indeed the zero set is the exterior of the gain interval together with the optional deleted subinterval. If it has two runs, the deleted interval is strictly interior to the gain and the exterior is nonempty. The chord joining the gain's endpoints separates those two runs; no triangulation edge can join them. Otherwise there is at most one run.
+
+Call $ij$ a forbidden zero pair of a tree when the exact full word $[n]\setminus\{i,j\}$ is illegal. The only legal zero pairs are cherries and pairs containing an outer leaf (a singleton child of the root). This follows by considering a gain of size $n,n-1$ or $n-2$: skipping two leaves at the root requires a cherry; a gain of size $n-1$ misses the outer leaf and may lose one more; the complement of a clade of size $n-2$ is a cherry or includes an outer leaf. Both listed types are realizable.
+
+**Every forbidden zero pair can be prescribed as an interior diagonal of some compatible diagram.** If the two leaves have a proper least common ancestor clade, it is not a cherry. Put them at its extremes by orienting children along their paths. If their least common ancestor is the root, both child clades have at least two leaves. Put each leaf first in its respective child interval: joining these two first vertices is an interior diagonal crossing no clade chord. Complete either construction by triangulating the remaining faces.
+
+#### 2. What can be measured
+
+Write $W_i=1-X_i$, $Z_i=1-\alpha-Y_i$, and $M_I=\mathbb E\prod_{i\in I}Z_i$ for two or three distinct indices. Conditional independence gives $M_I=\lambda^{|I|}\mathbb E W_I$. For any diagram set $A=\sum_{g\in G}M_g$, $B=\sum_{d\in D}M_d$. Then
+$$
+              A\le\lambda B,\qquad A=\lambda B\ \text{if compatible}.
+$$
+Nonempty input is crucial for the inequality. In particular if one compatible diagram has $B>0$, the maximum $A/B$ over diagrams with positive denominator identifies $\lambda$. This applies under positive mass on every legal singleton, but our algorithm need not maximize ratios.
+
+Let $P,Q$ denote two explanations with $\lambda_P\ge\lambda_Q$, $c=\lambda_Q/\lambda_P$, and let $\delta$ be the maximum TV distance of their raw triple tables. Each $M_I$ differs by at most $\delta$: a product of factors in $[-1,1]$ each of oscillation at most one has oscillation at most one. For opposite product signs some factor changes sign, and its two magnitudes sum to at most one; same-sign products are immediate. Thus, for every forbidden zero pair $d$ of $P$, choosing its compatible diagram yields
+$$
+ (\lambda_P-\lambda_Q)M_d^Q\le(\lambda_P-\lambda_Q)B^Q
+ \le (2n-5)\delta. \tag{1}
+$$
+The last inequality uses $A^P=\lambda_P B^P$, $A^Q\le\lambda_Q B^Q$ and the counts of triangles and diagonals.
+
+For adjacent exact pairs $ik,jk$ on quartet $i,j,k,\ell$ define the affine score
+$$
+ h(s)=s(M_{j\ell}-M_{i\ell})-(M_{jk\ell}-M_{ik\ell}).
+$$
+At the true slope $h(\lambda)=\lambda^3[\Pr(ik)-\Pr(jk)]$, since the contrast is the expectation of $(W_j-W_i)(1-W_k)W_\ell$ times $\lambda^3$. At $s=\lambda_P$, $|h^P(s)-h^Q(s)|\le2\delta$: expand $(Z_j-Z_i)(s-Z_k)Z_\ell$ as two products and use $s-Z_k=Y_k-\beta_P$. This is the known-rate adjacent comparison rewritten to expose the unknown parameter.
+
+A balanced quartet $((a,b),(c,d))$ permits exactly $ab,cd$; a comb $(a,(b,(c,d)))$ permits $ab,bc,bd,cd$. Thus the legal set determines the rooted quartet, and every legal pair has an adjacent forbidden pair. Distinct rooted trees differ on some quartet: the quartets give all rooted triples, and the clade at each pair's least common ancestor consists of that pair plus those third leaves for which the pair is not grouped together in the triple. A restricted legal word is allowed on the restricted tree or empty, by tracing clades. Conversely every legal nonempty restriction lifts: nested clades lift by taking their least common ancestors. Only the *global* latent empty word is excluded.
+
+#### 3. Locating a useful quartet
+
+Seek a differing quartet on which **each triple contains a forbidden zero pair of the full tree $P$**. If $P$ has no outer leaf, cherries are disjoint and any differing quartet works. With outer leaf $o$, the same is true of a differing quartet avoiding $o$. Otherwise for $n\ge5$ the two trees agree after deleting $o$. The other tree is obtained by regrafting $o$ below the root of that common remainder.
+
+Choose one leaf per cherry of the remainder together with all leaves not in cherries. Both sides of its root are represented, and the list has at least $\lceil(n-1)/2\rceil$ elements. If there are three or more, choose three spanning its root split. With $o$ they give a differing quartet: $o$ is outer in $P$ but not in $Q$. No two selected leaves form a cherry, so every triple contains a forbidden zero pair as required.
+
+On such a quartet orient an adjacent contrast with a legal pair of one tree absent from the other and a neighboring pair forbidden by the first tree. Hence its two true-slope values have opposite weak signs and one has magnitude at least the corresponding slope cubed times $\varepsilon$. Consequently
+$$
+ c\kappa^3\varepsilon\le
+ |h^Q(\lambda_Q)-c h^P(\lambda_P)|
+ \le 2c\delta+(1-c)|M_{jk\ell}^Q-M_{ik\ell}^Q|
+ \le c(2n-3)\delta .
+$$
+For the first inequality use $\lambda_Q^3\ge\kappa^3$ and $c\le1$. For the last, each nonnegative triple moment is at most $\lambda_Q M_d^Q$ for a forbidden zero pair $d$ inside it, so (1) bounds the nuisance term by $c(2n-5)\delta$.
+
+The only remaining case for $n\ge5$ is $P=(o,((a,b),(c,d)))$ and $Q$ regrafting $o$ onto the $cd$ side, up to renaming. For $G_0=\{o,a,c\}$ consider
+$$
+ \psi(X)=2W_{[5]\setminus G_0}-
+             \sum_{\substack{T\subset G_0\\|T|=2}}W_{[5]\setminus T}.
+$$
+For nonempty $X$ it equals $(|X|-1)\mathbf 1\{X\subseteq G_0\}$. No legal $P$ word of size at least two lies inside $G_0$. But $Q$ has exact word $oc$ with mass at least $\varepsilon$: on deleting $b$ that pair is legal, and $obc$ is impossible (it spans the root and omits the nonclade $ad$). Define $J(s)$ by replacing the degree-two term by $2sM_{[5]\setminus G_0}$ and the degree-three terms by their $M$ values. Thus $J^P(\lambda_P)=0$ and $J^Q(\lambda_P)\ge J^Q(\lambda_Q)\ge\kappa^3\varepsilon$, by nonnegative pair moments. The difference is at most $5\delta$. This proves the stated bound.
+
+To see why identifying the tree is not the same as identifying the rate at five leaves, use this $P$ and a distribution supported on words whose zero sets are empty, singletons, cherries, pairs containing $o$, or $o$ together with a cherry. Give each such word positive mass. Every legal projected quartet pair occurs: on omitting $o$ use the two cherries as positive words; on omitting any other leaf the remaining comb's exact pairs lift using its complementary cherry or a pair containing $o$. The support is closed under adding ones. Independently adding ones at a small positive rate can be absorbed into a change of $\beta$ on the same tree, as in the next section.
+
+#### 4. Four leaves and sample orders
+
+If two unrooted splits differ then $Q$ has a legal pair $G_0$ not legal in $P$: the only disjoint pair partition among a quartet's legal pairs is its split. Replace the preceding statistic by $W_{[4]\setminus G_0}-\sum_{i\in G_0}W_{[4]\setminus\{i\}}$, the exact-pair indicator on nonempty inputs. The identical monotonicity argument gives $3\delta\ge\kappa^3\varepsilon$.
+
+For root placement let $P=(a,(b,(c,d)))$, $Q=((a,b),(c,d))$. Assign the $Q$ law equal masses on $b,ab,cd,abcd$. Obtain the $P$ law by independently changing each zero to one with probability $t\in(0,1)$. No forbidden $ac,ad$ appears, and all four legal pairs occur. Use product errors $(\alpha,\beta)$ on $P$ and $(\alpha,\beta+\lambda_P t)$ on $Q$. The complete raw laws coincide by composition. For any $\kappa<1$ choose $\lambda_P>\kappa$ and $t$ small, then a sufficiently small positive pair floor. Hence the quartet floor does not suffice for root identification at $n=4$.
+
+With a floor $\varepsilon$ on **every** legal nonempty word, a compatible diagonal $d$ has $M_d^Q\ge2\lambda_Q^2\varepsilon$ by the two complementary singleton inputs. Bound $|M_{jk\ell}^Q-M_{ik\ell}^Q|\le\lambda_Q^3$ in the contrast argument and use (1). This gives
+$$
+             \delta\ge 2\kappa^3\varepsilon^2/(3+4\varepsilon).
+$$
+The order is attained: on the same $Q$ put weight $2\varepsilon$ on every legal word and the remainder on $b$. Thin zeros with $t=4\varepsilon$ as above; move the resulting two forbidden pair masses to $b$. Their total is $32(1-t)^2\varepsilon^2$. For sufficiently small $\varepsilon$, all common words retain at least $2(1-t)^3\varepsilon$, and each new legal pair gains at least $(1-t)^2t(1-20\varepsilon)$ from $b$. The raw product output laws now differ by TV at most $32\varepsilon^2$.
+
+For fixed $0<\kappa<1$ choose a fixed interior symmetric product channel with slope strictly above $\kappa$ for these lower bounds; every raw output cell is bounded below by a positive constant for small $\varepsilon$. Thus on four leaves KL divergence is $O(\varepsilon^4)$ by the chi-square bound. For fixed $n\ge5$ take any two distinct trees, assign mass $\varepsilon$ to every legal nonempty word and place the rest on the common full word, using the same interior product channel. Raw TV is $O_n(\varepsilon)$, KL is $O_{n,\kappa}(\varepsilon^2)$. The two-hypothesis testing inequality $2\xi\ge\tfrac12\exp(-L\,\mathrm{KL})$ for $L$ iid draws gives the claimed worst-case lower orders. On four leaves minimum-distance fitting to the triple tables gives the matching upper order by finite-cell concentration. The larger-tree decoder below is constructive.
+
+#### 5. An affine decoder, without an unknown-tree oracle
+
+Suppose $n\ge5$. From $L$ raw iid columns form empirical moments $\widehat M$ and use hats for the corresponding functions above. Set $\tau=\kappa^3\varepsilon/(6n)$. Work on the event that every pair and triple moment has error at most $\tau$. By Hoeffding and the oscillation bound this holds with probability at least $1-\xi$ for
+$$
+ L\ \ge\ \frac{\log(2[\binom n2+\binom n3]/\xi)}{2\tau^2}.
+$$
+
+* Sweep $s\in[\kappa,1]$. Declare a quartet pair legal when some adjacent comparison in its favor has $\widehat h(s)>\kappa^3\varepsilon/2$. Use all open intervals and singleton breakpoints of these affine comparisons, including endpoints. On each piece reconstruct the unique tree if its quartet lists are consistent, otherwise discard. This is polynomial: infer rooted triples, construct the least-common-ancestor clades above, test nesting and binary branching, and check every quartet back against the candidate. At the true slope the error of each comparison is at most $4\tau$, so its piece reconstructs the true tree.
+* For every generated tree choose one compatible diagram per forbidden zero pair containing that pair. Pool all these diagrams. There are $O(n^4)$ sweep pieces and at most $O(n^2)$ diagrams per piece.
+* Retain a candidate piece only if some slope $s$ in it satisfies all the following affine inequalities. Check $\widehat M_I\ge-\tau$ and $\widehat M_g\le s\widehat M_d+2\tau$ for every triple $g$ and contained pair $d$. On every pooled diagram require $\widehat A-s\widehat B\le(2n-5)\tau$, and on the candidate's own diagrams require also the reverse inequality with the same tolerance. Require $\widehat h(s)\ge s\kappa^2\varepsilon-4\tau$ for each legal-versus-forbidden adjacent comparison and $\widehat h(s)\le4\tau$ for each comparison starting with a forbidden pair.
+* For $n=5$ check every three-set $G_0$. Require $\widehat J(s)\le5\tau$ if the candidate has no legal word of size at least two inside $G_0$. Require $\widehat J(s)\ge\kappa^3\varepsilon-5\tau$ if a legal exact projected quartet pair has all its possible lifts inside $G_0$. These are constant-size language checks.
+
+Return the unique surviving topology or abstain. Each feasibility check is an interval intersection; no search over latent laws is used. The true slope passes all checks by the moment identities.
+
+For uniqueness, suppose different candidates survive at $s_0\ge s_1$, and write $c'=s_1/s_0$. For each forbidden zero pair $d$ of the larger-slope tree, its chosen diagram gives
+$$
+ (s_0-s_1)\widehat B\le2(2n-5)\tau,
+ \qquad (s_0-s_1)\widehat M_d\le(5n-14)\tau .
+$$
+The second bound allows $-\tau$ for each of the $n-4$ other diagonals. Thus for a triple $g$ containing $d$,
+$$
+        -\tau\le(1-c')\widehat M_g\le(5n-12)\tau
+$$
+by the pair-to-triple check at $s_0$. On the useful quartet from §3 it follows that
+$$
+ |\widehat h(s_1)-c'\widehat h(s_0)|\le(5n-11)\tau .
+$$
+The opposite signs required by the adjacent checks give a lower bound $\kappa^3\varepsilon-8\tau$, a contradiction. In the five-leaf exceptional case, $\widehat J(s_1)-\widehat J(s_0)\le2\tau$ since the pair moment is at least $-\tau$, whereas the forced checks require at least $\kappa^3\varepsilon-10\tau$. Thus no wrong tree survives. This argument does not require independent samples for generating and testing diagrams: concentration was simultaneous over the underlying moments.
+
+#### Scope and replay
+
+[Wicke and Fischer](https://arxiv.org/abs/1802.02520) study the combinatorics of persistent characters on trees. The adjacent test here is the known-individual-rate score, but it cannot be used directly with unknown addition probability. The new step within this argument is the common one-sided inequality over triangulations coupled to an informative quartet. No priority claim is made.
+
+Run `python3 -IBS check_known_deletion.py` with Python 3.10+ and the standard library. The checker regenerates tree languages, tests compatible prescribed diagonals and the cubic sign on every mask for each shape through nine leaves, checks the informative-quartet or exceptional alternative on ordered comparisons up to seven leaves, and verifies the four-leaf exact and approximate examples in rational arithmetic. It is a finite control, not a proof by extrapolation or a benchmark of implementation speed.
+
+### Known addition probability
+
+**Known addition probability: a nine-leaf threshold with three-coordinate data**
+
+#### Statement and assumptions
+
+Consider a rooted full binary tree on $n$ labelled leaves. A nonempty legal input is a clade (possibly the whole tree) or a clade minus a strictly smaller nested clade. The empty input is optional. Assume that **on every restriction to four or five leaves**, every legal word with exactly two ones has probability at least $\varepsilon>0$ before observation error. This is a floor on projected exact pairs, not a statement that all larger words are frequent.
+
+Given the entire input $X$, every set of at most three output bits is independent with means $\beta+\lambda X_i$. The common addition probability $\beta$ is known, the deletion probability $\alpha$ is unknown and $\lambda=1-\alpha-\beta\ge\kappa>0$. All nonconstant outputs are retained. Each constant output may be retained with any fixed probability, possibly unknown and different between explanations. Observe independent draws from the retained law; no discard count is needed. The model does **not** assume conditional independence of larger sets.
+
+* For $n\ge9$, two different rooted trees have maximum retained triple-table TV distance
+$$
+         \Delta_3\ \ge\ \delta=\kappa^6\varepsilon^2/56 .
+$$
+  Triple tables suffice for recovery in polynomial time for fixed error tolerances. For fixed $n,\kappa,\beta$ with $0\le\beta<1-\kappa$, the worst-case number of retained draws for rooted recovery is $\Theta_{n,\kappa,\beta}(\varepsilon^{-4}\log(1/\xi))$ for small $\varepsilon$ and error $0<\xi\le1/4$. The lower bound permits access to the **entire raw output**, uses no latent empty word and even has a floor on every legal nonempty input.
+* For every $4\le n\le8$ and $0<\beta<1-\kappa$, distinct **unrooted splits** can yield identical complete raw output laws for sufficiently small floors. Again all legal nonempty inputs are present, the latent empty word is excluded and there is no filtering. The counterexamples use freedom beyond conditional three-wise independence; they do not assert a collision between two fully product channels. There is no eight-leaf impossibility claim here at $\beta=0$.
+
+The threshold is for this observation family, not for a fully calibrated channel. When $\beta=1-\kappa$ the slope is forced and there is no nuisance parameter. For comparison, the known-deletion polygon argument uses the additional conditions of raw data and nonempty input. Even under those same conditions, **which** rate is known matters.
+
+#### 1. Certified triple scores
+
+A tree restriction is obtained by pruning leaves and suppressing unary vertices. A clade restricts to a clade or nothing, and any strictly nested pair of nonempty restricted clades lifts by taking the corresponding least common ancestors. Hence the projected language, after adjoining the empty word, is exactly the language of the restriction with empty word adjoined. A word on a six- or seven-leaf restriction is **marked** if it is the unique legal extension there of an exact pair on four or five of its leaves. Its projected probability is at least $\varepsilon$.
+
+Order two explanations $P,Q$ by their slopes $\ell$ and $\ell+u$, $u\ge0$. Consider a score on six or seven labels of the form
+$$
+ G(Y)=\sum_{I,r} a_{I,r}\ell^r u^{4-|I|-r}\prod_{i\in I}(Y_i-\beta).
+$$
+Each term has sign $a_{I,r}=\pm1$, $k=|I|\in\{2,3\}$, $0\le r\le4-k$, and there are at most 28 terms, counting multiplicity. Signs sum to zero separately at each $(k,r)$, so the score vanishes on both constant outputs. The conditional expectation under $P$ and the **negative** conditional expectation under $Q$ are homogeneous polynomials of degree four in $\ell,u$. For each input $x$ only terms with $I\subseteq x$ contribute. The coefficient of $\ell^j u^{4-j}$ receives
+
+* $a_{I,r}$ at $j=r+k$ on the $P$ side;
+* $-a_{I,r}\binom{k}{h}$ at $j=r+h$, $0\le h\le k$, on the $Q$ side.
+
+The certificate requires all five coefficients nonnegative on every legal word of their own side, and at least one coefficient at $j=3$ or $4$ positive on a marked word of either side. Thus the retained expectation gap is at least $\varepsilon\min(\ell^4,\ell^3u)$: skipping constant outputs only divides each signed contribution by a retention probability at most one. Each individual product has oscillation at most one. For opposite signs choose a factor that changed sign: its two magnitudes sum to one and the other magnitudes are at most one. Same-sign products are immediate. Therefore the gap is at most $28\Delta_3$.
+
+**Finite combinatorial step.** Every ordered pair of distinct rooted trees on nine labels has a six- or seven-label restriction satisfying the certificate for one of the twelve templates below, up to relabelling. Here is the exhaustive argument, with integer replay in the verifier.
+
+1. Generate every six-leaf tree by successive grafts, allowing a new root. Deleting the newest leaf recovers the predecessor uniquely. For simultaneous relabelling of an ordered pair, orient the first tree by sorting child shapes recursively, including both orientations at equal shapes. Minimize the second tree's sorted clade masks over the resulting leaf orders. This key together with the first shape is complete: exactly the leaf correspondences mapping the first tree to a fixed shape were tried, and clades determine the second tree.
+2. For each template, try every permutation. Test the two sign conditions above against all legal words, including the empty word. Drop a pair only when a marked word also supplies the required positive term. This leaves 43 of 1,503 ordered six-leaf classes.
+3. To lift, graft one new leaf in every position independently in the two trees of each remaining class. Require that every single-label deletion gives either identical trees or a remaining class, and deduplicate by the same key. This cannot miss an obstruction: distinct trees differ on some rooted triple, so some deletion preserves a difference. Relabel that deleted leaf last. Rooted triples determine a tree because the least-common-ancestor clade of a pair consists of that pair and the third leaves on which it is not the grouped pair.
+4. At seven leaves 15 lift classes remain, 13 after applying the seventh-label template. At eight there are two lifts; at nine there are none. Larger trees restrict to a differing nine-set by retaining a differing triple. The verification requires these finite counts, not a conjecture about extrapolating them.
+
+The templates were found by sparse linear inequalities and coverage search. No optimization or floating-point verdict is trusted. Each signed integer codes $\operatorname{sign}(a)(4\,\mathrm{mask}(I)+r)$ with zero-based bit positions. The actual certificate is the integer list together with enumeration, not an assumption that no other scores exist.
+
+#### 2. Closing the small-gap case and estimating
+
+For $u\ge\kappa^3\varepsilon/2$, the score bound implies $\Delta_3\ge\delta$. Otherwise choose a differing quartet. A balanced quartet $((a,b),(c,d))$ allows exactly $ab,cd$ as pairs; the comb $(a,(b,(c,d)))$ allows $ab,bc,bd,cd$. These signatures determine the rooted quartet. Take an exact pair $ik$ legal on only one side, and an adjacent pair $jk$ forbidden on that same side (such an edge exists in either signature). For the remaining label $b'$ use
+$$
+ h_\alpha(Y)=(Y_i-Y_j)(Y_k-\beta)(1-\alpha-Y_{b'}).
+$$
+At each side's own deletion rate the retained mean is $\lambda^3$ times the difference of the input pair probabilities $ik,jk$, divided by retention. The signs oppose weakly and the gap is at least $\kappa^3\varepsilon$. Using one common $\alpha$ costs at most $u$ on the other distribution. As $h_\alpha$ expands into the difference of two products on triples, $2\Delta_3\ge\kappa^3\varepsilon-u$. This suffices.
+
+For a constructive upper bound let $L$ be the retained sample size. All empirical triple tables are within $\delta/4$ in TV with probability at least $1-\xi$ if
+$$
+ L\ \ge\ 8\delta^{-2}\log\!\left(2^8\binom n3/\xi\right),
+$$
+by one-sided Hoeffding on each event including complements.
+
+**An affine decoder.** No grid, LP or enumeration of nine-leaf trees is needed at estimation time. Put $g=\kappa^3\varepsilon/2$, $C=28\delta$, $\tau=\delta/4$. Sweep the candidate slope $s$ over $[\kappa,1-\beta]$. Write $\widehat h_s$ for the empirical adjacent comparison with $\alpha=1-\beta-s$. On each quartet declare an edge legal if some comparison in its favor exceeds $g$. Use all open intervals and isolated breakpoints from these affine tests, including endpoints. There are $O(n^4)$ pieces. Reconstruct the unique tree from consistent rooted triples on each piece, or reject if inconsistent. Check the inferred least-common-ancestor clades for nesting and binary branching and recompute all quartet signatures. Require also
+$$
+ \widehat h_s\ge 2g-2\tau\quad\text{for legal versus forbidden},\qquad
+ \widehat h_s\le2\tau\quad\text{for forbidden versus any}.
+$$
+The true slope passes on the simultaneous concentration event. Two distinct candidate trees passing at slopes $\ell,\ell+u$ must have $u\ge2g-4\tau>g$: apply the differing-quartet comparison and note that its empirical value has slope of magnitude at most one.
+
+For each ordered pair of different generated trees choose one certified template from §1, using any differing nine-set. Select one marked side and a positive index $j=3$ or $4$ there. Let $\widehat M_I$ be the empirical mean of $\prod_{i\in I}(Y_i-\beta)$. Form the following affine functions for $0\le j\le4$, with out-of-range binomial coefficients zero:
+$$
+ A_j^P(s)=\sum_{r+k=j} a_{I,r}s^{3-k}\widehat M_I,\qquad
+ A_j^Q(s)=-\sum_{I,r} a_{I,r}\binom{k}{j-r}s^{3-k}\widehat M_I.
+$$
+Here $k=|I|$ as before. For each candidate in its own role $R=P,Q$, require $A_j^R(s)\ge -\tau B_j^R(s)$, adding $s\kappa^2\varepsilon$ to the right side in its selected marked slot. The function $B$ uses absolute signs in the corresponding sum and replaces each empirical moment by one. At the true slope all population expressions equal $s^3$ times the expected certificate coefficients before observation divided by retention: constant corrections cancel separately for each $(k,r)$. This proves necessity up to the indicated tolerances, simultaneously even for data-dependent choices of trees.
+
+If two candidates survive at $\ell,\ell+u$ in increasing order, multiply each inequality by $\ell^j u^{4-j}/s^3$ at its own slope, then sum. The left sides give the empirical score and its negative, hence cancel exactly. The tolerances sum to at most $56\tau=C/2$, since each template term contributes just $\tau\ell^r u^{4-k-r}\le\tau$ per side by the binomial theorem. But the marked contribution is at least
+$$
+ \varepsilon\kappa^2\ell^3\min(\ell,u)/(\ell+u)^2 > C/2 .
+$$
+Indeed for $u\ge\ell$ it is at least $\varepsilon\kappa^6$, and for $g\le u\le\ell$ use monotonicity of $u/(\ell+u)^2$ on that interval to get at least $C/(1+\varepsilon/2)^2>C/2$, since two disjoint pair events imply $\varepsilon\le1/2$. This contradiction proves uniqueness. Return the sole surviving topology or abstain. All feasibility checks are interval intersections and the fixed-size template search is independent of $n$; no claim of practical constants is made.
+
+#### 3. Exact failure through eight leaves
+
+Write $p^\uparrow(I)=\sum_{x\supseteq I}p(x)$, also for unnormalized or signed weights. On eight leaves numbered $0,\ldots,7$ take
+$$
+ T=(0,((1,6),(((2,5),(3,4)),7))),\qquad
+ U=(0,((((1,6),7),(2,5)),(3,4))).
+$$
+On $0,1,2,3$ their splits are $01|23$ and $03|12$. The verifier gives integer-coefficient polynomials $p_t,q_t$ supported on all nonempty legal words of these trees. For each tree sort the distinct lexicographic keys counting a word's ones in the five groups $(1,6),(2,5),(3,4),(0),(7)$. These give 34 and 33 keys. Matrix row $j$ is the degree-$j$ coefficient for the corresponding **individual word**, not the total of its orbit. Every weight has a positive leading term of order zero or one. For $|I|\le3$ the exact identities are
+$$
+ q_t^\uparrow(I)=(1-t)^{|I|}p_t^\uparrow(I).
+$$
+In particular the totals coincide. Their limiting total is 1,758,010, with 1,028,270 at singleton $0$; the two full limiting laws agree.
+
+For $n=4,5,6,7$ retain respectively the label lists $0123,01234,012367,0123456$. Project the weights and delete resulting empty masses $p_0(t),q_0(t)$. Add $w=(p_0(t)-q_0(t))/t$ at singleton $0$ on side $P$, and $(1-t)w$ there on $Q$. This is polynomial because the constant coefficients of the removed masses agree. It restores equal totals and preserves the moment identities. At four leaves transfer a further 16,585 from singleton $2$ to singleton $0$ on $P$, and $(1-t)$ times this on $Q$. The verifier checks coefficientwise identities, positive leading terms, equality of limiting laws and nonvanishing limiting Walsh coefficients for each size. Normalize both sides by their common total. All nonempty words are positive for sufficiently small $t>0$.
+
+Fix $0<\beta<1-\kappa$ and $\kappa<\lambda<1-\beta$. Start with product channels of slopes $\lambda(1-t)$ on $P$ and $\lambda$ on $Q$, with the same $\beta$, and denote the output laws by $p^*,q^*$. All marginals through order three coincide by the identities, expanding products of conditional means. Hence $p^*-q^*$ vanishes on all those marginals and tends to zero cellwise. Modify the $Q$ conditional output distribution only at singleton $0$ by adding
+$$
+             (p^*-q^*)/\Pr_Q(X=\{0\}).
+$$
+The denominator has a positive limit, and the original conditional cells are all strictly positive. This gives a probability distribution for small $t$, preserves all required conditional marginals and equates the entire observed laws. There is no retention step.
+
+A stronger special case explains the Walsh check. If $\lambda=1-2\beta>\kappa$ with $\beta>0$, choose the $Q$ channel instead as bitwise XOR with a random vector independent of the input. For $\widehat p(S)=\sum_x(-1)^{|S\cap x|}p(x)$ give that vector transforms $\widehat{p^*}(S)/\widehat{q_t}(S)$ using the normalized $q_t$. The limiting denominators are nonzero. At $t=0$ this is iid Bernoulli-$\beta$ noise, hence each probability remains positive by continuity of finite inversion. The transforms of orders at most three equal $\lambda^{|S|}$, so its noise is three-wise independent and convolution gives the same complete output law.
+
+#### 4. A matching rooted lower bound above the threshold
+
+Fix $n\ge9$. Let $P$ be the comb $(1,(2,(\ldots,(n-1,n))))$ and $Q$ its reverse. They differ in root placement. Their languages consist of all intervals and, respectively, suffixes $[a,n]$ with one internal position removed or prefixes $[1,b]$ with one internal position removed. This follows by taking gains at successive suffixes or prefixes and subtracting a singleton or a smaller clade. Put $F=[n]$. Give the following common unnormalized weights $v$:
+$$
+ v_F=4n^2,\qquad v_{F\setminus\{j\}}=j\quad(1\le j\le n),\qquad
+ v_{\{1\}}=\sum_{j=2}^{n-2}(2j+1).
+$$
+Set $W=4n^2+\sum_{j=1}^n j$. Construct a signed derivative $D$ with
+$$
+                  D^\uparrow(I)=-|I|\,v^\uparrow(I)\qquad(|I|\le3).
+$$
+Put $-1$ on each $P$-exclusive suffix with a hole, $+1$ on each $Q$-exclusive prefix with a hole and $W-n-1-3j$ on $F\setminus\{j\}$ for $1<j<n$. For $i<j<k$ the signed mass on pattern $101$ at those labels is
+$$
+ -(i-1)+(n-k)+(W-n-1-3j)
+ = W-i-k-3j=-2v^\uparrow(ik)+3v^\uparrow(ijk).
+$$
+Intervals cannot contribute to this pattern. For $i\le j$, let $R_{ij}$ be the residual target for $I=\{i,j\}$ after subtracting the assigned contributions (a singleton for $i=j$). Put on interval $[i,j]$ weight
+$$
+ R_{ij}-R_{i-1,j}-R_{i,j+1}+R_{i-1,j+1}
+$$
+with out-of-range terms zero. Telescoping gives the singleton and pair identities; the $101$ calculation gives every triple identity.
+
+Provisionally assign a signed empty weight to make total zero. In fact it vanishes. For $z_i=1-X_i$ the cubic
+$$
+ f(X)=\sum_{i=2}^{n-1}z_{i-1}z_i z_{i+1}
+       -\sum_{i=2}^{n-2}z_i z_{i+1}
+$$
+is the empty indicator on both languages with empty adjoined. Each nonempty word has zero runs touching an endpoint or of length one, whose two counts cancel; the all-zero word contributes one. By the moment identities $D(f)$ is the derivative at zero of the $v$-weighted sum of $f$ after independently deleting each one with probability $t$. On the full input the derivative is zero; on singleton $1$ it is one. Starting from $F\setminus\{j\}$, a second zero contributes $-1$ exactly when the two form an adjacent interior pair. Thus $D(f)=v_{\{1\}}-\sum_{j=2}^{n-2}(2j+1)=0$.
+
+Let $D=D^+-D^-$ be the pointwise positive/negative decomposition and $C$ put unit weight on every common nonempty word. Take
+$$
+        p_t=v+t(D^-+C),\qquad q_t=v+t(D^++C).
+$$
+Normalize by the same total. All legal nonempty weights are at least $t$ before normalization, so $t$ a sufficiently large fixed multiple of $\varepsilon$ meets even the full-word floor for small $\varepsilon$. The derivative construction gives $q_t^\uparrow(I)=(1-t)^{|I|}p_t^\uparrow(I)+O_n(t^2)$ after normalization for $|I|\le3$.
+
+Now take $0\le\beta<1-\kappa$, fix $\kappa<\lambda<1-\beta$, and use the two initial product channels of §3. In the raw difference $p^*-q^*$ every Walsh coefficient through order three is $O_n(t^2)$. Let $H$ be the part of the difference of **orders above three** by Walsh inversion. Its low marginals vanish, and it tends to zero cellwise since the limiting full input laws coincide. On the $Q$ side modify only the conditional output distribution at the full input by $H/\Pr_Q(X=F)$. This is valid even at $\beta=0$: the limiting full input mass is positive and its product output has strictly positive probabilities because $0<\beta+\lambda<1$. The remaining raw difference is $O_n(t^2)$ in every cell, and every limiting cell has positive probability.
+
+Consequently the affinity $\rho=\sum_y\sqrt{p(y)q(y)}$ of the final raw laws satisfies $1-\rho=\frac12\sum_y(\sqrt{p(y)}-\sqrt{q(y)})^2=O_{n,\kappa,\beta}(t^4)$. If both testing errors from $L$ draws are at most $\xi$, then $1-2\xi\le\mathrm{TV}(p^{\otimes L},q^{\otimes L})\le\sqrt{1-\rho^{2L}}$ by Cauchy–Schwarz. Hence
+$$
+         L\ \ge\ \frac{\log(1/[4\xi(1-\xi)])}{-2\log\rho}.
+$$
+This proves the lower order for **rooted** recovery only. It is not a claim about unrooted minimax rates or fully product noise.
+
+#### Replay and scope
+
+Run `python3 -IBS check_fixed_beta.py` with Python 3.10+ and its standard library. The six-to-nine obstruction check and the small-size polynomial identities are finite parts of the proof. The derivative checks for nine through fifteen leaves are regression controls for the general argument. This is a mathematical distinction between calibration assumptions on abstract bit tables, not an empirical error model or a result on the computational complexity of arbitrary 1-Dollo compatibility.
+
+## Recognition and calibration replay
+
+Save each Python block under the indicated filename, or use this extraction command on the complete note. It creates a new directory without executing the extracted files. Inspect the files before running each with **python3 -IBS** and Python 3.10+.
+
+```sh
+python3 -IBS - j-a-martins-1.md <<'PY'
+from pathlib import Path
+import re, sys
+s = Path(sys.argv[1]).read_text(encoding='utf-8')
+names = {'check_support_clock.py', 'check_outer_clock.py',
+         'check_known_deletion.py', 'check_fixed_beta.py'}
+pattern = r'^#### Clocks and rates replay: (check_\w+\.py)\n\n```python\n(.*?)^```$'
+blocks = re.findall(pattern, s, re.M | re.S)
+if len(blocks) != len(names) or {k for k, _ in blocks} != names:
+    raise ValueError('missing or repeated clock or rate certificate')
+folder = Path('clocks-rates-replay')
+folder.mkdir()
+for name, code in blocks:
+    (folder / name).write_bytes(code.encode('utf-8'))
+PY
+```
+
+| File | Expected controls |
+|---|---|
+| check_support_clock.py | 119,056 arbitrary-seed cases, 583,473 pass trials; sharp series through depth 32. |
+| check_outer_clock.py | 81,088 families and 769,077 individual comparisons; sharp series through 32 rows. |
+| check_known_deletion.py | Compatible diagrams through nine leaves; 312, 5,664 and 114,334 ordered representative comparisons at five, six and seven leaves. |
+| check_fixed_beta.py | Six-leaf classes 1,503 to 43; seven-leaf lifts 15 to 13; two eight-leaf lifts, none at nine. Exact small-size polynomials and derivative checks at sizes 9 to 15. |
+
+The [recognition results](#recognition-rounds-and-residuals) use finite checks as controls for general proofs. In [known-addition inference](#known-addition-probability), the finite obstruction enumeration and polynomial identities are parts of the proof. No reference implementation of a production estimator is asserted.
+
+#### Clocks and rates replay: check_support_clock.py
+
+```python
+"""Independent finite replay of the support clock. No imports of the candidate.
+Only finite set families and Boolean masks; not a Lean kernel replay.
+"""
+from functools import lru_cache
+from itertools import combinations
+
+
+def check(test, *context):
+    if not test:
+        raise AssertionError(context)
+
+
+def cross(d, s):
+    return bool(d & s and d & ~s and s & ~d)
+
+
+def lam(H):
+    return all(not cross(a, b) for a, b in combinations(H, 2))
+
+
+def missing(F, Q):
+    return F - {a ^ b for a in Q for b in Q if b & a == b}
+
+
+def nxt(F, Q):
+    return Q | {y for d in Q for s in F if cross(d, s)
+                for y in (d | s, d & ~s)}
+
+
+def seed(F, s):
+    W = s
+    while True:
+        old = W
+        for x in F:
+            if x & W:
+                W |= x
+        if old == W:
+            return frozenset((W, W & ~s))
+
+
+def sweep(F, Q):
+    """Evaluate through first crossing or fixed point, never stop at the proposed cap."""
+    before = missing(F, Q)
+    u = len(before)
+    k = 0
+    isolated = all(sum(cross(d, s) for d in Q) <= 1 for s in before)
+    while lam(Q):
+        R = nxt(F, Q)
+        if R == Q:
+            check(k <= u, 'fixed', F, Q, k, u)
+            return True, k, u, isolated
+        after = missing(F, R)
+        check(after < before, 'potential not strict', F, Q, R)
+        if lam(R):
+            check(len(R-Q) <= 2 * len(before-after), 'successful batch', F, Q)
+            if len(before-after) == 1:
+                check(all(sum(cross(d, s) for d in R) <= 1 for s in after),
+                      'one fresh source did not preserve isolation', F, Q)
+        Q, before = R, after
+        k += 1
+    check(k <= u, 'late conflict', F, Q, k, u)
+    if k:
+        check(k <= max(1, u-1), 'general cap', F, Q, k, u)
+        if isolated:
+            check(k <= max(0, u-1), 'isolated cap', F, Q, k, u)
+    return False, k, u, isolated
+
+
+def powers(pool, max_width=None):
+    for i in range(1 + (len(pool) if max_width is None else max_width)):
+        for t in combinations(pool,i):
+            yield frozenset(t)
+
+
+def exact_tests():
+    # Compute closure directly as unions of precomputed consequences, independent
+    # of sweep(), with bit i of a family indicating membership of subset mask i.
+    for n in range(1,6):
+        N = 1 << n
+        masks = range(N)
+        @lru_cache(None)
+        def encode(V):
+            return sum(1 << v for v in V)
+
+        @lru_cache(None)
+        def elems(q):
+            return tuple(i for i in masks if q >> i & 1)
+
+        @lru_cache(None)
+        def summary(q):
+            Q = elems(q)
+            # Every entry matters, even a duplicate rule from two clades.
+            W = encode(frozenset(a ^ b for a in Q for b in Q if b & a == b))
+            one, many, out, first = 0, 0, {}, {}
+            for s in masks:
+                for d in Q:
+                    if cross(d, s):
+                        bit = 1 << s
+                        many |= one & bit
+                        one |= bit
+                        pair = (1 << (d | s)) | (1 << (d & ~s))
+                        out[s] = out.get(s, 0) | pair
+                        first.setdefault(s, pair)
+            return not (one & q), W, many, out, first
+
+        def trial(f, q, ispass):
+            ok, shown, many, out, first = summary(q)
+            u = (f & ~shown).bit_count()
+            isolated = not (many & f & ~shown)
+            if ispass:
+                check(ok and isolated and u < f.bit_count(), 'seed mismatch', f, q)
+            k = 0
+            while ok:
+                r = reduced = q
+                for s, extra in out.items():
+                    if f >> s & 1:
+                        r |= extra
+                        reduced |= first[s]
+                if reduced != r:
+                    check(not summary(reduced)[0], 'omitted-consequences', f, q, reduced, r)
+                if r == q:
+                    check(k <= min(u,max(0,n-2)), 'full', n, f, q, k, u)
+                    return True
+                ok, newshown, many, out, first = summary(r)
+                fresh = (f & newshown & ~shown).bit_count()
+                check(fresh >= 1, 'drop', n, f, r, q)
+                if ok:
+                    check((r ^ q).bit_count() <= 2 * fresh, 'width', n, f, r, q)
+                    if fresh == 1:
+                        check(not (many & f & ~newshown), 'isolation', n, f, r, q)
+                q, shown, k = r, newshown, k+1
+            check(k <= min(u,max(0,n-3)) and k <= max(1, u-1), 'general', n, f, q, k, u)
+            check(not isolated or k <= max(0, u-1), 'short', n, f, q, k, u)
+            return False
+
+        # Through three rows exhaust ALL sources and seeds, laminar or not.
+        # Four rows: all families of crossing-capable subsets, all laminar
+        # subfamilies as seeds enriched by either no inert masks or all of them.
+        # Pass seeds: every family through four rows, then crossing-capable
+        # families of up to four supports on five rows.
+        arbitrary = pass_cases = rejected = 0
+        active = tuple(i for i in masks if 2 <= i.bit_count() < n)
+        if n <= 3:
+            seeds = tuple(range(1 << N))
+            fs = seeds
+        elif n == 4:
+            inert = frozenset(masks) - set(active)
+            seeds = tuple(encode(H | extra) for H in powers(active) if lam(H)
+                          for extra in (frozenset(), inert))
+            fs = [encode(F) for F in powers(active)]
+        else:
+            seeds = fs = ()
+        for f in fs:
+            for q in seeds:
+                rejected += not trial(f, q, False)
+                arbitrary += 1
+        families = powers(masks) if n <= 4 else powers(active, 4)
+        for F in families:
+            f = encode(F)
+            for s in F:
+                H = seed(F, s)
+                rejected += not trial(f, encode(H), True)
+                pass_cases += 1
+        print(n, 'arbitrary seed tests', arbitrary, 'pass tests', pass_cases,
+              'rejected total', rejected)
+        for c in (summary, encode, elems):
+            c.cache_clear()
+
+
+def sharp():
+    for k in range(2,33):
+        P = lambda i: (1 << i)-1
+        W,D = P(k+2),P(2)
+        s=W ^ D
+        F = frozenset({s, P(k) | (1 << (k+1))} | {3 << j for j in range(1,k)})
+        H = frozenset((W,D))
+        check(seed(F,s) == H)
+        check(sweep(F,H) == (True,k,k,True),'sharp-shorter',k)
+        W, D = P(k+3), P(2)
+        s = W ^ D
+        F = frozenset({s, P(k) | (1 << (k+1))} |
+                      {3 << j for j in range(1, k)})
+        G = F | {P(k) | (1 << (k+2))}
+        H = frozenset((W,D))
+        check(seed(F,s) == H == seed(G,s))
+        check(sweep(F,H) == (True,k,k,True), 'sharp yes', k)
+        check(sweep(G,H) == (False,k,k+1,True), 'sharp no', k)
+    # Three-row success and four-row failure, each at depth one.
+    F = frozenset((4, 6, 7))
+    check(sweep(F, seed(F, 4)) == (True, 1, 2, True))
+    F = frozenset((12,5,10))
+    check(sweep(F,seed(F,12)) == (False,1,2,True))
+    # The isolation condition at u=1 cannot simply be omitted:
+    # clades {0,1} and {2,3}; support {0,2} crosses both.
+    check(sweep(frozenset((5,)),frozenset((3,12))) == (False,1,1,False))
+    print('Sharp success/failure families k=2..32; three one-round controls passed.')
+
+
+if __name__ == '__main__':
+    exact_tests()
+    sharp()
+```
+
+#### Clocks and rates replay: check_outer_clock.py
+
+```python
+"""Independent sweep, support retirement and cap replay (no Lean or external code)."""
+from itertools import combinations
+
+def require(test,*values):
+    if not test:
+        raise AssertionError(values)
+
+def cross(S,T):
+    return S & T and S & ~T and T & ~S
+
+def component(F,S):
+    W = S
+    while True:
+        old = W
+        for T in F:
+            if T & W:
+                W |= T
+        if W == old:
+            return W
+
+def test(F,S,W):
+    """Queue version with a single first-trigger action per source."""
+    Q = {W,W & ~S}
+    todo = list(Q)
+    spent = {S}
+    while todo:
+        D = todo.pop()
+        for T in F:
+            if T in spent or not cross(D,T):
+                continue
+            for X in (D|T,D & ~T):
+                if X not in Q:
+                    if any(cross(X,Y) for Y in Q):
+                        return False
+                    Q.add(X)
+                    todo.append(X)
+            spent.add(T)
+    require(len(Q) <= max(1,2*W.bit_count()), 'clade bound', Q)
+    require(all(not cross(D,T) or
+                (D|T in Q and D & ~T in Q) for D in Q for T in F),
+            'nonclosed successful queue', F, S, Q)
+    return True
+
+def reference(F,S,W):
+    """Complete simultaneous expansion; stop only at an actual fixed point or conflict."""
+    Q = {W, W & ~S}
+    while not any(cross(A,B) for A,B in combinations(Q,2)):
+        R = Q | {X for D in Q for T in F if cross(D,T) for X in (D|T,D & ~T)}
+        if R == Q:
+            return True
+        Q = R
+    return False
+
+def hierarchies(W):
+    """Full binary refinements suffice after adjoining all singletons."""
+    if W & (W-1) == 0:
+        yield {0,W}
+        return
+    A = (W-1) & W
+    while A:
+        if A & (W & -W):
+            for L in hierarchies(A):
+                for R in hierarchies(W ^ A):
+                    yield L | R | {W}
+        A = (A-1) & W
+
+def displays(W):
+    return tuple({A ^ B for A in Q for B in Q if B & A == B}
+                 for Q in hierarchies(W))
+
+def cap(m,c):
+    return min(max(1,m-2),max(1,c-1)) if c else 0
+
+def audit(m,F,known_yes,compare=True):
+    batches = []
+    trials = 0
+    unchanged = set()
+    while F:
+        W = {S:component(F,S) for S in F}
+        passed = {S for S in F if test(F,S,W[S])}
+        if compare:
+            require(passed == {S for S in F if reference(F,S,W[S])},
+                    'queue mismatch', m,F,passed)
+        trials += len(F)
+        require(not (unchanged & passed), 'unexpected later removal',F,unchanged,passed)
+        if not passed:
+            return batches, trials, F
+        batches.append(passed)
+        F = F - passed
+        for S in F:
+            V = component(F,S)
+            require(V & W[S] == V, 'new row', F,S,V,W[S])
+            if V == W[S]:
+                require(not known_yes, 'no shrink on YES',F,S,V)
+                unchanged.add(S)
+    return batches, trials, F
+
+def small():
+    total = yes = trials = 0
+    for m in range(1,6):
+        W = (1 << m)-1
+        ws = displays(W)
+        pool = [s for s in range(W+1) if m<5 or 2<=s.bit_count()<m]
+        groups = range(len(pool)+1) if m<5 else range(5)
+        for c in groups:
+            for family in combinations(pool,c):
+                F = set(family)
+                feasible = any(F <= X for X in ws)
+                batches,k,core = audit(m,F,feasible)
+                require((not core) == feasible, 'uncapped decision', m,F)
+                limit = cap(m,c) if feasible else min(m-3,c-3)
+                require(len(batches) <= limit, 'convergence cap',m,F,batches,core)
+                trials += k
+                total += 1
+                yes += feasible
+    print('Small-family checks:',total, 'YES:',yes, 'NO:',total-yes,
+          'queue-vs-parallel trials:',trials)
+
+def sharp():
+    for b,base,tail in ((3,{3,5,6},[{3,5,6}]),(5,{13,22,24},[{13,22},{24}])):
+        for m in range(b,33):
+            tops = [(1<<j)-1 ^ (1<<(j-2)) for j in range(m,b,-1)]
+            F = base | set(tops)
+            expected = [{t} for t in tops] + tail
+            batches,_,core = audit(m,F,True,compare=m<=10)
+            require(not core and batches == expected and len(batches) == cap(m,len(F)),
+                    'sharpness',b,m,batches)
+    print('Sharp sweep families: m=3..32 (row), m=5..32 (support).')
+
+def negative():
+    for b,base,tail in ((4,{3,5,10,12},[{7}]),(6,{7,41,50},[])):
+        for m in range(b,33):
+            tops = [((1<<j)-1) ^ (1<<(j-2)) for j in range(m,b,-1)]
+            F = base | set(tops)
+            for block in tail:
+                F |= block
+            expected = [{t} for t in tops] + tail
+            batches,_,core = audit(m,F,False,compare=m<=10)
+            require(core == base and batches == expected and
+                    len(batches) == min(m-3,len(F)-3), 'negative sharpness',b,m,batches,core)
+    print('Sharp NO families: m=4..32 (row), m=6..32 (support).')
+
+if __name__ == '__main__':
+    small()
+    sharp()
+    negative()
+```
+
+#### Clocks and rates replay: check_known_deletion.py
+
+```python
+"""Exact finite core and geometric controls for KNOWN-DELETION.md. Python 3.10+."""
+from functools import cache
+from itertools import combinations
+
+
+def check(ok):
+    if not ok:
+        raise AssertionError("invalid combinatorial certificate")
+
+
+def graft(t, i):
+    yield (t, i)
+    if isinstance(t, tuple):
+        x,y=t
+        for u in graft(x,i):
+            yield u,y
+        for v in graft(y,i):
+            yield x,v
+
+
+def trees(n):
+    t=[0]
+    for i in range(1,n):
+        t=[u for a in t for u in graft(a,i)]
+    return t
+
+
+@cache
+def shape(t):
+    return "*" if isinstance(t,int) else "("+"".join(sorted(map(shape,t)))+")"
+
+
+@cache
+def clades(t):
+    if isinstance(t,int):
+        return frozenset({1<<t})
+    x,y=map(clades,t)
+    return (x|y)|{max(x)|max(y)}
+
+
+@cache
+def language(t):
+    C=clades(t)
+    return C | {x^y for x in C for y in C if y&x==y}
+
+
+
+def two(bits):
+    return [x for x in range(bits+1) if x&bits==x and x.bit_count()==2]
+
+
+@cache
+def leaves(t):
+    if isinstance(t,int):
+        return ((1<<t,),)
+    a,b=map(leaves,t)
+    return tuple(v for x in a for y in b for v in (x+y,y+x))
+
+
+def cross(a,b,order):
+    if a&b:
+        return False
+    i,j=(i for i,x in enumerate(order) if x&a)
+    return sum(bool(x&b) for x in order[i+1:j])==1
+
+
+def polygon(t,diag):
+    C=clades(t)
+    n=max(C).bit_length()
+    for order in leaves(t):
+        boundary={order[i]|order[i-1] for i in range(n)}
+        if diag in boundary:
+            continue
+        edges=set(boundary)
+        for c in C:
+            sub=[x for x in order if x&c]
+            if 1<len(sub)<n:
+                edges.add(sub[0]|sub[-1])
+        if any(cross(diag,e,order) for e in edges):
+            continue
+        edges.add(diag)
+        for e in two(max(C)):
+            if not any(cross(e,a,order) for a in edges):
+                edges.add(e)
+        D=edges-boundary
+        triangles={x|y|z for x,y,z in combinations(order,3)
+                   if {x|y,x|z,y|z}<=edges}
+        check(diag in D and len(D)==n-3 and len(triangles)==n-2)
+        check(all(not cross(a,b,order) for a,b in combinations(edges,2)))
+        return D,triangles
+    raise AssertionError("no compatible triangulation")
+
+
+def geometric(n):
+    # Generate all plane shape representatives recursively, without n! labels.
+    @cache
+    def shapes(size,first=0):
+        if size==1:
+            return (first,)
+        return tuple({shape((a,b)):(a,b) for k in range(1,size)
+                      for a in shapes(k,first) for b in shapes(size-k,first+k)}.values())
+    N=(1<<n)-1
+    dcount=0
+    for t in shapes(n):
+        T=language(t)
+        for d in two(N):
+            check((N^d in T) == (d in clades(t) or any(
+                (1<<i)&d and N^(1<<i) in clades(t) for i in range(n))))
+            if N^d in T:
+                continue
+            D,G=polygon(t,d)
+            for W in range(N+1):
+                f=sum(W&e==e for e in G)-sum(W&e==e for e in D)
+                check(f==1 if W==N else f<=0)
+                if W!=N and N^W in T:
+                    check(f==0)
+            dcount+=1
+    print(n,"labels, shapes",len(shapes(n)),"compatible prescribed diagonals",dcount)
+
+
+@cache
+def pairs(t,keep):
+    return frozenset(x&keep for x in language(t) if (x&keep).bit_count()==2)
+
+
+def isolates(t,u,N):
+    # The exceptional 5-leaf case: a forced positive pair inside a
+    # three-set G with no T-word of weight >=2 contained in G.
+    for G in range(1,N):
+        if G.bit_count()!=3:
+            continue
+        if any(x.bit_count()>=2 and x&G==x for x in language(t)):
+            continue
+        for h in range(5):
+            H=N^(1<<h)
+            for r in pairs(u,H):
+                if all(not x&~G for x in language(u) if x&H==r):
+                    return True
+    return False
+
+
+def marker(n):
+    ts=trees(n)
+    reps=tuple({shape(t):t for t in ts}.values())
+    N=(1<<n)-1
+    tests=[sum(1<<i for i in H) for H in combinations(range(n),4)]
+    special=ordinary=0
+    for t in reps:
+        T=language(t)
+        safe={H for H in tests if all(
+            any(N^d not in T for d in two(H^(1<<i))) for i in range(n) if H&(1<<i))}
+        for u in ts:
+            if t==u:
+                continue
+            check(clades(t)!=clades(u))
+            for H in safe:
+                A,B=pairs(t,H),pairs(u,H)
+                if A!=B:
+                    X,Y=(A,B) if A-B else (B,A)
+                    check(any((r^s).bit_count()==2 for r in X-Y for s in two(H) if s not in X))
+                    ordinary+=1
+                    break
+            else:
+                check(n==5 and isolates(t,u,N))
+                special+=1
+    check((ordinary+special,special)=={5:(312,6),6:(5664,0),7:(114334,0)}[n])
+    print(n,"labels, ordered representative comparisons",ordinary+special,"exceptional",special)
+
+
+def quartet():
+    from fractions import Fraction as F
+    from math import prod
+    # a,b,c,d in bit positions 0,1,2,3.
+    P=language((0,(1,(2,3))))-{0}
+    Q=language(((0,1),(2,3)))-{0}
+    check(P-Q=={6,10} and Q<=P)
+    def thin(q,t):
+        return {x:sum(w*t**(x^z).bit_count()*(1-t)**(4-x.bit_count())
+                      for z,w in q.items() if z&x==z) for x in range(1,16)}
+    def product(q,e,b):
+        return [sum(w*prod(((1-e if y&d else e) if z&d else
+                            (b if y&d else 1-b)) for d in (1,2,4,8))
+                    for z,w in q.items()) for y in range(16)]
+    e=F(1,4)
+    q={x:F(1,4) for x in (2,3,12,15)}
+    t=F(1,5)
+    p=thin(q,t)
+    check({x for x,w in p.items() if w}<=P)
+    check(min(p[x] for x in P if x.bit_count()==2)>0)
+    check(product(p,e,e)==product(q,e,e+(1-2*e)*t))
+    for i in range(6,13):
+        eps=F(1,2**i)
+        t=4*eps
+        q={x:2*eps for x in Q}
+        q[2]+=1-sum(q.values())
+        p=thin(q,t)
+        leak=sum(p.pop(x) for x in {5,9})
+        p[2]+=leak
+        check(set(p)==P and sum(p.values())==1 and min(p.values())>=eps)
+        check(leak==32*eps**2*(1-t)**2)
+        a,b=product(p,e,e),product(q,e,e+(1-2*e)*t)
+        check(sum(abs(x-y) for x,y in zip(a,b))/2<=leak)
+    print("Exact four-leaf collision and seven full-floor controls passed.")
+
+
+if __name__=="__main__":
+    quartet()
+    for n in range(4,10):
+        geometric(n)
+    for n in range(5,8):
+        marker(n)
+
+```
+
+#### Clocks and rates replay: check_fixed_beta.py
+
+```python
+"""Fixed addition rate: exact three-coordinate certificates. Python 3.10+."""
+from functools import cache
+from itertools import permutations
+from math import comb
+
+
+def check(ok):
+    if not ok:
+        raise ArithmeticError("certificate failed")
+
+
+def graft(t, i):
+    yield (t, i)
+    if isinstance(t, tuple):
+        x, y = t
+        for a in graft(x, i):
+            yield a, y
+        for b in graft(y, i):
+            yield x, b
+
+
+@cache
+def drop(t, i):
+    if isinstance(t, int):
+        return None if t == i else t
+    x, y = (drop(z, i) for z in t)
+    return y if x is None else x if y is None else (x, y)
+
+
+@cache
+def clades(t):
+    if isinstance(t, int):
+        return frozenset([1 << t])
+    a, b = map(clades, t)
+    return (a | b) | {max(a) | max(b)}
+
+
+def language(t):
+    c = clades(t)
+    return c | {x ^ y for x in c for y in c if x & y == y}
+
+
+@cache
+def orders(t):
+    if isinstance(t, int):
+        return "*", [(t,)]
+    (a, left), (b, right) = sorted(map(orders, t), key=lambda z: z[0])
+    out = [x + y for x in left for y in right]
+    if a == b:
+        out.extend(y + x for x in left for y in right)
+    return "(" + a + b + ")", out
+
+
+def key(t, u):
+    shape, labs = orders(t)
+    return shape, min(tuple(sorted(sum(1 << j for j, i in enumerate(p)
+                                      if x >> i & 1) for x in clades(u)))
+                      for p in labs)
+
+
+def lifts(old, n):
+    out = {}
+    for t, u in old.values():
+        for v in graft(t, n-1):
+            for w in graft(u, n-1):
+                for i in range(n-1):
+                    a, b = drop(v, i), drop(w, i)
+                    if clades(a) != clades(b) and key(a, b) not in old:
+                        break
+                else:
+                    out[key(v, w)] = (v, w)
+    return out
+
+
+# Each entry codes sign * (4 * subset mask + exponent r).
+SIX = [
+    [29,-53,-77,101],
+    [85,-89,-101,105,-149,153,165,-169],
+    [-37,-38,41,42,44,53,-56,-57,69,70,-73,-74,-76,-85,88,89],
+    [41,42,44,-56,-57,-73,-74,-76,88,89,-161,-162,-164,176,177,193,194,196,-208,-209],
+    [-37,-38,41,42,53,-57,69,70,-73,-74,-85,89,164,-168,-196,200],
+    [-21,-22,25,26,52,53,-56,-57,69,70,-73,-74,-100,-101,104,105,149,-153,-197,201],
+    [-41,-42,56,57,97,98,-112,-113,137,138,-141,-168,-193,-194,197,224],
+    [13,14,-41,-42,-44,56,-69,-70,97,98,100,-112,-141,169,197,-225],
+    [-21,-22,25,26,28,37,38,-41,-42,-44,85,-88,-89,-101,104,105,-148,164,208,-224],
+    [13,14,-28,-57,-69,-70,84,113,-137,-138,-141,152,153,169,193,194,197,-208,-209,-225],
+    [21,22,-29,-37,-38,41,42,44,45,-52,-57,-73,-74,-76,100,105,-145,-146,153,-168,-169,176,177,193,194,200,-224,-225],
+]
+SEVEN = [[53,-57,-101,105,153,-201,-277,325]]
+
+
+def signatures(n, codes):
+    terms = []
+    balance = {}
+    check(len(codes) <= 28)
+    for code in codes:
+        mask, r = divmod(abs(code), 4)
+        k, a = mask.bit_count(), 1 if code > 0 else -1
+        check(mask < 1 << n and k in (2, 3) and k + r <= 4)
+        balance[k, r] = balance.get((k, r), 0) + a
+        terms.append((mask, k, r, a))
+    check(not any(balance.values()))
+    neg_p, neg_q, pos_p, pos_q = [], [], [], []
+    for x in range(1 << n):
+        P, Q = [0]*5, [0]*5
+        for mask, k, r, a in terms:
+            if mask & x == mask:
+                P[r+k] += a
+                for h in range(k+1):
+                    Q[r+h] -= a * comb(k, h)
+        for z, neg, pos in [(P, neg_p, pos_p), (Q, neg_q, pos_q)]:
+            if min(z) < 0:
+                neg.append(x)
+            if max(z[3:]) > 0:
+                pos.append(x)
+    return neg_p, neg_q, pos_p, pos_q
+
+
+@cache
+def bits(t):
+    rows, marked = language(t), set()
+    for keep in range(max(rows)+1):
+        if keep.bit_count() not in (4, 5):
+            continue
+        buckets = {}
+        for x in rows:
+            z = x & keep
+            if z.bit_count() == 2:
+                buckets.setdefault(z, []).append(x)
+        marked.update(b[0] for b in buckets.values() if len(b) == 1)
+    return sum(1 << x for x in rows), sum(1 << x for x in marked)
+
+
+def remaining(pairs, n, scores):
+    # Bit x in a word table denotes the subset whose mask is x.
+    tests = [signatures(n, row) for row in scores]
+    left = {k: (*bits(v), *bits(w)) for k, (v, w) in pairs.items()}
+    for p in permutations(range(n)):
+        table = [1 << sum(1 << p[i] for i in range(n) if x >> i & 1)
+                 for x in range(1 << n)]
+        for test in tests:
+            A, B, C, D = (sum(table[x] for x in z) for z in test)
+            left = {k: v for k, v in left.items()
+                    if A & v[0] or B & v[2] or not (C & v[1] or D & v[3])}
+    return {k: pairs[k] for k in left}
+
+
+def prove_upper():
+    trees = [0]
+    for i in range(1, 6):
+        trees = [s for t in trees for s in graft(t, i)]
+    reps = {orders(t)[0]: t for t in trees}
+    check(len({clades(t) for t in trees}) == 945 and len(reps) == 6)
+    r = {key(t, u): (t, u) for t in reps.values() for u in trees if clades(t) != clades(u)}
+    for n, scores, pre, post in ((6, SIX, 1503, 43), (7, SEVEN, 15, 13),
+                                 (8, [], 2, 2), (9, [], 0, 0)):
+        if n > 6:
+            r = lifts(r, n)
+        print(n, "leaves:", len(r), "candidates", end="; ")
+        check(len(r) == pre)
+        if scores:
+            r = remaining(r, n, scores)
+        print(len(r), "remain")
+        check(len(r) == post)
+
+
+# Rows are coefficients of t^0,...,t^4; each indexed weight is PER WORD.
+C = [
+    [0,1028270,0,0,0,0,0,0,0,33170,0,0,0,0,99510,0,0,0,0,0,0,0,165850,33170,0,0,232190,0,0,0,99510,0,66340,0,0,1028270,0,0,0,0,0,33170,0,0,0,99510,0,0,0,0,0,0,0,165850,33170,0,0,0,0,232190,0,0,0,99510,0,66340,0],
+    [33170,-5185571,33170,33170,33170,33170,33170,33170,33170,-33170,33170,66340,99510,33170,-813861,33170,33170,33170,33170,33170,33170,33170,-705529,-288225,33170,33170,-654948,66340,33170,33170,-622604,696570,-255055,796080,398040,-6114331,232190,199020,33170,232190,265360,-99510,33170,99510,33170,-1079221,199020,33170,33170,298530,132680,265360,33170,-1169909,-387735,66340,199020,199020,33170,-1417858,33170,199020,232190,-688944,33170,-321395,33170],
+    [1664460,0,595714,639189,0,0,-116095,-262818,263164,0,-116095,-262818,-146723,0,525636,512789,376508,-596512,0,0,-525636,0,0,0,-149128,-70876,0,0,-149128,-70876,-149128,0,-70876,880016,-190368,4570730,0,-398040,-420905,-562544,-1261310,99510,-99510,-298530,-99510,2640603,0,-49755,338806,-918455,-343712,-1983770,-99510,2514627,964185,239296,-619925,-542732,338806,1662407,221885,-298530,-963637,1446907,-275117,620473,-49755],
+    [-275489,281908,0,0,0,0,0,0,0,0,0,0,0,0,0,723656,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,515331,-591665,199020,742300,0,1726540,-33170,99510,298530,99510,-2441583,-199020,0,-777122,941320,289384,3171460,99510,-2182927,-897845,-677612,642790,488404,-777122,0,-543280,0,1230704,-1225022,450724,-542121,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-207672,0,359475,0,-354565,330354,-730590,0,-33170,-99510,-33170,780691,0,16585,405146,-321395,-78352,-1453050,-33170,672359,288225,371976,-221885,-144692,405146,-476739,288225,99510,-499257,367549,-208777,176703,16585],
+]
+ZERO = (0,)*8
+
+
+def add(u, v, k=1):
+    check(len(u) == len(v) == 8)
+    return tuple(a + k*b for a, b in zip(u, v))
+
+
+def thin(w, k):
+    # Multiply exactly by (1-t)^k; no truncation allowed.
+    for _ in range(k):
+        check(w[-1] == 0)
+        w = add(w, (0,)+w[:-1], -1)
+    return w
+
+
+def moment(a, mask):
+    return tuple(sum(w[k] for x, w in a.items() if x & mask == mask)
+                 for k in range(8))
+
+
+def small():
+    T = (0, ((1, 6), (((2, 5), (3, 4)), 7)))
+    U = (0, ((((1, 6), 7), (2, 5)), (3, 4)))
+
+    def orbit(x):
+        return tuple((x & g).bit_count() for g in (66, 36, 24, 1, 128))
+
+    def eight(t, off, count):
+        R = language(t) - {0}
+        keys = sorted(set(map(orbit, R)))
+        check(len(keys) == count)
+        return {x: tuple(r[off + keys.index(orbit(x))] for r in C) + (0,)*3 for x in R}
+
+    def project(t, law, labels):
+        keep = sum(1 << i for i in labels)
+        out = {0: ZERO}
+        for x, w in law.items():
+            out[x & keep] = add(out.get(x & keep, ZERO), w)
+        for i in range(8):
+            if i not in labels:
+                t = drop(t, i)
+        check(set(out) == language(t))
+        zero = out.pop(0)
+        return out, zero
+
+    P, Q = eight(T, 0, 34), eight(U, 34, 33)
+    check(len(C) == 5 and all(len(r) == 67 for r in C))
+    check(moment(P, 0)[0] == 1758010 and P[1][0] == 1028270)
+    for t, wanted in [(T, {3, 12}), (U, {6, 9})]:
+        pairs = {x & 15 for x in language(t) if (x & 15).bit_count() == 2}
+        check({x for x in pairs if 15^x in pairs} == wanted)
+    for labels in [range(4), range(5), [0, 1, 2, 3, 6, 7], range(7), range(8)]:
+        p, p0 = project(T, P, labels)
+        q, q0 = project(U, Q, labels)
+        w = add(p0, q0, -1)
+        check(w[0] == 0)
+        h = w[1:] + (0,)
+        p[1], q[1] = add(p[1], h), add(q[1], thin(h, 1))
+        if len(labels) == 4:
+            h = (16585,) + (0,)*7
+            for x, c in [(1, 1), (4, -1)]:
+                p[x] = add(p[x], h, c)
+                q[x] = add(q[x], thin(h, 1), c)
+        for a in (p, q):
+            check(0 not in a and all(w[0] > 0 or (w[0] == 0 and w[1] > 0)
+                                      for w in a.values()))
+        check(all(p.get(x, ZERO)[0] == q.get(x, ZERO)[0] for x in p.keys() | q.keys()))
+        masks = [x for x in range(256) if not x & ~sum(1 << i for i in labels)]
+        for mask in masks:
+            k = mask.bit_count()
+            if k <= 3:
+                check(moment(q, mask) == thin(moment(p, mask), k))
+        margin = min(abs(sum((-1)**((x & mask).bit_count()) * w[0]
+                             for x, w in q.items())) for mask in masks)
+        check(margin > 0)
+        print(len(labels), "leaves: unnormalized minimum absolute Walsh value", margin)
+
+
+def comb_lower(n):
+    # Label i uses bit i-1 in this section.
+    def bit(i):
+        return 1 << (i-1)
+
+    def interval(i, j):
+        return (1 << j) - bit(i)
+
+    def combtree(order):
+        t = order[-1]
+        for i in reversed(order[:-1]):
+            t = (i, t)
+        return t
+
+    P = language(combtree(range(n))) - {0}
+    Q = language(combtree(range(n-1, -1, -1))) - {0}
+    F = (1 << n)-1
+    v = {F: 4*n*n, 1: sum(2*j+1 for j in range(2, n-1))}
+    v.update({F ^ bit(j): j for j in range(1, n+1)})
+    W = v[F] + n*(n+1)//2
+    check(v[F]*2 > sum(v.values()) and v.keys() <= P & Q)
+    D = {x: -1 for x in P-Q}
+    D.update({x: 1 for x in Q-P})
+    D.update({F ^ bit(j): W-n-1-3*j for j in range(2, n)})
+
+    def up(a, m):
+        return sum(w for x, w in a.items() if x & m == m)
+
+    def target(m):
+        return -m.bit_count()*up(v, m)
+
+    R = {}
+    for i in range(1, n+1):
+        for j in range(i, n+1):
+            m = bit(i) | bit(j)
+            R[i, j] = target(m) - up(D, m)
+    for i, j in R:
+        x = interval(i, j)
+        check(x in P & Q and x not in D)
+        D[x] = R[i,j] - R.get((i-1,j),0) - R.get((i,j+1),0) + R.get((i-1,j+1),0)
+    check(D.keys() == P | Q)
+    for m in range(F+1):
+        if m.bit_count() <= 3:
+            check(up(D, m) == target(m))
+    print(n, "leaves: common mass and derivative identities passed")
+
+
+if __name__ == "__main__":
+    prove_upper()
+    small()
+    for n in range(9, 16):
+        comb_lower(n)
+```
