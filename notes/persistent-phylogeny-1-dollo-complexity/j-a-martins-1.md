@@ -4807,3 +4807,1160 @@ if __name__ == "__main__":
         boundary(n)
     print("Negative: 7 interior collisions (2032 cells); 14 boundary collisions, n=4..10")
 ```
+
+
+## What calibration and discard counts can change
+
+**Decision comparison, 14 December 2026.** In the synthetic rooted 1-Dollo model, record what was calibrated, whether latent zero is admissible, the attempted total and, where possible, separate counts of rejected zeros and ones. The distinction between knowing two error rates and knowing their sum survives even with complete observations.
+
+| Available information | Consequence |
+|---|---|
+| Both rates known | [Conditional three-wise independence suffices](#known-rates-and-the-independence-boundary) with positive legal quartet pairs. |
+| Only deletion known | [Reversed combs](#unknown-addition-rate) agree on the entire raw law when latent zero is allowed. At $n\ge7$, forbidding latent zero distinguishes this pair in raw three-bit tables, but dropping both observed constants and logging only a pooled count can restore the ambiguity. |
+| Only the sum known | [A different pair](#known-sum-of-the-error-rates) disagrees on an unrooted split yet has the same full raw law, with no latent zero, for every fixed $n\ge4$ and $0<1-\alpha-\beta<1$. Even separate rejection counts cannot resolve this ambiguity. |
+| Approximate four-bit model | At fixed $n\ge7$ and $\kappa>0$, when both constants have retention probabilities at least $\rho$, [worst-case tolerance to raw quartet TV error](#the-value-of-a-pooled-discard-count) has order $\varepsilon(\rho+\varepsilon)$ with retained columns only, versus $\varepsilon$ with a fixed attempted total and a pooled count. |
+
+The two exact counterexamples assume conditional three-wise independence and allow different error channels in competing explanations. Together with [four-bit recovery](#unknown-rates-on-seven-labels), they give a sharp worst-case threshold of four at $n\ge7$ **in their respective unknown-rate classes**. Here $\varepsilon$ bounds below each legal exact-pair probability on every four- and five-label projection before observation errors. The counting result instead concerns approximate four-bit models: a pooled count can prevent amplification of model error without resolving an exact ambiguity. [Exact replays](#decision-replay) follow.
+
+### Unknown addition rate
+
+**Four is necessary with unknown addition rates: a three-wise obstruction at every size**
+
+**Claim.** For every fixed $n\ge4$ and every $0<\kappa<1$, two distinct
+rooted binary trees admit indistinguishable observations even when:
+
+* every legal **nonempty full word** has positive mass in its own latent
+  law, hence both exact-pair floors of [the four-bit theorem](#unknown-rates-on-seven-labels) hold for some
+  $\varepsilon>0$;
+* the deletion rate $\alpha$ is **known and the same**, only the addition
+  rate $\beta$ is unknown, and $\lambda=1-\alpha-\beta\ge\kappa$;
+* conditional on the entire latent word, every three observed coordinates
+  have the required independent bit-channel law. One explanation actually
+  has fully independent bit errors and the other uses an input-independent
+  additive XOR noise mask.
+
+There are two versions. **With latent empty allowed**, the complete raw
+output laws agree. **With latent empty forbidden**, the complete retained
+laws agree after discarding both observed constants, even when a pooled
+rejection count is recorded. In both versions columns are i.i.d. No
+number of such observations distinguishes the two trees. Their unrooted
+topology is the same.
+
+For $n\ge7$ this and [the four-bit theorem](#unknown-rates-on-seven-labels) give a sharp worst-case conditional
+independence threshold of four, for this class of unknown-rate experiments.
+With [known rates](#known-rates-and-the-independence-boundary) the threshold is three. The construction
+also shows an impossibility for *population tables*: even with fully
+independent errors and no filtering, raw marginals of order at most three
+need not identify the rooted tree if latent empty is allowed. This last
+claim is about the marginals, not the entire i.i.d. product-channel data.
+
+#### 1. Matching the moments by reversing a comb
+
+Use labels $1,\ldots,n$. Let $P$ be the rooted comb with leaves in that
+order from outermost to innermost; let $Q$ be its reverse. Legal nonempty
+1-Dollo words are clades or clades minus proper subclades, the root included.
+For $P$ these are all nonempty intervals $[i,j]$ and the suffixes with
+one internal hole $[i,n]\setminus\{j\}$, $1\le i<j<n$. For $Q$ they are
+the intervals and the prefix holes $[1,k]\setminus\{j\}$, $1<j<k\le n$.
+This follows by listing the singleton and suffix or prefix clades.
+
+We first match moments in virtual coordinates. Write
+$w_i=(1+t)X_i-t$ with $t>0$ small, so a present bit is 1 and an absent
+bit is $-t$. This is algebra, **not a probability channel**. Use
+unnormalized weights $q$ on $Q$:
+
+* Give every interval weight $q_{s,r}=1$ except that singletons have
+  $q_{s,s}=1+\binom{n-s+1}{2}$, and the full interval has weight $4n^3$.
+* Give prefix hole $(j,k)$ weight $t(k-j)$ if $k<n$, and 1 if $k=n$.
+* Give empty weight 1 in the first version and 0 in the second.
+
+Let $E_q$ mean the weighted sum **before normalization**. Set
+$H(i,j,k)=E_q[w_i(1-w_j)w_k]$ for $i<j<k$. For $k<n$,
+$$
+ \frac{H(i,j,k)-H(i,j,k+1)}{(1+t)^2}
+ =E_q[w_i(1-X_j)(X_k-X_{k+1})]
+ =t(k-j)-t\left(\sum_{s=j+1}^k q_{s,k}
+                      -\sum_{r=k+1}^n q_{k+1,r}\right)=0 .
+$$
+Indeed the only contributing prefix hole is $(j,k)$. Contributing
+intervals start after $j$ and end at $k$, or start at $k+1$; in either
+case $w_i=-t$. The diagonal weights give the parenthesis $k-j$.
+
+On the forward comb a pattern $101$ at $i,j,k$ occurs exactly on suffix
+holes $(s,j)$ with $s\le i$. Thus give suffix hole $(i,j)$ weight
+$$
+ h_{ij}=H(i,j,n)-H(i-1,j,n),\qquad H(0,j,n):=0 .
+$$
+For $i=1$ this tends to 1 as $t\to0$. When $2\le i<j<n$,
+$$
+ h_{ij}=t(1+t)^2 E_q[(X_{i-1}-X_i)(1-X_j)].
+$$
+In fact $X_j=0,X_n=1$ forces $X_{i-1}=X_i$ on the reverse comb.
+At $t=0$ the last weighted sum equals
+$$
+ \sum_{s=1}^{i-1} q_{s,i-1}-\sum_{r=i}^{j-1}q_{i,r}=n+i-j>0.
+$$
+The terminal prefix holes contribute zero to that difference. Hence every
+suffix-hole weight is strictly positive for all sufficiently small $t>0$.
+
+Subtract these suffix-hole contributions from the desired first and
+second moments $E_q w_i$ and $E_q w_i w_j$ ($i<j$), denoting residuals
+by $R_{ii},R_{ij}$. Assign the interval $[i,j]$ weight
+$$
+ R_{ij}-R_{i-1,j}-R_{i,j+1}+R_{i-1,j+1},
+$$
+with out-of-range residuals zero. Summing over intervals covering $i,j$
+telescopes to $R_{ij}$. At $t=0$ these weights are exactly the positive
+original interval weights; by continuity they stay positive. Complete
+the total weight to $\sum_x q_x$ with a provisional empty weight, which
+can be signed in the second version. The resulting forward weights $p$
+match all moments of orders zero through three:
+$$
+ E_p\prod_{i\in S} X_i=E_q\prod_{i\in S}w_i\quad (|S|\le3).
+$$
+For order three use $X_iX_jX_k=X_iX_k-X_i(1-X_j)X_k$ and the matched
+$101$ quantities. Normalize $p,q$ by their common total from now on.
+At $t=0$ they coincide, with more than half the mass at the full word
+(the other interval and prefix-hole weights sum to less than $4n^3$).
+
+#### 2. Interior bit channels and, if needed, removing latent empty
+
+Set $e=(1-\kappa)/2$. For the nominal $P$ bit channel use
+$\alpha=\beta_P=e$. For $Q$ use $\alpha=e,\ \beta_Q=e-\kappa t$.
+For small $t>0$ the latter is positive, and the two success means are
+respectively $e+\kappa X_i$ and $e+\kappa w_i$. The slopes are $\kappa$
+and $\kappa(1+t)$. Applying independent output errors on each side
+therefore matches all raw moments through order three; by inclusion and
+exclusion, all raw tables on at most three bits match. Denote the full
+product-channel output on $Q$ by $q^*$.
+
+**Latent empty allowed.** The provisional $p_0$ tends to a positive
+number, so $p$ already defines a probability law for small $t$.
+Take as target $R=q^*$.
+
+**Latent empty forbidden.** Here $q_0=0$ and $p_0\to0$ but $p_0$ need not
+vanish. For any real $s$ let $D(s)$ be the following signed weights:
+
+| word | weight per word |
+|---|---|
+| empty | $(1-s)^2(1-(n-2)s)$ |
+| each singleton | $s(1-s)^2$ |
+| each full-minus-one | $s^2(1-s)$ |
+| full | $s^2((n-2)s-(n-3))$ |
+
+All other weights are zero. Their sum is one and any $j$-coordinate
+product moment equals $s^j$ for $j\le3$, by direct counting. Put
+$s_0=-e/\kappa$, $s_1=(1-e)/\kappa$. Since $s_0<0$ and $s_1>1$,
+$D_0(s_0)>0>D_0(s_1)$. Replace
+$$
+ p\ \longleftarrow\ p+\tau[D(s_0)-D(s_1)],
+ \qquad \tau=-p_0/[D_0(s_0)-D_0(s_1)] .
+$$
+This eliminates the empty weight without changing total mass. The
+affected nonempty words are common and have positive limiting mass,
+and $\tau\to0$; all other nonempty weights stay unchanged. The resulting
+$p$ is a probability law with every legal nonempty word positive.
+Under the nominal $P$ channel, $e+\kappa s_0=0$ and $e+\kappa s_1=1$.
+Thus the corrected low output moments match those of
+$$
+ R=q^*+\tau(\delta_{\varnothing}-\delta_{[n]}).
+$$
+For small enough $t$, this target stays positive by continuity at the
+strictly positive $t=0$ output. It agrees with $q^*$ on all nonconstants,
+including their total mass.
+
+#### 3. From low moments to a complete-law collision
+
+Write $\widehat p(S)=\sum_x p_x(-1)^{|S\cap x|}$ for the Walsh
+coefficients. For small $t$, $p$ still has more than half its mass on
+the full word, hence every coefficient is nonzero. Define a noise mask
+law via
+$$
+ \widehat F(S)=\widehat R(S)/\widehat p(S).
+$$
+The inverse transform is a probability law for small enough $t>0$:
+its mass is one from $S=\varnothing$, and at $t=0$ it is the strictly
+positive product law of independent probability-$e$ flips. All finitely
+many cells vary continuously. For $|S|\le3$ the matched moments imply
+$\widehat F(S)=\kappa^{|S|}$, since these are the coefficients of the
+nominal independent flip law. The noise bits are therefore three-wise
+independent with flip probability $e$.
+
+Draw this noise mask independently of $X$ on $P$ and output its XOR
+with $X$. Conditional on every input, observations on at most three bits
+have the required product law. Walsh coefficients multiply under XOR,
+so the **whole** observed law is exactly $R$. On $Q$ simply retain the
+product channel. The claimed raw or filtered ambiguity follows. The
+additive noise law on $P$ need not equal the channel on $Q$; no
+counterexample to a known common channel is intended.
+
+#### 4. A limit of this witness: separate rejection counts can matter
+
+For these **two reverse combs**, if the latent empty word is excluded,
+raw tables through order three distinguish the trees at $n\ge7$ under
+the two projected floors. This statement is specific to the pair; it
+does not claim three-wise recovery for other trees.
+
+Suppose the raw tables agree and both channels are conditionally
+three-wise independent. Invert the $P$ channel on distinct-coordinate
+moments. Then $P$'s latent moments equal the $Q$ moments evaluated at
+$w_i=b+(a-b)X_i$, with $b=(\beta_Q-\beta_P)/\lambda_P$,
+$a=(1-\alpha_Q-\beta_P)/\lambda_P$ and $a-b>0$. On $P$, $101$ at
+$i<j<k$ is independent of the choice of $k$ in probability. Consequently
+$E_Q[w_i(1-w_j)(X_5-X_6)]=0$ for $i<j<5$. Subtract the equations at
+$(3,4),(2,4)$ and at $(1,3),(1,2)$, respectively. With
+$T=(X_3-X_2)(X_5-X_6)$ this gives
+$$
+ E_Q[T(1-w_4)]=E_Q[T w_1]=0.
+$$
+Only three reverse words give $T\ne0$: interval $[3,5]$ and prefix holes
+$(2,5),(3,5)$, with signs $+,+,-$. They all have $X_4=1$, and only the
+interval has $X_1=0$. If $a\ne1$ then $E_Q T=0$, and $E_Q[T w_1]=0$
+forces zero mass at $[3,5]$ since $a\ne b$. But this interval is forced
+by exact pair $\{3,5\}$ on $\{1,2,3,5,6\}$. Hence $a=1$.
+
+On either comb, writing $W_i=1-X_i$, the expression
+$$
+ \sum_{i=2}^{n-1}W_{i-1}W_iW_{i+1} -
+ \sum_{i=2}^{n-2}W_iW_{i+1}
+$$
+is the empty-word indicator. Indeed, on a nonempty legal word the zero
+runs touch an endpoint or have length one, so zero triples and interior
+zero pairs have the same count. Since $1-w_i=(1-b)W_i$, equality of
+moments and absence of empty words imply
+$(1-b)^2(-b)\sum_{i=2}^{n-2}E_Q W_iW_{i+1}=0$. The sum is positive:
+the quartet pair $\{1,2\}$ on $\{1,2,3,4\}$ is legal. Thus $b=0$,
+so the channels coincide. But $(X_2-X_1)X_4(1-X_3)$ has positive
+expectation under $P$ and zero under $Q$: on the quartet $1,2,3,4$ the
+pair $24$ is legal only for $P$, and $14$ is forbidden for both.
+This contradicts moment equality. Separate rejected-zero and rejected-one
+counts would recover raw tables in the population, unlike a pooled count.
+
+**Replay.** Run **python3 -IBS check_three_obstruction.py** with Python
+3.10+ and the standard library. For $n=4,\ldots,9$ it uses
+$\kappa=1/2$, $t=1/(2^{2n+8}n^2)$, and rational arithmetic. It constructs
+both latent laws and the additive noise, checks the three-bit conditional
+noise marginals, and independently recomputes every raw cell by direct
+XOR convolution. It also checks the structural identities in §4 through
+$n=13$. The all-size and all-$0<\kappa<1$ argument is analytic; no
+size-independent floor or numerically sharp choice of $t$ is asserted.
+
+### Known sum of the error rates
+
+**Why three-coordinate calibration can miss even the unrooted split**
+
+#### Result
+
+For each fixed $n\ge4$ and **each given** $0<\lambda<1$, consider binary observations on $n$ labelled coordinates. A legal nonempty latent word is a clade or a larger clade minus a strictly smaller nested clade; the full set is a clade. Write $\beta=\Pr(Y_i=1\mid X_i=0)$ and $\alpha=\Pr(Y_i=0\mid X_i=1)$. Each explanation uses the same error rates at all leaves and $1-\alpha-\beta=\lambda$. Conditional on the whole input, errors on any three coordinates are independent with these rates.
+
+There are two explanations on binary trees with **different unrooted splits** and **identical full raw observation laws**. No latent empty word, truncation or unknown count is needed. Both assign positive probability to every legal nonempty word, and nothing else. One uses ordinary independent errors, the other additive XOR errors drawn independently of the input. Individual rates can be arbitrarily close to $(e,e)$ for $e=(1-\lambda)/2$. Thus no decision procedure can separate these laws even knowing $\lambda$ exactly; any common observation-based filtering preserves equality whenever conditioning is defined. All statements are about abstract masks, not biological data.
+
+Quantitatively, there is a free small parameter $t>0$. Minimum full legal probability is $\Theta_n(t)$ on both sides. The XOR law is within $O_{n,\lambda}(t)$ in total variation of iid rate-$e$ flips; the product side has $(\alpha,\beta)=(e+\lambda t,e-\lambda t)$. Thus for fixed $n,\lambda$ the same obstruction applies at a sufficiently small prescribed full legal floor $\varepsilon$ with departures $O_{n,\lambda}(\varepsilon)$, by taking $t$ a large enough fixed multiple of $\varepsilon$. This floor implies the corresponding floors on legal nonempty restrictions, since restricting clades and their differences to a subtree gives the restricted language (every restricted clade lifts, and strict nesting lifts by laminarity).
+
+Even if both errors are fully independent, knowledge of all population tables of order at most three is insufficient: they agree already before the XOR modification. We do **not** claim full-law equality with both channels product, or with both individual rates known. In conjunction with the four-coordinate upper bound under the pair floors on all four- and five-coordinate restrictions for $n\ge7$, this shows the threshold is sharp there even for the unrooted decision. The present construction alone gives no four-coordinate guarantee for smaller $n$.
+
+#### 1. Strategy and two languages
+
+Let $m=n-3$, $A=\{a,b,c\}$, and let $Z$ be the comb $(1,(2,\dots,(m-1,m)))$, or just leaf 1 if $m=1$. Use
+$$
+ P=(Z,((a,b),c)),\qquad Q=(Z,(a,(b,c))).
+$$
+On $a,b,c$ and any $z\in Z$, the unrooted quartet splits are $ab\mid cz$ and $az\mid bc$. Each language consists of all seven pure $A$ words, all legal nonempty pure $Z$ words, and the mixed words: the full set, the full set missing one $A$ leaf, the full set missing the $A$ cherry ($ab$ or $bc$), or the full set missing one nonempty proper $Z$ clade. Indeed only a gain at the root spans both sides, and the missing part, if any, is a single proper clade on one side. Each of the three pairs inside $A$ is $A$ minus one leaf.
+
+For unnormalized positive weights $p$ on $P$ and $q$ on $Q$, our target is
+$$
+ \sum_x p_x\prod_{i\in I}x_i=\sum_x q_x\prod_{i\in I}(x_i-t),
+ \qquad 0\le |I|\le3. \tag{1}
+$$
+The shift is a linear-algebra device, not a probability on latent bits. For each $|I|\ge1$ the needed change to the inclusion moment is
+$$
+ \sum_{\varnothing\ne J\subseteq I}(-t)^{|J|}\,q_{I\setminus J}^{\uparrow},
+ \qquad q_D^\uparrow=\sum_{x\supseteq D}q_x .
+$$
+We first solve the nonempty equations, then enforce equal total weight with one scalar. All weights vary analytically near zero, with only the two exclusive words vanishing as $t\to0$.
+
+#### 2. A balancing device for the comb
+
+First suppose $m\ge2$. We need positive pure-$Z$ weights $v$ and positive weights $s_C$ for missing proper $Z$ clades such that the one-leaf totals of each are constant $V,S$ and
+$$
+ v^\uparrow_{\{j,k\}}+\sum_{C\supseteq\{j,k\}}s_C=K
+ \quad(j\ne k).
+$$
+This cancels the mixed words' varying two-leaf omissions. Give every internal proper clade weight 1; fill each leaf's remaining incidence up to $S=m$ using its singleton clade. It suffices to construct integer weights $v^*$, positive on the whole pure-$Z$ language, with equal one-leaf totals and equal pair totals $K_0$. Then put $v=(m+1)v^*-\sum_C s_C\delta_C$, $K=(m+1)K_0$. All weights stay positive since $s_C\le m$.
+
+The comb language is precisely the intervals $[i,j]$ and the punctured suffixes $[i,m]\setminus\{j\}$ for $i<j<m$, by taking differences of suffixes and singletons. Write $u_{m-1}=0$ and $u_i=m u_{i+1}+2m^2$ backwards. Give each punctured suffix weight $h_{ij}=u_i+m-j$, with convention $h_{i,m}=0$ (no punctured suffix there). Set $H_j=\sum_{s<j}h_{sj}$ for $1\le j<m$ and $K_0=1+\sum_{i<j<m}h_{ij}$. Use these interval weights:
+
+* $[i,j]$, $i<j<m$: $h_{ij}-h_{i,j+1}$.
+* $[1,m]$: $K_0-\sum_{j>1}h_{1j}$.
+* $[i,m]$, $2\le i<m$: $H_i-H_{i-1}-\sum_{j>i}h_{ij}$.
+
+They are positive: for the last line $H_i-H_{i-1}=u_{i-1}+m-i-(i-2)$ whereas $\sum_{j>i}h_{ij}\le m u_i+m^2$. The pair $(i,m)$ has weight $K_0$ since its punctured-suffix total is $\sum_{s\le i,j>s}h_{sj}-H_i$ and the terminal intervals supply the remainder by telescoping. Replacing $m$ by $j$ with $i<j<m$ loses $\sum_{s\le i}h_{sj}$ in punctures and gains exactly that in nonterminal intervals. Finally bring each one-leaf total up to one plus the sum of weights so far, using positive singleton weights. This proves the device, including $m=2$ with no punctures.
+
+For $m=1$ instead put unit weight on the sole $Z$ word, $V=1$, $S=0$, no $s_C$; there is no $Z$ pair.
+
+#### 3. Matching the mixed moments
+
+Write $\sigma=t/(1-t)$ and choose positive scalars $U>7,R,H$ as specified below. Use the following $q$:
+
+* On pure $A$, give $abc,ab,ac,bc$ weights $1,1,2,3$, respectively. Fill singleton weights so every pure $A$ one-leaf inclusion total is $U$. The pure total is $3U-8$, and pair totals are $2,3,4$.
+* On pure $Z$, use $v$, with total $V_0$.
+* On mixed words, give the full word weight $H$; words missing $a,b,c$ respectively get $R,R-\sigma,R-\sigma$; the word missing $bc$ gets $\sigma$; a word missing $C\subsetneq Z$ gets $s_C$.
+
+The mixed total is $L=H+3R-\sigma+\sum_C s_C$ and the overall total $N=L+3U-8+V_0$. Each $A$ leaf is missing with mixed mass $R$, each $Z$ leaf with mixed mass $S$. Denote the full-law $q$ one-leaf totals by $A_1=L-R+U$, $Z_1=L-S+V$; cross pair totals by $M=L-R-S$; $A$ pair totals by $J-1,J,J+1+\sigma$ for $ab,ac,bc$, respectively, with $J=L-2R+3$; and $Z$ pair totals by $\Gamma=L-2S+K$ when defined.
+
+Set
+$$
+\begin{aligned}
+ D&=-t(A_1+Z_1)+t^2N,\\
+ dR&=D+t(J+2M)-t^2(2A_1+Z_1)+t^3N,\\
+ dS&=D+t(\Gamma+2M)-t^2(A_1+2Z_1)+t^3N,\quad(m\ge2),\\
+ dL&=D+dR+dS .
+\end{aligned}
+$$
+For $m=1$ take $dS=0$. These are increments, not derivatives.
+
+For $p$, set mixed total $L+dL$; the words missing $a,b,c$ get $R+dR-t,R+dR-t,R+dR$, respectively; the word missing $ab$ gets $t$. Change $s_C$ by $dS$ for each singleton $C$ only. Set the full word's weight by subtraction from the mixed total. All nonexclusive words remain positive by continuity at the parameters chosen below.
+
+Cross pairs now change by $D$. For an $A$ pair $ij$ and a $Z$ leaf, the triple changes by $D-dR+d_{ij}$ where $(d_{ab},d_{ac},d_{bc})=(t,0,-\sigma)$ are joint omission changes. These are exactly the three required corrections since $\sigma=t(1+\sigma)$. For an $A$ leaf and two $Z$ leaves the change is $D-dS$ as joint $Z$ omissions did not change. The definitions above therefore give (1) for mixed sets.
+
+#### 4. Matching pure moments and the scalar constraint
+
+On pure $A$ change one-leaf totals by $U_1$, pair totals by $U_2-d_{ij}$, and the triple by $U_3$, where
+$$
+\begin{aligned}
+ U_1&=-tN-dL+dR,\\
+ U_2&=-2tA_1+t^2 N-dL+2dR,\\
+ U_3&=-t(3J+\sigma)+3t^2 A_1-t^3N-dL+3dR-t+\sigma .
+\end{aligned}
+$$
+Assign the triple first, then exact pairs, then singletons by subtraction. For instance, the mixed $abc$ total changes by $dL-3dR+t-\sigma$; the displayed $U_3$ compensates this and supplies the required shift. Each new pure weight differs from its original by $O(t)$.
+
+On pure $Z$, set
+$$
+\begin{aligned}
+ V_1&=-tN-dL+dS,\\
+ V_2&=-2tZ_1+t^2 N-dL+2dS,\\
+ V_3&=-3t\Gamma+3t^2 Z_1-t^3 N-dL+3dS .
+\end{aligned}
+$$
+For $m\ge2$, add $V_1-2V_2+V_3$ to each singleton, $V_2-V_3$ to each $Z$-minus-one word, and $V_2-(m-2)(V_2-V_3)$ to the full $Z$ word. Add contributions even if their target words coincide at $m=2$. A set of $j=1,2,3$ distinct leaves is contained in $m-j$ of the minus-one words and in one singleton only for $j=1$. Thus its pure change is $V_j$ whenever it exists. The mixed change is $dL-jdS$, so (1) holds for all these moments. For $m=1$, use only $V_1$ on the sole leaf.
+
+The remaining scalar is $g(t,R)=(\sum_x p_x-N)/t$. For $m\ge2$ its numerator is
+$$
+ dL+3U_1-3U_2+t-\sigma+U_3+
+ mV_1-(2m-3)V_2+(m-2)V_3.
+$$
+It vanishes at $t=0$ for every $R$; $g$ therefore extends analytically there and is affine in $R$. Collecting first-order terms gives
+$$
+ g(0,R)=\left[-(m+3)N+9A_1+(4m-3)Z_1-4J-(3m-5)\Gamma-4M\right]_{t=0}
+       =G-3mU+3R,
+$$
+where $G$ is independent of $H,U,R$, obtained by setting all three to zero in the bracket. For $m=1$, replace the pure-$Z$ contribution by $V_1$ alone and $dS=0$; the same calculation gives $g(0,R)=18-4U+2R$.
+
+Take $U=10+|G|$ (use $G=18$ for $m=1$). The root $R_0$ of $g(0,R)=0$ is positive, independent of $H$. Choose $H$ so large the full word has more than half the total mass at $t=0,R=R_0$. Now set
+$$
+ R(t)=-g(t,0)/(g(t,1)-g(t,0)).
+$$
+The denominator tends to 3 or 2. Thus $R(t)=R_0+O(t)$, and the total weights agree exactly. For all sufficiently small $t>0$ every legal weight is strictly positive: the two exclusive weights are $t,\sigma$ and every other weight has a positive limit. Normalize both by $N$.
+
+#### 5. From moments to equality of the entire observed law
+
+Start with product errors on $P$ with symmetric flip probability $e$ and on $Q$ with the asymmetric rates above. The one-bit conditional means are $e+\lambda x_i$ and $e+\lambda(x_i-t)$, respectively. By (1), all observed inclusion moments through order three agree, hence so do those marginal tables. Call the product output law on $Q$ $q^*$.
+
+Use the Walsh transform $\widehat p(I)=\sum_x p_x(-1)^{\sum_{i\in I}x_i}$ on the normalized input. Its magnitudes are bounded below by $2p_{\rm full}-1>0$ uniformly near zero. Define $F$ by
+$$
+ \widehat F(I)=\widehat{q^*}(I)/\widehat p(I).
+$$
+It has total one, and $\widehat F(I)=\lambda^{|I|}$ for $|I|\le3$ by the preceding marginal agreement. At $t=0$ the two latent laws coincide and both channels are the symmetric product, so $F$ is then iid Bernoulli-$e$. Every cell is strictly positive there. Analyticity in $t$ on this fixed finite cube keeps $F$ positive and $O_{n,\lambda}(t)$ from that product law in total variation for sufficiently small $t>0$. Thus it is an actual error law with the required three-wise independent marginals. Taking $Y=X\oplus E$ with $E\sim F$ independent of $X$ on the $P$ side gives full law $q^*$ by Walsh convolution. This proves the claim.
+
+#### Reproducibility and limits
+
+Run `python3 -IBS check_shift_unrooted.py` (Python 3.10+, standard library). It regenerates both languages directly from trees, checks positivity and (1) in rational arithmetic at $n=4,\dots,13$, and additionally verifies every triple-error cell and every raw joint output cell for $n=4,\dots,8$ at $\lambda=1/5,1/2,4/5$ (1,488 joint cells). No linear-program solver is needed; the general claim is the analytic argument, not extrapolation from these checks. The examples use deliberately small $t$, not estimates of realistic error, sample size or clinical prevalence. The constants are not uniform in $n$ or as $\lambda\uparrow1$.
+
+### The value of a pooled discard count
+
+**Logging a pooled discard count changes robustness to channel error**
+
+**Question.** Global constant columns are filtered. Is a pooled count of
+rejections useful, even without separating rejected zeros from rejected
+ones? Yes, under the assumptions of [the four-bit theorem](#unknown-rates-on-seven-labels) with unknown rates. It changes the worst-case **tolerance to model error**, not just
+the number of samples.
+
+Use the same rooted binary 1-Dollo model: latent masks are empty, clades,
+or clades minus proper subclades, including the root as a clade. Every
+legal exact pair on every four- and five-label projection has latent
+probability at least $\varepsilon>0$. All nonconstant observations are
+retained. Each global constant is independently kept with its own unknown
+fixed probability in $[\rho,1]$. Columns are i.i.d. Set $n\ge7$ and
+$0<\kappa\le1$.
+
+**Perturbation model.** There must exist common but unknown nominal
+deletion/addition rates $\alpha,\beta$ with
+$1-\alpha-\beta\ge\kappa$. On every four-set $D$, the actual **raw**
+observation marginal must have TV distance at most $\eta$ from the one
+obtained using that product bit channel on the same latent law. This is
+implied by conditional four-table TV at most $\eta$ given each full latent
+mask, or by full conditional TV at most $\eta$. No exact one-bit means are
+required. The rates and actual perturbations can differ between alternative
+explanations; an exception using a shared channel is noted below.
+
+At fixed $n,\kappa$, as $\varepsilon$ decreases, the worst-case tolerable
+order of $\eta$ is:
+
+| observation scheme | tolerance order |
+|---|---|
+| retained columns only, constant-retention lower bound $\rho$ | $\varepsilon(\rho+\varepsilon)$ |
+| fixed number of attempts with retained columns and pooled rejection count | $\varepsilon$ |
+
+The first order is uniform over $0\le\rho\le1$, which may tend to zero.
+In either row sufficiently small constant multiples allow recovery with
+$O_{n,\kappa}(\varepsilon^{-2}\log(1/\xi))$ respective retained or attempted
+columns. Sufficiently large multiples permit exact collisions. These are
+orders, not estimated channel tolerances in any real data source.
+
+#### Sufficient margins
+
+Write $\delta=\kappa^4\varepsilon/16$. We use one property proved in
+[the four-bit theorem](#unknown-rates-on-seven-labels): on seven labels, families of signed four-tables for different
+rooted trees have maximum half-$\ell_1$ distance at least $\delta$.
+Here a family consists of a nominal law multiplied by a common scalar
+$W\ge1$, plus corrections on the two constants shared across its tables,
+chosen so each table sums to one. The normalized latent law must satisfy
+the two floors. The sign proof there applies to corrections of **either**
+sign: every separating score vanishes on both constants, so its expectation
+is multiplied by $W$, and the oscillation bound for differences of
+mass-one signed tables is unchanged.
+
+**Retained only.** Let $a=\max(\rho,\varepsilon\kappa^2/2)$. Assume
+$\eta\le a\delta/8$. The actual retention $r\ge a$: it is at least $\rho$,
+and the nominal probability of a mixed observed quartet is at least
+$\varepsilon\kappa^2$ by correctly observing one present and one absent
+bit of a legal quartet pair. The perturbation reduces this by at most
+$\eta\le\varepsilon\kappa^2/2$. On any seven-set use $W=1/r$ and subtract
+the two actual globally omitted probabilities divided by $r$ on each
+four-table's corresponding constants. The resulting nominal signed tables
+are within $\eta/r\le\delta/8$ of the true retained marginals: the same
+corrections occur on the actual side.
+
+**Pooled count.** Plan a fixed number $N$ of attempted columns. Append
+one all-zero vector for every rejected column. No label distinguishing
+rejected zeros from rejected ones is used. The empirical tables are
+exactly those of the i.i.d. sample that replaces every rejection by zero;
+the order of the appended rows is irrelevant. On each four-set the
+population distribution of these filled observations is the actual raw
+law plus $z(e_0-e_{15})$, where $z$ is the probability of an omitted
+global all-one observation and $e_b$ denotes a point mass at mask $b$.
+Use $a=W=1$ and apply the same correction to the nominal tables. Under
+$\eta\le\delta/8$, their distance from the true filled tables is at most
+$\delta/8$, **without dividing by retention**.
+
+**Finite rule.** In either scheme use at least
+$$
+ \left\lceil8\delta^{-2}\log(2^{16}\tbinom n4/\xi)\right\rceil
+$$
+respective retained or attempted columns. As in [the four-bit theorem](#unknown-rates-on-seven-labels), one-sided
+Hoeffding over all events gives empirical error below $\delta/4$ on every
+four-table with probability at least $1-\xi$. On each seven-set use the
+same signed-table feasibility test, with these changes:
+
+* In the retained scheme allow $1\le W\le1/a$ and subtract shared
+  nonnegative corrections of sum $W-1$. In the pooled scheme set $W=1$
+  and add $z(e_0-e_{15})$ with a shared variable $0\le z\le1$.
+* Use mesh $1/\lceil32/(a\delta)\rceil$ for both unknown rates; round
+  both down. This costs at most four times mesh times $W$, hence at most
+  $\delta/8$ per four-table. Keep the original threshold $\delta/2$ in
+  half-$\ell_1$ from the empirical tables.
+
+The correct candidate has discrepancy at most
+$\delta/8+\delta/8+\delta/4=\delta/2$. Any wrong candidate passing
+would be within $\delta/2+\delta/4+\delta/8<\delta$ of the unrounded
+nominal signed tables for the true tree, a contradiction. Assemble rooted
+triples from the local answers as in [the four-bit theorem](#unknown-rates-on-seven-labels). The pooled statement
+uses a fixed attempted horizon, not an unadjusted concentration bound
+at a retained-count stopping time.
+
+#### Matching obstructions
+
+As in [the fixed-calibration comparison](#robust-abstention-with-fixed-calibration), let $B=((a,b),Z)$ and $C=(a,(b,Z))$ on any
+fixed remaining rooted tree $Z$. Every nonempty $B$-word is legal on $C$:
+the lost clade $ab$ remains the full set minus $Z$, with its differences
+and complement still legal. A quartet using $a,b$ and two leaves of $Z$
+shows strict inclusion. Let $m$ be the number of common nonconstant words
+and $k>0$ the number exclusive to $C$. Take
+$0<\varepsilon\le1/[8(m+k+1)]$. In every construction use the identity
+channel as nominal, and put at least $\varepsilon$ on every nonempty legal
+full word, hence on each required projected pair by clade lifting.
+
+**Shared perturbation when $0\le\rho\le1/4$.** Write
+$$
+ c=\max(2\rho,4m\varepsilon),\quad
+ v=(1/2-k\varepsilon)/m,\quad F=1-cmv.
+$$
+On $B$ put $cv$ on each common nonconstant word, $F$ on the full word.
+On $C$ put $v$ on each common nonconstant word, $\varepsilon$ on each
+exclusive word and $1/2$ on the full word. Here $c\le1/2$, $v\ge3/(8m)$,
+$cv\ge\varepsilon$, and $F\ge3/4$.
+
+For **both** laws use identity except that a full input moves to each
+exclusive word with probability
+$$
+ t=\frac{c\varepsilon}{F-c/2}\le2c\varepsilon.
+$$
+Its full conditional TV perturbation is at most
+$kt\le 2kc\varepsilon\le8mk\varepsilon(\rho+\varepsilon)$, and
+$kt\le k\varepsilon<1$. Keep full outputs on $B$ with probability
+$c/(2F)\in[\rho,1]$ and on $C$ with probability one. Keep all other
+outputs. The retained **subprobabilities** on $B$ equal those on $C$
+times $c$: this holds on common words by definition, on exclusives since
+$Ft=c(\varepsilon+t/2)$, and on full outputs by the chosen filter.
+After normalization the distributions coincide exactly. The retention
+probabilities themselves are $c$ and one. This construction needs the
+filter probabilities to be allowed to differ between explanations.
+For a shared filter dropping both constants, the separate near-noiseless
+construction in [the fixed-calibration comparison](#robust-abstention-with-fixed-calibration) already supplies order $\varepsilon^2$
+at $\rho=0$.
+
+**Raw collision.** On each tree assign $\varepsilon$ to every nonconstant
+legal nonempty word and the remaining mass to the full word. Use the
+identity on $C$. On $B$ send the full input to each exclusive word with
+probability $\varepsilon/(1-m\varepsilon)$ and otherwise preserve the
+input. This gives **identical raw laws**, at full conditional TV error
+at most $2k\varepsilon$. Retain everything. This proves the pooled-count
+obstruction, and for $\rho>1/4$ also bounds the retained-only tolerance
+by a constant times $\varepsilon(\rho+\varepsilon)$. The two actual
+channels here differ within the common nominal envelope. Neither
+construction is an impossibility claim for an exact product channel.
+For fixed $0<\kappa<1$, the [known-sum construction](#known-sum-of-the-error-rates) also yields the raw order-$\varepsilon$ obstruction with exact one-, two- and three-bit conditional tables: use $\lambda=\kappa$, the two respective nominal channels, and $t$ a sufficiently large fixed multiple of $\varepsilon$.
+
+**Replay.** Run **python3 -IBS check_retention_robust.py** with Python
+3.10+ and the standard library. Rational controls on 7–9 labels check
+full-word and projected floors, the exact collisions, the correction
+identities with and without a denominator, and the finite grid margins.
+These controls test the algebra; the universal signed separation relies
+on the distinct finite certificate in [the four-bit theorem](#unknown-rates-on-seven-labels).
+
+### Decision replay
+
+The following Python blocks are standalone exact checks. Save each under its indicated filename, or extract them from the complete note with the command below. The extraction creates a new directory and does not execute the files. Inspect each file before running it with **python3 -IBS** on Python 3.10+.
+
+```sh
+python3 -IBS - j-a-martins-1.md <<'PY'
+from pathlib import Path
+import re, sys
+s = Path(sys.argv[1]).read_text(encoding='utf-8')
+names = {'check_three_obstruction.py', 'check_shift_unrooted.py', 'check_retention_robust.py'}
+pattern = r'^#### Decision replay: (check_\w+\.py)\n\n```python\n(.*?)^```$'
+blocks = re.findall(pattern, s, re.M | re.S)
+if len(blocks) != len(names) or {k for k, _ in blocks} != names:
+    raise ValueError('missing or repeated decision certificate')
+folder = Path('decision-replay')
+folder.mkdir()
+for name, code in blocks:
+    (folder / name).write_bytes(code.encode('utf-8'))
+PY
+```
+
+| File | Checks to reproduce |
+|---|---|
+| check_three_obstruction.py | Six raw and six pooled-count collisions across sizes four to nine, 2,016 joint cells. Reverse-comb raw distinction identities through 13 labels. |
+| check_shift_unrooted.py | Moment and support identities for sizes 4 to 13. Three determinants per size from 4 to 8, with direct XOR checks of 1,488 joint cells. |
+| check_retention_robust.py | 36 shared-perturbation cases, 54 raw comparisons including repeated retention settings, 90 rational grid bounds. |
+
+The general-size proofs do not depend on extrapolating the finite checks. For the tolerance result, the separating-score lemma is in the earlier [observation replay](#observation-replay).
+
+#### Decision replay: check_three_obstruction.py
+
+```python
+"""Exact control for THREE-OBSTRUCTION.md. Python 3.10+, stdlib only."""
+from fractions import Fraction as F
+from itertools import combinations
+from math import prod, lcm
+
+
+def check(condition):
+    if not condition:
+        raise AssertionError("inconsistent three-moment certificate")
+
+
+def interval(i, j):
+    return (1 << j) - (1 << (i-1))
+
+
+def bit(i):
+    return 1 << (i - 1)
+
+
+def language(n, reverse):
+    internal = ({interval(1, k) for k in range(2, n+1)} if reverse
+                else {interval(k, n) for k in range(1, n)})
+    clades = internal | {bit(i) for i in range(1, n+1)}
+    return clades | {a ^ b for a in clades for b in clades if a & b == b}
+
+
+def moments(p, n, t):
+    # Unnormalized virtual moments for w=1 on ones, -t on zeros.
+    return {s: sum(z * (-t)**sum(not x & bit(i) for i in s)
+                   for x, z in p.items()) for k in range(4)
+            for s in combinations(range(1, n+1), k)}
+
+
+def latent(n, t, empty):
+    full = (1 << n) - 1
+    q = {interval(i, j): F(1) for i in range(1, n+1) for j in range(i, n+1)}
+    for s in range(1, n+1):
+        q[bit(s)] += (n-s)*(n-s+1)//2
+    q[full] = F(4*n**3)
+    q[0] = F(int(empty))
+    for j in range(2, n):
+        for k in range(j+1, n+1):
+            q[interval(1, k) ^ bit(j)] = F(1) if k == n else t*(k-j)
+    check(set(q) == language(n, True))
+    M = moments(q, n, t)
+
+    def H(i, j, k):
+        return M[i, k] - M[i, j, k] if i else F(0)
+
+    p = {}
+    for i in range(1, n-1):
+        for j in range(i+1, n):
+            check(all(H(i, j, k) == H(i, j, n) for k in range(j+1, n+1)))
+            p[interval(i, n) ^ bit(j)] = H(i, j, n) - H(i-1, j, n)
+    R = {}
+    for i in range(1, n+1):
+        for j in range(i, n+1):
+            R[i, j] = (M[i, j] if i < j else M[i,]) - sum(
+                z for x, z in p.items() if x & bit(i) and x & bit(j))
+    for i, j in R:
+        p[interval(i, j)] = (R[i, j] - R.get((i-1, j), 0) -
+                              R.get((i, j+1), 0) + R.get((i-1, j+1), 0))
+    p[0] = M[()] - sum(p.values())
+    check(set(p) == language(n, False))
+    check(moments(p, n, F(0)) == M)
+    return ({x: z/M[()] for x, z in p.items()},
+            {x: z/M[()] for x, z in q.items()})
+
+
+def exchangeable(n, z):
+    p = {0: (1-z)**2*(1-(n-2)*z),
+         (1 << n)-1: z**2*((n-2)*z-(n-3))}
+    for j in range(1, n+1):
+        p[bit(j)] = z*(1-z)**2
+        p[((1 << n)-1) ^ bit(j)] = z**2*(1-z)
+    check(all(value == z**len(indices)
+              for indices, value in moments(p, n, F(0)).items()))
+    return p
+
+
+def walsh(w):
+    w = list(w)
+    h = 1
+    while h < len(w):
+        for i in range(len(w)):
+            if not i & h:
+                a, b = w[i], w[i+h]
+                w[i], w[i+h] = a+b, a-b
+        h *= 2
+    return w
+
+
+def ints(values):
+    d = lcm(*(z.denominator for z in values))
+    return [int(z*d) for z in values], d
+
+
+def product_observation(q, n, alpha, beta):
+    # Tensor application, one bit at a time.
+    p = [q.get(i, F(0)) for i in range(1 << n)]
+    for i in range(1, n+1):
+        for x in range(1 << n):
+            if not x & bit(i):
+                a, b = p[x], p[x | bit(i)]
+                p[x], p[x | bit(i)] = (1-beta)*a + alpha*b, beta*a + (1-alpha)*b
+    check(sum(p) == 1 and min(p) > 0)
+    return p
+
+
+def replay(n, empty):
+    t = F(1, 2**(2*n + 8) * n**2)
+    lam, e = F(1, 2), F(1, 4)
+    p, q = latent(n, t, empty)
+    target = product_observation(q, n, e, e-lam*t)
+    if not empty:
+        a, b = exchangeable(n, -e/lam), exchangeable(n, (1-e)/lam)
+        tau = -p[0]/(a[0]-b[0])
+        for i in a:
+            p[i] += tau*(a[i]-b[i])
+        target[0] += tau
+        target[-1] -= tau
+        check(tau and not p[0] and not q[0])
+    full = (1 << n) - 1
+    for law in (p, q):
+        check(sum(law.values()) == 1 and law[full] > F(1, 2))
+        check(all(value > 0 for i, value in law.items() if i or empty))
+    check(min(target) > 0 and sum(target) == 1)
+    baseline = product_observation(p, n, e, e)
+    # Low observed marginals equal via direct cell sums.
+    for triple in combinations(range(n), 3):
+        diff = {}
+        mask = sum(1 << i for i in triple)
+        for y, (a, b) in enumerate(zip(baseline, target)):
+            diff[y & mask] = diff.get(y & mask, 0) + a-b
+        check(all(v == 0 for v in diff.values()))
+    # Construct a single input-independent additive error law via Walsh division.
+    v = [p.get(x, F(0)) for x in range(1 << n)]
+    fh = [a/b for a, b in zip(walsh(target), walsh(v))]
+    check(all(z == lam**s.bit_count() for s, z in enumerate(fh) if s.bit_count() <= 3))
+    f_int, d = ints(fh)
+    f = walsh(f_int)
+    scale = d*(1 << n)
+    check(sum(f) == scale and min(f) > 0)
+    # Independently verify three-wise independence, then every joint cell.
+    for triple in combinations(range(n), 3):
+        mask = sum(1 << i for i in triple)
+        counts = {}
+        for x, count in enumerate(f):
+            counts[x & mask] = counts.get(x & mask, 0) + count
+        check(len(counts) == 8)
+        check(all(F(z, scale) == e**u.bit_count() * (1-e)**(3-u.bit_count())
+                  for u, z in counts.items()))
+    nums, den = ints(v)
+    for y in range(1 << n):
+        check(sum(nums[x]*f[x ^ y] for x in p) * target[y].denominator ==
+              den*scale*target[y].numerator)
+    return 1 << n
+
+
+def separating_identities(n):
+    # One-based indices. The two difference products isolate [3,5]
+    # and the prefix [1,5] with the second or third bit omitted.
+    hits = {}
+    for mask in language(n, True) - {0}:
+        x = [0] + [int(bool(mask & bit(i))) for i in range(1, n+1)]
+        v = (x[3]-x[2])*(x[5]-x[6])
+        if v:
+            check(x[4] == 1)
+            hits[mask] = v, x[1]
+    check(hits == {interval(3, 5): (1, 0),
+                   interval(1, 5)^bit(2): (1, 1),
+                   interval(1, 5)^bit(3): (-1, 1)})
+    keep = sum(bit(i) for i in (1, 2, 3, 5, 6))
+    check({x for x in language(n, True) if x & keep == bit(3)|bit(5)} ==
+          {interval(3, 5)})
+    for reverse in (False, True):
+        for mask in language(n, reverse):
+            w = [0] + [int(not mask & bit(i)) for i in range(1, n+1)]
+            f = (sum(w[i-1]*w[i]*w[i+1] for i in range(2, n)) -
+                 sum(w[i]*w[i+1] for i in range(2, n-1)))
+            check(f == int(mask == 0))
+
+
+if __name__ == "__main__":
+    total = sum(replay(n, empty) for n in range(4, 10) for empty in (False, True))
+    print("Exact XOR lift: 6 raw and 6 pooled collisions;", total, "joint cells")
+    for n in range(7, 14):
+        separating_identities(n)
+    print("No-empty raw distinction: structural identities at n=7..13")
+```
+
+#### Decision replay: check_shift_unrooted.py
+
+```python
+"""Exact arithmetic checks for SHIFT-UNROOTED.md (Python 3.10+)."""
+from fractions import Fraction as F
+from itertools import combinations
+from math import lcm
+
+
+def check(ok):
+    if not ok:
+        raise AssertionError("failed structural control")
+
+
+def bit(i):
+    # One-based Z labels.
+    return 1 << (i-1)
+
+
+def interval(i,j):
+    return (1 << j) - bit(i)
+
+
+def family(tree):
+    if isinstance(tree,int):
+        return {tree}
+    a,b=map(family,tree)
+    return a|b|{max(a)|max(b)}
+
+
+def legal(tree):
+    C=family(tree)
+    return C|{x^y for x in C for y in C if x!=y and x&y==y}
+
+
+def moments(p, x):
+    return sum(z for u,z in p.items() if x & u == x)
+
+
+def template(m):
+    Z=interval(1,m)
+    tree=bit(m)
+    for i in range(m-1,0,-1):
+        tree=bit(i),tree
+    # Positive comb law with all single-bit moments equal, all pair moments equal.
+    u = {m-1:0}
+    for i in range(m-2,0,-1):
+        u[i] = m*u[i+1]+2*m*m
+    h = {(i,j):u[i]+m-j for i in range(1,m) for j in range(i+1,m)}
+    K = 1+sum(h.values())
+    v = {interval(i,m)^bit(j):x for (i,j),x in h.items()}
+    for i in range(1,m):
+        for j in range(i+1,m):
+            v[interval(i,j)] = h[i,j]-h.get((i,j+1),0)
+    for i in range(1,m):
+        target = K-sum(x for word,x in v.items()
+                       if word&bit(i) and word&bit(m))
+        v[interval(i,m)] = target
+    z = sum(v.values()) + 1
+    for i in range(1,m+1):
+        v[bit(i)] = z-moments(v,bit(i))
+    check(set(v)==legal(tree) and min(v.values())>0)
+    for i,j in combinations(range(1,m+1),2):
+        check(moments(v,bit(i)|bit(j))==K)
+    # Mixed words missing one proper Z-clade.
+    s = {x:1 for x in family(tree)-{Z} if x.bit_count()>1}
+    for i in range(1,m+1):
+        s[bit(i)] = m-moments(s,bit(i))
+    check(all(moments(s,bit(i))==m for i in range(1,m+1)))
+    v = {x:(m+1)*y-s.get(x,0) for x,y in v.items()}
+    check(min(v.values())>0)
+    return tree, v, s, (m+1)*K, (m+1)*z-m
+
+
+def experiment(m):
+    tree,zlaw,slaw,K,V = template(m) if m>1 else (1,{1:1},{},0,1)
+    S=m if m>1 else 0
+    a,b,c = bit(m+1),bit(m+2),bit(m+3)
+    A,Z=a|b|c, interval(1,m)
+    full=A|Z
+    pair={(a,b):2,(a,c):3,(b,c):4}
+    ap={a|b:1,a|c:2,b|c:3,A:1}
+    P=legal((tree,((a,b),c)))
+    Q=legal((tree,(a,(b,c))))
+    check(P-Q=={full^(a|b)} and Q-P=={full^(b|c)})
+    G=-(m+3)*(sum(zlaw.values())-8)+(4*m-3)*(V-m)-12-(3*m-5)*(K-2*m)+4*m
+    if m==1:
+        G=18
+    U=10+abs(G)
+    R0=m*U-F(G,3) if m>1 else 2*U-F(G,2)
+    check(R0>0)
+    H=10*(m*U+abs(G)+sum(zlaw.values())+sum(slaw.values())+1)
+    t=F(1, 1024*H*(m+3)**4)
+    sigma=t/(1-t)
+    for i in (a,b,c):
+        ap[i]=U-moments(ap,i)
+    check(sum(ap.values())==3*U-8 and min(ap.values())>0)
+
+    def build(R):
+        q={**zlaw,**ap,full:H,full^a:R,full^b:R-sigma,full^c:R-sigma,
+           full^(b|c):sigma}
+        q.update({full^x:y for x,y in slaw.items()})
+        L=H+3*R-sigma+sum(slaw.values())
+        N=sum(q.values())
+        ax=L-R+U
+        zx=L-S+V
+        az=L-R-S
+        aa=L-2*R+3
+        zz=L-2*m+K
+        # Mixed pair and two mixed triple corrections.
+        D=-t*(ax+zx)+t*t*N
+        dr=D-(-t*(aa+2*az)+t*t*(2*ax+zx)-t**3*N)
+        ds=D-(-t*(zz+2*az)+t*t*(ax+2*zx)-t**3*N)
+        if m==1:
+            ds=0
+        dL=D+dr+ds
+        p={full^a:R+dr-t,full^b:R+dr-t,full^c:R+dr,full^(a|b):t}
+        p.update({full^x:y+(ds if x.bit_count()==1 else 0) for x,y in slaw.items()})
+        p[full]=L+dL-sum(p.values())
+        # Pure A updates by Möbius inversion.
+        U1=-t*N-dL+dr
+        U2=-2*t*ax+t*t*N-dL+2*dr
+        U3=-t*(3*aa+sigma)+3*t*t*ax-t**3*N-dL+3*dr-t+sigma
+        p[A]=1+U3
+        for i,j in pair:
+            d= t if (i,j)==(a,b) else -sigma if (i,j)==(b,c) else 0
+            p[i|j]=pair[i,j]+U2-d-p[A]
+        for i in (a,b,c):
+            p[i]=U+U1-sum(z for x,z in p.items() if not x&Z and x&i)
+        # Pure Z updates in the exchangeable three-coordinate basis.
+        V1=-t*N-dL+ds
+        V2=-2*t*zx+t*t*N-dL+2*ds
+        V3=-3*t*zz+3*t*t*zx-t**3*N-dL+3*ds
+        p.update(zlaw)
+        if m>1:
+            for i in range(1,m+1):
+                p[bit(i)]+=V1-2*V2+V3
+                p[Z^bit(i)]+=V2-V3
+            p[Z]+=V2-(m-2)*(V2-V3)
+        else:
+            p[Z]+=V1
+        return p,q,(sum(p.values())-N)/t
+
+    g0=build(F(0))[-1]
+    g1=build(F(1))[-1]
+    check(abs(g1-g0-(3 if m>1 else 2))<1 and abs(g0-(G-(3*m if m>1 else 4)*U))<1)
+    R=-g0/(g1-g0)
+    p,q,g=build(R)
+    check(g==0 and R>0)
+    check(set(p)==P and set(q)==Q)
+    check(min(p.values())>0 and min(q.values())>0)
+    check(p[full]*2>sum(p.values()) and q[full]*2>sum(q.values()))
+    for k in range(4):
+        for chosen in combinations(range(1,m+4),k):
+            mask=sum(bit(i) for i in chosen)
+            left=moments(p,mask)
+            right=sum(z*(1-t)**(mask&x).bit_count()*(-t)**(mask&~x).bit_count()
+                      for x,z in q.items())
+            check(left==right)
+    return p,q,t
+
+
+def walsh(w):
+    w = list(w)
+    h = 1
+    while h < len(w):
+        for i in range(len(w)):
+            if not i & h:
+                a, b = w[i], w[i+h]
+                w[i], w[i+h] = a+b, a-b
+        h *= 2
+    return w
+
+
+def ints(values):
+    d = lcm(*(z.denominator for z in values))
+    return [int(z*d) for z in values], d
+
+
+def product_observation(q, n, alpha, beta):
+    # Tensor application, one bit at a time.
+    p = [q.get(i, F(0)) for i in range(1 << n)]
+    for i in range(1, n+1):
+        for x in range(1 << n):
+            if not x & bit(i):
+                a, b = p[x], p[x | bit(i)]
+                p[x], p[x | bit(i)] = (1-beta)*a + alpha*b, beta*a + (1-alpha)*b
+    check(sum(p) == 1 and min(p) > 0)
+    return p
+
+
+def replay(p, q, t, n, lam):
+    N=sum(p.values())
+    p,q=({x:F(z)/N for x,z in law.items()} for law in (p,q))
+    e=(1-lam)/2
+    check(e>lam*t)
+    target = product_observation(q,n,e+lam*t,e-lam*t)
+    baseline = product_observation(p, n, e, e)
+    # Low observed marginals equal via direct cell sums.
+    for triple in combinations(range(n), 3):
+        diff = {}
+        mask = sum(1 << i for i in triple)
+        for y, (a, b) in enumerate(zip(baseline, target)):
+            diff[y & mask] = diff.get(y & mask, 0) + a-b
+        check(all(v == 0 for v in diff.values()))
+    # Construct a single input-independent additive error law via Walsh division.
+    v = [p.get(x, F(0)) for x in range(1 << n)]
+    fh = [a/b for a, b in zip(walsh(target), walsh(v))]
+    check(all(z == lam**s.bit_count() for s, z in enumerate(fh) if s.bit_count() <= 3))
+    f_int, d = ints(fh)
+    f = walsh(f_int)
+    scale = d*(1 << n)
+    check(sum(f) == scale and min(f) > 0)
+    # Independently verify three-wise independence, then every joint cell.
+    for triple in combinations(range(n), 3):
+        mask = sum(1 << i for i in triple)
+        counts = {}
+        for x, count in enumerate(f):
+            counts[x & mask] = counts.get(x & mask, 0) + count
+        check(len(counts) == 8)
+        check(all(F(z, scale) == e**u.bit_count() * (1-e)**(3-u.bit_count())
+                  for u, z in counts.items()))
+    nums, den = ints(v)
+    for y in range(1 << n):
+        check(sum(nums[x]*f[x ^ y] for x in p) * target[y].denominator ==
+              den*scale*target[y].numerator)
+    return 1 << n
+
+
+if __name__=="__main__":
+    total=0
+    for m in range(1,11):
+        p,q,t=experiment(m)
+        print("n =",m+3,"legal masks", len(p),len(q),"t =",t)
+        if m<=5:
+            for lam in (F(1,5),F(1,2),F(4,5)):
+                total+=replay(p,q,t,m+3,lam)
+    print("Exact independent-XOR controls, raw cells checked:",total)
+```
+
+#### Decision replay: check_retention_robust.py
+
+```python
+"""Exact controls for RETENTION-ROBUST.md, Python 3.10+, standard library."""
+from fractions import Fraction as F
+from itertools import combinations
+from math import ceil
+
+
+def check(value):
+    if not value:
+        raise AssertionError("invalid robustness control")
+
+
+def leaves(tree):
+    if isinstance(tree, int):
+        return {tree}
+    left, right = map(leaves, tree)
+    return left | right | {max(left) | max(right)}
+
+
+def legal(tree):
+    clades = leaves(tree)
+    return clades | {x ^ y for x in clades for y in clades if y != x and y & x == y}
+
+
+def shifted(p, full, exclusive, t):
+    result = p.copy()
+    for x in exclusive:
+        result[x] = p.get(x, 0) + p[full]*t
+        result[full] -= p[full]*t
+    check(min(result.values()) >= 0 and sum(result.values()) == 1)
+    return result
+
+
+def tv(p, q):
+    return sum(abs(p.get(x, 0)-q.get(x, 0)) for x in p.keys() | q.keys()) / 2
+
+
+def keep(p, full, a):
+    q = p.copy()
+    q[full] *= a
+    return q
+
+
+def filled(subprob):
+    return {**subprob, 0: 1 - sum(subprob.values())}
+
+
+def project(p, mask):
+    q = {}
+    for x, z in p.items():
+        q[x & mask] = q.get(x & mask, 0) + z
+    return q
+
+
+def validate_floor(p, legal_words, eps, subsets):
+    check(set(p) == legal_words and sum(p.values()) == 1 and min(p.values()) >= eps)
+    for mask in subsets:
+        projected = project(p, mask)
+        required = {x & mask for x in legal_words if (x & mask).bit_count() == 2}
+        check(required and all(projected[y] >= eps for y in required))
+
+
+def check_case(n, scale, rho):
+    bits = [1 << i for i in range(n)]
+    full = sum(bits)
+    a, b, *z = bits
+    while len(z) > 1:
+        z.append((z.pop(0), z.pop(0)))
+    B = legal(((a, b), z[0]))
+    C = legal((a, (b, z[0])))
+    check(B < C)
+    common, exclusive = B - {full}, C - B
+    m, k = len(common), len(exclusive)
+    eps = F(1, scale * (m+k+1))
+    check(eps <= F(1, 8*(m+k+1)))
+    subsets = [sum(c) for j in [4, 5] for c in combinations(bits, j)]
+
+    # Raw collision, hence also a pooled-count collision, with two kernels.
+    p = {x: eps for x in common}
+    p[full] = 1 - m*eps
+    q = {x: eps for x in C - {full}}
+    q[full] = 1 - (m+k)*eps
+    validate_floor(p, B, eps, subsets)
+    validate_floor(q, C, eps, subsets)
+    t = eps / p[full]
+    check(0 < k*t <= 2*k*eps < 1)
+    check(shifted(p, full, exclusive, t) == q)
+    if rho > F(1, 4):
+        check(k*t <= 8*k*eps*(rho+eps))
+        return 0
+
+    # Same near-identity kernel, two unknown constant-keeping probabilities.
+    c = max(2*rho, 4*m*eps)
+    v = (F(1, 2) - k*eps) / m
+    p = {x: c*v for x in common}
+    p[full] = 1 - c*m*v
+    q = {x: v for x in common}
+    q.update({x: eps for x in exclusive})
+    q[full] = F(1, 2)
+    validate_floor(p, B, eps, subsets)
+    validate_floor(q, C, eps, subsets)
+    t = c*eps / (p[full] - c*q[full])
+    keep_p = c*q[full] / p[full]
+    check(0 < c <= F(1, 2) and rho <= keep_p <= 1)
+    check(0 < k*t <= 2*k*c*eps <= 8*m*k*eps*(rho+eps))
+    rp, rq = (shifted(z0, full, exclusive, t) for z0 in (p, q))
+    wp, wq = keep(rp, full, keep_p), keep(rq, full, F(1))
+    check(all(wp[x] == c*wq[x] for x in C))
+    check(sum(wp.values()) == c and sum(wq.values()) == 1)
+    check(tv(filled(wp), filled(wq)) >= 1 - c)
+    # The signed corrections for filled and retained four-tables
+    # leave exactly the raw perturbation, unscaled and scaled.
+    for x, obs, w in [(p, rp, wp), (q, rq, wq)]:
+        omitted = 1 - sum(w.values())
+        model = x.copy()
+        model[full] -= omitted
+        model[0] = omitted
+        retained = x.copy()
+        retained[full] -= omitted
+        for D in subsets:
+            if D.bit_count() != 4:
+                continue
+            err = tv(project(x, D), project(obs, D))
+            check(err <= k*t)
+            check(tv(project(model, D), project(filled(w), D)) == err)
+            r = 1 - omitted
+            a0 = {key: mass/r for key, mass in retained.items()}
+            a1 = {key: mass/r for key, mass in w.items()}
+            check(tv(project(a0, D), project(a1, D)) == err/r)
+    return 1
+
+
+def margins():
+    count = 0
+    for kappa in (F(1), F(1, 2), F(1, 10)):
+        for eps in (F(1, 32), F(1, 128), F(1, 4096)):
+            for rho in (F(0), F(1, 65536), eps, F(1, 4), F(1)):
+                gap = kappa**4 * eps/16
+                for pooled in (False, True):
+                    a = F(1) if pooled else max(rho, eps*kappa**2/2)
+                    eta = a*gap/8
+                    step = F(1, ceil(32/(a*gap)))
+                    if not pooled:
+                        check(max(rho, eps*kappa**2 - eta) >= a)
+                    check(eta/a + 4*step/a + gap/4 <= gap/2)
+                    check(eta/a + gap/2 + gap/4 < gap)
+                    count += 1
+    return count
+
+
+if __name__ == "__main__":
+    totals = []
+    for n in range(7, 10):
+        for scale in (8, 32, 256):
+            for rho in (F(0), F(1, 65536), F(1, 16), F(1, 4), F(1, 2), F(1)):
+                totals.append(check_case(n, scale, rho))
+    print("Projection floors and common-channel retained collisions:", sum(totals))
+    print("Two-kernel raw collision checks (including repeated rho cases):", len(totals))
+    print("Rational grid and separation bounds:", margins())
+```
