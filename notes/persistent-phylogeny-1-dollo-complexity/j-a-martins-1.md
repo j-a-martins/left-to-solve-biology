@@ -1250,3 +1250,281 @@ The channel `(a,b)=(1/4,1/4)` on the second comb and `(1/4+3h/4,0)` on the first
 Independent exact arithmetic replay checked the polynomial coefficients and five rational designs for the full channel identity and support. This lower construction also has an exact equality of retained laws if the zero observation is discarded.
 
 **Why the all-mask floor matters.** Consider the balanced tree `ab|cd` with boundary latent law giving masses `1/2,1/4,1/4` to `b,ab,cd`. Pure addition at rate `1/3` turns it into a law supported on the comb forbidding `ac,ad`, whose four legal pairs have masses at least `2/27`. Choose the comb's observed channel `(a,b)=(.1,.1)`; the balanced composition gives `(.1,11/30)` and the same observed law. Both channels are informative with `λ≥1/2`. Mix each latent law separately with an arbitrarily small amount of its own uniform legal law to obtain full support and preserve each legal pair floor `ε≤1/16`. Their observed laws remain arbitrarily close. No uniform finite sample bound then exists. For an anytime test with valid false-certification control, the same continuity argument applies to each event of certification by a fixed time, and then to their increasing union. This is consistent with pointwise identifiability at every fully supported interior law.
+
+## Five population tests for a 1-Dollo quartet estimator
+
+These synthetic checks separate three questions: does an objective prefer the truth, can this observation scheme identify the truth, and does an inference rule know when to abstain? They concern **four coordinates**, not measured data or the complexity of recognition. They instantiate the [public mathematical witnesses at PR #537, revision 1536c62c](https://github.com/j-a-martins/left-to-solve-biology/blob/1536c62c6da91db1627caac9863a0266ad8a202e/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md#better-error-correction-can-prefer-the-wrong-1-dollo-topology); this is a proposed supplement, not an accepted benchmark.
+
+**Replay:** Python 3.10+ standard library, `python3 -IBS check_fixture_suite.py`. SHA-256 `a70b2788fb07d4d400ceb733b5620e7eb761e31ccc3a076f6896fd33f79b605d`. All assertions use exact rational arithmetic, including equality of the complete distributions in the collision tests. A **negative control** passes the script by reproducing the stated scientific failure. Abstention on a collision is correct, not a software failure.
+
+### Inputs and expectations
+
+Use masks in order 0 through 15 with a,b,c,d weighted 1,2,4,8. T, S, U are the combs forbidding respectively {ac,ad}, {ac,cd}, {ad,cd}. Every legal nonempty latent mask is positive and all others have zero mass. Columns are independent identically distributed draws. Given the hidden support and rates, bit errors are independent. In pure deletion one survival R is shared by the four bits within the column. Rate draws and hidden supports are independent except in D. Unless stated otherwise, omit nothing. The vectors in the program give the complete integer inputs; divide **each** vector by its own sum.
+
+| ID | Input to generator | What the estimator receives | Expected population result |
+|---|---|---|---|
+| F | T, mass t on its 13 legal masks, extra 1−13t on abd; deletion and addition both 1/10. Use t=1/100, 1/22, 1/20. | All 16 probabilities; true rates only to the calibrated method. | Hard Hamming fit: wrong S, tie {S,T}, then T. Inverting the known bit channel: T in all three. |
+| G | F at t=1/100, move 1/20 from abd to abc; deletion 2/5, addition 1/10. Drop observed zero alone or both constants. | Retained law and omission rule; no rates or discarded counts. | Naive post-filter marginal box: wrong S. Gating each bit on the other three forcing retention: **abstain**, returning {T,S,U} under the specified rule for both filters. |
+| H | Independent pure deletion; nodes (1,2,3,4,5)/6, weights (679,1724,354,1004,1039)/4800 on T versus uniform on S. Latent vectors in `five_nodes()`. Omit zero. | Retained law, nodes, M₁=1/2, M₂=11/36. No retention fraction. | **Abstain:** exact collision. Restoring the corresponding retention fraction 7530575/11794896 or 7530575/11828592 recovers T or S. Alternatively the known M₃/M₂ ratio 303/440 or 15/22 separates them without the fraction. |
+| H′ | Independent pure deletion; nodes (1,2,3)/4 with weights (208,16,6)/230 versus (207,18,5)/230; vectors in `three_nodes()`. | Full law, nodes, M₁=129/460. | **Abstain:** identical laws, including the zero frequency. Supply M₂=163/1840 or 81/920 respectively and the rule below recovers T or S. |
+| D | Hidden-support-dependent pure deletion; nodes 1/3 and 2/3 with equal probabilities. Use the four conditional probability vectors in `dependent()`. | Full law and complete survival **marginal**, not the per-column rate. | **Abstain:** all 16 probabilities agree. If the true rate labels are revealed, invert each conditional channel; either stratum suffices here because both have full latent support. |
+
+In G compare all 24 directed adjacent exact pairs id>jd, remaining bit k, by the minimum expected score (Yᵢ−Yⱼ)(Y_d−v)(1−u−Yₖ) at the four corners of [0,U]×[0,V]. Here U=1−max bit mean and V=min bit mean; use the eligible means for the gated version, all retained rows for the scores. Each endpoint is below 1/2 in these two cases, so the positive normalization in the posted test does not affect the sign. Count a direction only if the minimum is strictly positive; exclude a candidate if at least half the size of its forbidden set in directions start there. The two naive versions have 11 positive minima. Gating gives (U,V)=(35548/84095,13787/90835) or (6783/16070,467/2892); only three directions have a positive minimum, beginning at ab, bc, bd. No minimum ties. The resulting three-tree answer describes **this rule**, not a claim that all three trees produce the same observations.
+
+### Constructive positive control for H and H′
+
+In the unfiltered four-bit model set s_J=Pr(Y contains J), M_j=E[R^j]. The inclusion sums of the hidden masses equal s_J/M_|J|. Under pure independent deletion the assumption of no empty hidden mask yields, by inclusion–exclusion,
+
+    K = 1 − Σ singles s_i/M₁ + Σ pairs s_I/M₂
+    s_abcd/M₄ = Σ triples s_J/M₃ − K
+    p_I = s_I/M₂ − K + A_I/M₃,     A_I = Σ triples J not containing I s_J.
+
+Each coefficient A_I is positive since the full latent mask has positive mass. Every legal quartet has at least one forbidden pair. Consequently
+
+    1/M₃ = max over pairs I of (K − s_I/M₂)/A_I.
+
+The maximizers are precisely the missing pairs. The full-mask identity now gives M₄, and Möbius inversion recovers every latent mass. This does not identify an arbitrary mixing distribution beyond its first four moments. It cannot be applied directly to a quartet projected from more coordinates, where an empty projected support can occur. Restoring a retained fraction in H reconstructs all unfiltered frequencies because **only one mask was discarded**. This population identity is not a finite-sample confidence guarantee.
+
+### Freeze the evaluation before drawing validation columns
+
+1. Lock the method and version, admissible channels, provided calibration information, filter, tree labels, stakes or decision thresholds, sample sizes, random streams, abstention convention, and all comparisons. Run all five families; never pick a method or box after viewing its validation winners. New tuning requires independent validation columns and calibration draws.
+2. Keep the hidden label, hidden rate assignment, discarded counts, and generating weights out of the estimator unless a row explicitly grants them. Identical observable experiments must receive identical inputs, including any public side information. On H, H′ and D check equality first. A valid population set must contain both T and S, not necessarily exactly those two. Under equal prior weights a forced choice has error at least 1/2, even with arbitrarily many independent columns.
+3. For finite experiments give each predeclared method the same within-replicate draws. Generate independent replicates, separate calibration and validation streams, and an independent pilot if a proposal is selected. Evaluate a fixed-sample method only at its predeclared sample size. Do not select a winning checkpoint, discard failed fits, or use a fixed-sample interval after optional stopping.
+4. Report true-only, wrong-only, multi-tree containing truth, multi-tree excluding truth, empty return, and computational errors separately, over **all** replicates. Report false exclusion and abstention unconditionally, with Monte Carlo uncertainty. A set retaining every tree achieves coverage without resolving the question. Recovery on one diagnostic is not evidence that a different channel is calibrated.
+
+### Relation to primary work
+
+[Wicke and Fischer](https://arxiv.org/abs/1802.02520) examine tree determination with persistence information. [Satas, Myers and Shah](https://doi.org/10.4230/LIPIcs.WABI.2026.23) establish the inconsistency of correction costs for the **no-loss** model; F is a specific one-loss example. [Feng and El-Kebir](https://doi.org/10.1186/s13015-026-00303-2) compare 1-Dollo feasibility, run times and inferred error fractions. None of those metrics alone tests whether identical observable probability laws mask distinct generating trees. [Lewis](https://doi.org/10.1080/106351501753462876) provides a precedent for conditioning phylogenetic likelihoods on variable characters, in a different model. These fixtures do not measure the performance of any named solver or claim priority for general ascertainment correction.
+
+<details>
+<summary>Copy the standalone Python checker</summary>
+
+```python
+"""Exact four-bit population fixtures. Run python3 -IBS check_fixture_suite.py."""
+from fractions import Fraction as F
+from itertools import combinations, product
+from math import prod
+
+MASK = range(16)
+BITS = (1, 2, 4, 8)
+PAIR = tuple(i for i in MASK if i.bit_count() == 2)
+TRIPLE = tuple(i for i in MASK if i.bit_count() == 3)
+ARCS = tuple((i, j) for i in PAIR for j in PAIR if i != j and i & j)
+T, S, U = (5, 9), (5, 12), (9, 12)  # forbidden masks
+# Combs forbid two intersecting pairs; balanced trees allow two disjoint pairs.
+TREES = {(i, j) if i & j else tuple(k for k in PAIR if k not in (i, j))
+         for i, j in combinations(PAIR, 2)}
+
+
+def need(b):
+    if not b:
+        raise ArithmeticError("fixture mismatch")
+
+
+def normalized(weights):
+    den = sum(weights)
+    need(min(weights) >= 0 and den > 0)
+    return tuple(F(v) / den for v in weights)
+
+
+def latent(weights, forbidden):
+    p = normalized(weights)
+    need(len(p) == 16 and {x for x in MASK if not p[x]} == {0, *forbidden})
+    return p
+
+
+def common_channel(p, alpha, beta):
+    return tuple(sum(p[x] * prod((1-alpha if y & k else alpha) if x & k
+                                 else (beta if y & k else 1-beta)
+                                 for k in BITS) for x in MASK) for y in MASK)
+
+
+def omit(q, omitted):
+    return normalized([v if y not in omitted else 0 for y, v in enumerate(q)])
+
+
+def up(p, i):
+    return sum(p[x] for x in MASK if i & x == i)
+
+
+def down(v):
+    return tuple(sum((-1)**((j ^ i).bit_count()) * v[j] for j in MASK
+                     if j & i == i) for i in MASK)
+
+
+def moments(nodes, weights):
+    w = normalized(weights)
+    return tuple(sum(a * z ** j for a, z in zip(w, nodes)) for j in range(5))
+
+
+def independent(p, nodes, weights):
+    # Direct forward enumeration, not using the reconstruction identities.
+    q = tuple(sum(w*p[x]*(r**y.bit_count())*((1-r)**(x^y).bit_count())
+                  for w, r in zip(normalized(weights), nodes)
+                  for x in MASK if (x & y) == y) for y in MASK)
+    need(sum(q) == 1 and min(q) >= 0)
+    return q
+
+
+def recover(q, m1, m2):
+    # Full observation, no latent empty, calibrated first two survival moments.
+    s = tuple(up(q, i) for i in MASK)
+    K = 1 - sum(s[i] for i in BITS)/m1 + sum(s[i] for i in PAIR)/m2
+    A = {i: sum(s[j] for j in TRIPLE if (j & i) != i) for i in PAIR}
+    need(min(A.values()) > 0)
+    ratios = {i: (K - s[i]/m2)/A[i] for i in PAIR}
+    z = max(ratios.values())
+    Fmass = sum(s[j] for j in TRIPLE) * z - K
+    need(z > 0 and Fmass > 0)
+    m = (F(1), m1, m2, 1/z, s[15]/Fmass)
+    p = down([s[i]/m[i.bit_count()] for i in MASK])
+    forbidden = tuple(i for i in PAIR if ratios[i] == z)
+    need(forbidden in TREES and latent(p, forbidden) == p)
+    return p, m, forbidden
+
+
+def calibrated_contrasts(q, ratio):
+    # At known M3/M2; may omit either or both constants.
+    rel = {PAIR[0]: F(0)}
+    for _ in range(2):
+        for i, j in ARCS:
+            if j in rel:
+                rel[i] = rel[j] + sum(q[y] * g(y, i, j, 1-ratio, F(0)) for y in MASK)
+    need(len(rel) == 6)
+    return tuple(i for i in PAIR if rel[i] == min(rel.values()))
+
+
+def mask_bit(y, k):
+    return int(bool(y & k))
+
+
+def g(y, i, j, u, v):
+    d = i & j
+    k = 15 ^ (i | j)
+    return ((mask_bit(y, i ^ d) - mask_bit(y, j ^ d)) *
+            (mask_bit(y, d) - v) * (1-u-mask_bit(y, k)))
+
+
+def base(t):
+    p = [t if x and x not in T else F(0) for x in MASK]
+    p[11] += 1 - 13*t
+    return p
+
+
+def fixed():
+    a = b = F(1, 10)
+    for t, expected in [(F(1, 100), {S}), (F(1, 22), {T, S}), (F(1, 20), {T})]:
+        p = latent(base(t), T)
+        q = common_channel(p, a, b)
+        cost = {f: sum(q[i] for i in f) for f in TREES}
+        need({f for f in TREES if cost[f] == min(cost.values())} == expected)
+        # One-bit inverse tensor: rows latent, columns observed.
+        inv = ((1-a, -a), (-b, 1-b))
+        need(tuple(sum(q[y]*prod(inv[mask_bit(x,k)][mask_bit(y,k)]/(1-a-b)
+                                 for k in BITS) for y in MASK) for x in MASK) == p)
+    print("Fixed: hard fit S / tie S,T / T; known-channel inversions all T.")
+
+
+def filtered():
+    p = base(F(1, 100))
+    p[11] -= F(1, 20)
+    p[7] += F(1, 20)
+    a, b = F(2, 5), F(1, 10)
+    raw = common_channel(latent(p, T), a, b)
+    need([100000*z for z in raw] == [6952,8593,8953,12052,2213,1942,2232,2563,
+                                      8373,11182,11472,16423,1612,1633,1693,2112])
+    for excluded, expected in [({0}, (F(35548,84095), F(13787,90835))),
+                               ({0,15}, (F(6783,16070), F(467,2892)))]:
+        q = omit(raw, excluded)
+        for gated in [False, True]:
+            means = []
+            for k in BITS:
+                eligible = [y for y in MASK if not gated or
+                            (y | k) not in excluded and (y & ~k) not in excluded]
+                means.append(sum(q[y] for y in eligible if y & k)/sum(q[y] for y in eligible))
+            u, v = 1-max(means), min(means)
+            need((u,v) == expected if gated else u < a)
+            need(max(u, v) < F(1, 2))
+            # All endpoints are below 1/2 here; normalising g keeps each sign.
+            minima = {(i,j): min(sum(q[y]*g(y,i,j,x,z) for y in MASK)
+                                 for x,z in product((F(0),u), (F(0),v))) for i,j in ARCS}
+            need(all(minima.values()))
+            marks = [i for (i,j), value in minima.items() if value > 0]
+            kept = {f for f in TREES if 2*sum(i in f for i in marks) < len(f)}
+            need((len(marks), kept) == ((3, {T,S,U}) if gated else (11, {S})))
+    print("Filtered: zero / both; naive S, gated {T,S,U}, all 24 minima strict.")
+
+
+def five_nodes():
+    # Integer input masses are normalized separately, including the mixture weights.
+    n = [F(i,6) for i in range(1,6)]
+    rows = [
+        (T, [679,1724,354,1004,1039],
+         [0,1000,1000,1000,1000,0,1000,300,1000,0,1000,200,1,200,400,1000],
+         F(7530575,11794896), F(303,440)),
+        (S, [1]*5,
+         [0,1012,1014,1000,1014,0,998,288,1013,1,999,187,0,187,389,1025],
+         F(7530575,11828592), F(15,22))]
+    retained = []
+    for tree, w, counts, r, ratio in rows:
+        p = latent(counts, tree)
+        m = moments(n, w)
+        need(m[1:3] == (F(1,2), F(11,36)) and m[3]/m[2] == ratio)
+        q = independent(p, n, w)
+        z = omit(q, {0})
+        retained.append(z)
+        need(1-q[0] == r and calibrated_contrasts(z, ratio) == tree)
+        restored = (1-r,) + tuple(r*x for x in z[1:])
+        need(restored == q and recover(restored,*m[1:3]) == (p,m,tree))
+    need(retained[0] == retained[1])
+    print("Five nodes: filtered collision; retaining the fraction or providing M3/M2 separates.")
+
+
+def three_nodes():
+    n = [F(i,4) for i in range(1,4)]
+    rows = [
+        (T, [208,16,6], [0,326,326,975,326,0,652,326,326,0,652,163,3,326,489,978]),
+        (S, [207,18,5], [0,53467,52489,159414,54439,0,105787,49226,
+                         54113,489,106276,22168,0,49226,76284,167238])]
+    raw, ms = [], []
+    for tree, w, counts in rows:
+        p, m = latent(counts, tree), moments(n,w)
+        q = independent(p,n,w)
+        raw.append(q)
+        ms.append(m)
+        need(recover(q,*m[1:3]) == (p,m,tree))
+    need(raw[0] == raw[1] and ms[0][1] == ms[1][1] == F(129,460))
+    need([x/y for x,y in zip(*ms)] == [1,1,F(163,162),F(83,81),F(19,18)])
+    print("Three nodes: full-law mean-only collision; second moments restore both.")
+
+
+def dependent():
+    # Conditional laws X|R. Neither mask is omitted. Each rate has marginal mass 1/2.
+    rows = [
+        (T,[0,11,11,11,11,0,11,11,11,0,11,59,12,11,11,11],
+           [0,29,29,29,35,0,41,29,29,0,29,29,6,29,41,29]),
+        (S,[0,11,11,11,11,0,11,11,11,12,11,11,0,11,59,11],
+           [0,35,29,41,29,0,29,29,29,6,29,41,0,29,29,29])]
+    marg = []
+    for tree, low, high in rows:
+        strata = []
+        for r, weights in zip((F(1,3),F(2,3)),(low, high)):
+            p = latent(weights, tree)
+            q = common_channel(p, 1-r, F(0))
+            need(down([up(q,i)/r**i.bit_count() for i in MASK]) == p)
+            strata.append(q)
+        marg.append(tuple((a+b)/2 for a,b in zip(*strata)))
+    need(marg[0] == marg[1])
+    print("Hidden-support dependence: unlabelled full laws equal; known stratum labels separate.")
+
+
+if __name__ == "__main__":
+    need(len(TREES) == 15 and len(ARCS) == 24)
+    fixed()
+    filtered()
+    five_nodes()
+    three_nodes()
+    dependent()
+```
+
+</details>
