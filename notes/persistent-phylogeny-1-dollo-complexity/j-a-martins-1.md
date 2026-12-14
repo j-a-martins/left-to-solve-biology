@@ -1278,238 +1278,7 @@ The maximizers are precisely the missing pairs. The full-mask identity now gives
 
 [Wicke and Fischer](https://arxiv.org/abs/1802.02520) examine tree determination with persistence information. [Satas, Myers and Shah](https://doi.org/10.4230/LIPIcs.WABI.2026.23) establish the inconsistency of correction costs for the **no-loss** model; F is a specific one-loss example. [Feng and El-Kebir](https://doi.org/10.1186/s13015-026-00303-2) compare 1-Dollo feasibility, run times and inferred error fractions. None of those metrics alone tests whether identical observable probability laws mask distinct generating trees. [Lewis](https://doi.org/10.1080/106351501753462876) provides a precedent for conditioning phylogenetic likelihoods on variable characters, in a different model. These fixtures do not measure the performance of any named solver or claim priority for general ascertainment correction.
 
-<details>
-<summary>Copy the standalone Python checker</summary>
-
-```python
-"""Exact four-bit population fixtures. Run python3 -IBS check_fixture_suite.py."""
-from fractions import Fraction as F
-from itertools import combinations, product
-from math import prod
-
-MASK = range(16)
-BITS = (1, 2, 4, 8)
-PAIR = tuple(i for i in MASK if i.bit_count() == 2)
-TRIPLE = tuple(i for i in MASK if i.bit_count() == 3)
-ARCS = tuple((i, j) for i in PAIR for j in PAIR if i != j and i & j)
-T, S, U = (5, 9), (5, 12), (9, 12)  # forbidden masks
-# Combs forbid two intersecting pairs; balanced trees allow two disjoint pairs.
-TREES = {(i, j) if i & j else tuple(k for k in PAIR if k not in (i, j))
-         for i, j in combinations(PAIR, 2)}
-
-
-def need(b):
-    if not b:
-        raise ArithmeticError("fixture mismatch")
-
-
-def normalized(weights):
-    den = sum(weights)
-    need(min(weights) >= 0 and den > 0)
-    return tuple(F(v) / den for v in weights)
-
-
-def latent(weights, forbidden):
-    p = normalized(weights)
-    need(len(p) == 16 and {x for x in MASK if not p[x]} == {0, *forbidden})
-    return p
-
-
-def common_channel(p, alpha, beta):
-    return tuple(sum(p[x] * prod((1-alpha if y & k else alpha) if x & k
-                                 else (beta if y & k else 1-beta)
-                                 for k in BITS) for x in MASK) for y in MASK)
-
-
-def omit(q, omitted):
-    return normalized([v if y not in omitted else 0 for y, v in enumerate(q)])
-
-
-def up(p, i):
-    return sum(p[x] for x in MASK if i & x == i)
-
-
-def down(v):
-    return tuple(sum((-1)**((j ^ i).bit_count()) * v[j] for j in MASK
-                     if j & i == i) for i in MASK)
-
-
-def moments(nodes, weights):
-    w = normalized(weights)
-    return tuple(sum(a * z ** j for a, z in zip(w, nodes)) for j in range(5))
-
-
-def independent(p, nodes, weights):
-    # Direct forward enumeration, not using the reconstruction identities.
-    q = tuple(sum(w*p[x]*(r**y.bit_count())*((1-r)**(x^y).bit_count())
-                  for w, r in zip(normalized(weights), nodes)
-                  for x in MASK if (x & y) == y) for y in MASK)
-    need(sum(q) == 1 and min(q) >= 0)
-    return q
-
-
-def recover(q, m1, m2):
-    # Full observation, no latent empty, calibrated first two survival moments.
-    s = tuple(up(q, i) for i in MASK)
-    K = 1 - sum(s[i] for i in BITS)/m1 + sum(s[i] for i in PAIR)/m2
-    A = {i: sum(s[j] for j in TRIPLE if (j & i) != i) for i in PAIR}
-    need(min(A.values()) > 0)
-    ratios = {i: (K - s[i]/m2)/A[i] for i in PAIR}
-    z = max(ratios.values())
-    Fmass = sum(s[j] for j in TRIPLE) * z - K
-    need(z > 0 and Fmass > 0)
-    m = (F(1), m1, m2, 1/z, s[15]/Fmass)
-    p = down([s[i]/m[i.bit_count()] for i in MASK])
-    forbidden = tuple(i for i in PAIR if ratios[i] == z)
-    need(forbidden in TREES and latent(p, forbidden) == p)
-    return p, m, forbidden
-
-
-def calibrated_contrasts(q, ratio):
-    # At known M3/M2; may omit either or both constants.
-    rel = {PAIR[0]: F(0)}
-    for _ in range(2):
-        for i, j in ARCS:
-            if j in rel:
-                rel[i] = rel[j] + sum(q[y] * g(y, i, j, 1-ratio, F(0)) for y in MASK)
-    need(len(rel) == 6)
-    return tuple(i for i in PAIR if rel[i] == min(rel.values()))
-
-
-def mask_bit(y, k):
-    return int(bool(y & k))
-
-
-def g(y, i, j, u, v):
-    d = i & j
-    k = 15 ^ (i | j)
-    return ((mask_bit(y, i ^ d) - mask_bit(y, j ^ d)) *
-            (mask_bit(y, d) - v) * (1-u-mask_bit(y, k)))
-
-
-def base(t):
-    p = [t if x and x not in T else F(0) for x in MASK]
-    p[11] += 1 - 13*t
-    return p
-
-
-def fixed():
-    a = b = F(1, 10)
-    for t, expected in [(F(1, 100), {S}), (F(1, 22), {T, S}), (F(1, 20), {T})]:
-        p = latent(base(t), T)
-        q = common_channel(p, a, b)
-        cost = {f: sum(q[i] for i in f) for f in TREES}
-        need({f for f in TREES if cost[f] == min(cost.values())} == expected)
-        # One-bit inverse tensor: rows latent, columns observed.
-        inv = ((1-a, -a), (-b, 1-b))
-        need(tuple(sum(q[y]*prod(inv[mask_bit(x,k)][mask_bit(y,k)]/(1-a-b)
-                                 for k in BITS) for y in MASK) for x in MASK) == p)
-    print("Fixed: hard fit S / tie S,T / T; known-channel inversions all T.")
-
-
-def filtered():
-    p = base(F(1, 100))
-    p[11] -= F(1, 20)
-    p[7] += F(1, 20)
-    a, b = F(2, 5), F(1, 10)
-    raw = common_channel(latent(p, T), a, b)
-    need([100000*z for z in raw] == [6952,8593,8953,12052,2213,1942,2232,2563,
-                                      8373,11182,11472,16423,1612,1633,1693,2112])
-    for excluded, expected in [({0}, (F(35548,84095), F(13787,90835))),
-                               ({0,15}, (F(6783,16070), F(467,2892)))]:
-        q = omit(raw, excluded)
-        for gated in [False, True]:
-            means = []
-            for k in BITS:
-                eligible = [y for y in MASK if not gated or
-                            (y | k) not in excluded and (y & ~k) not in excluded]
-                means.append(sum(q[y] for y in eligible if y & k)/sum(q[y] for y in eligible))
-            u, v = 1-max(means), min(means)
-            need((u,v) == expected if gated else u < a)
-            need(max(u, v) < F(1, 2))
-            # All endpoints are below 1/2 here; normalising g keeps each sign.
-            minima = {(i,j): min(sum(q[y]*g(y,i,j,x,z) for y in MASK)
-                                 for x,z in product((F(0),u), (F(0),v))) for i,j in ARCS}
-            need(all(minima.values()))
-            marks = [i for (i,j), value in minima.items() if value > 0]
-            kept = {f for f in TREES if 2*sum(i in f for i in marks) < len(f)}
-            need((len(marks), kept) == ((3, {T,S,U}) if gated else (11, {S})))
-    print("Filtered: zero / both; naive S, gated {T,S,U}, all 24 minima strict.")
-
-
-def five_nodes():
-    # Integer input masses are normalized separately, including the mixture weights.
-    n = [F(i,6) for i in range(1,6)]
-    rows = [
-        (T, [679,1724,354,1004,1039],
-         [0,1000,1000,1000,1000,0,1000,300,1000,0,1000,200,1,200,400,1000],
-         F(7530575,11794896), F(303,440)),
-        (S, [1]*5,
-         [0,1012,1014,1000,1014,0,998,288,1013,1,999,187,0,187,389,1025],
-         F(7530575,11828592), F(15,22))]
-    retained = []
-    for tree, w, counts, r, ratio in rows:
-        p = latent(counts, tree)
-        m = moments(n, w)
-        need(m[1:3] == (F(1,2), F(11,36)) and m[3]/m[2] == ratio)
-        q = independent(p, n, w)
-        z = omit(q, {0})
-        retained.append(z)
-        need(1-q[0] == r and calibrated_contrasts(z, ratio) == tree)
-        restored = (1-r,) + tuple(r*x for x in z[1:])
-        need(restored == q and recover(restored,*m[1:3]) == (p,m,tree))
-    need(retained[0] == retained[1])
-    print("Five nodes: filtered collision; retaining the fraction or providing M3/M2 separates.")
-
-
-def three_nodes():
-    n = [F(i,4) for i in range(1,4)]
-    rows = [
-        (T, [208,16,6], [0,326,326,975,326,0,652,326,326,0,652,163,3,326,489,978]),
-        (S, [207,18,5], [0,53467,52489,159414,54439,0,105787,49226,
-                         54113,489,106276,22168,0,49226,76284,167238])]
-    raw, ms = [], []
-    for tree, w, counts in rows:
-        p, m = latent(counts, tree), moments(n,w)
-        q = independent(p,n,w)
-        raw.append(q)
-        ms.append(m)
-        need(recover(q,*m[1:3]) == (p,m,tree))
-    need(raw[0] == raw[1] and ms[0][1] == ms[1][1] == F(129,460))
-    need([x/y for x,y in zip(*ms)] == [1,1,F(163,162),F(83,81),F(19,18)])
-    print("Three nodes: full-law mean-only collision; second moments restore both.")
-
-
-def dependent():
-    # Conditional laws X|R. Neither mask is omitted. Each rate has marginal mass 1/2.
-    rows = [
-        (T,[0,11,11,11,11,0,11,11,11,0,11,59,12,11,11,11],
-           [0,29,29,29,35,0,41,29,29,0,29,29,6,29,41,29]),
-        (S,[0,11,11,11,11,0,11,11,11,12,11,11,0,11,59,11],
-           [0,35,29,41,29,0,29,29,29,6,29,41,0,29,29,29])]
-    marg = []
-    for tree, low, high in rows:
-        strata = []
-        for r, weights in zip((F(1,3),F(2,3)),(low, high)):
-            p = latent(weights, tree)
-            q = common_channel(p, 1-r, F(0))
-            need(down([up(q,i)/r**i.bit_count() for i in MASK]) == p)
-            strata.append(q)
-        marg.append(tuple((a+b)/2 for a,b in zip(*strata)))
-    need(marg[0] == marg[1])
-    print("Hidden-support dependence: unlabelled full laws equal; known stratum labels separate.")
-
-
-if __name__ == "__main__":
-    need(len(TREES) == 15 and len(ARCS) == 24)
-    fixed()
-    filtered()
-    five_nodes()
-    three_nodes()
-    dependent()
-```
-
-</details>
+Frozen source: [check_fixture_suite.py](https://github.com/j-a-martins/left-to-solve-biology/blob/74adb7b816734777d00a8caa347577bfd57fb7c3/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md?plain=1#L1285-L1509). Save the indicated lines as UTF-8 with final LF and check the SHA-256 above. The original source note has SHA-256 `a960804b917d26f92763f7fc6ce8f4c6bbaa781c94553e8fdfd0aecca3c49382`.
 
 
 ### Narrow but unknown deletion heterogeneity: the sharp quadratic ambiguity scale
@@ -1547,246 +1316,7 @@ SHA-256:
 
 The primary calculation uses pseudo-random samples from the specified probability vectors converted to float64. Given the sampled integer counts, it certifies each of the 393,216 corner comparisons (4,096 × 24 × 4) using the degree-16 Taylor polynomial of log(1+x) for |x|≤0.1, exact rational arithmetic and a separately bounded expansion of log(360). The smallest absolute threshold gap was 2,271,179,795 in units of 10⁻¹⁴ versus a rounding and truncation bound of 20,002 in those units. An independently implemented replay constructs the observation law by four successive bit channels, enumerates trees from recursive bipartitions and evaluates 24 directions by direct log1p summation. It agrees on all 61,440 tree decisions. This is a second calculation on the same simulated observations, not a second independent experiment.
 
-<details>
-<summary>Copy HOLDOUT-LOCK.md</summary>
-
-```markdown
-# Frozen finite holdout specification
-
-One independent synthetic diagnostic. No observations, estimates or checkpoint weights were used to select this protocol from this experiment. Prior fixed-channel examples motivated the benchmark. The deterministic population suite and this sampling study are different tests.
-
-- Four binary coordinates with masks a,b,c,d=1,2,4,8. T forbids ac,ad. Put 1/30 on each of its 13 legal nonempty supports and add 17/30 on abd. In each original i.i.d. column the true common deletion and addition rates are both 1/10. Errors are independent given the latent bits. Drop observed constants 0 and 15 and sample 10,000 retained columns per replicate, without access to the discarded counts.
-- Neither rate is disclosed to the rule. Use 10,000 Bernoulli deletion-control and 10,000 Bernoulli addition-control observations, each independent of the retained sample and of each other and governed by the same true rates; clip each empirical rate ±1/50 to [0,1]. No recalibration using retained observations; no search for a proposal.
-- For each of 24 ordered adjacent pair comparisons I=id, J=jd, k remaining, use raw score g=(Y_i−Y_j)(Y_d−v)(1−u−Y_k) and fixed stake 1/10. Mark when the product of 1+g/10 exceeds 360 at all four calibration-box corners; an uncertain numerical comparison never marks. Reject each of the 15 trees with forbidden pair set F if at least |F|/2 marked directions start in F. Evaluate the survivor set exactly once, at 10,000 retained columns. No method ranking, optional stopping, checkpoint averaging or tuning after these results.
-- Primary diagnostic: unconditional probability the true tree is excluded, conservatively charging computation failures as exclusions. Report the two-sided 95% Wilson interval as a descriptive Monte Carlo uncertainty estimate, not the mathematical bound. Secondary outcomes over all 4,096 independent replicates: true singleton, wrong singleton, multiple containing truth, multiple excluding truth, empty, computation error, and empirical calibration-box misses. Report all, including zeros.
-- Reproducibility: Python 3.12, NumPy 2.3.5, Generator(PCG64(seed)). Draw one vector of 4,096 binomial counts for each of the two independent calibrations, seeds 42017001 and 42017002 (deletion, addition). Draw one (4096,16) array by multinomial at n=10,000 with seed 42017003, probabilities formed by converting each exact conditional mask probability separately to float64 in mask order. No other draws. Keep one fixed digest of these three arrays, in that order, little-endian contiguous signed 64-bit integers. Do not retry for different results.
-- Predicted guarantee, not an empirical pass target: both true rates are in the box except with probability ≤4 exp(−8). For any fixed empirical table the log product is concave in either nominal rate separately, so a marked direction exceeds threshold at the true rates on that event. A true forbidden starting pair gives a nonpositive expected score at the true rates (omitted constant scores vanish), hence unconditional expected product ≤1. Counting at most 4|F| tested directions from F, Markov gives false exclusion ≤8/360+4 exp(−8)<0.025. No inference conditional on seeing a singleton and no uniform power prediction.
-```
-
-</details>
-
-<details>
-<summary>Copy holdout_finite.py</summary>
-
-```python
-"""One predeclared synthetic check. See HOLDOUT-LOCK.md. Python 3.12, NumPy 2.3.5."""
-from fractions import Fraction as Q
-from functools import lru_cache
-from hashlib import sha256
-from itertools import combinations, product
-from math import lcm, sqrt
-from pathlib import Path
-import numpy as np
-
-
-def need(x):
-    if not x:
-        raise ArithmeticError("fixture consistency check failed")
-
-
-LOCK = "5af9010a6eb929e22567d7f1099e03cb3c1f2dda9432e279328e6625e5b6a83a"
-N, B, WIDTH = 10000, 4096, 200
-BITS = (1, 2, 4, 8)
-PAIRS = (3, 5, 6, 9, 10, 12)
-ARCS = [(i,j) for i in PAIRS for j in PAIRS if i != j and i & j]
-TREES = [(i,j) if i & j else tuple(k for k in PAIRS if k not in (i,j))
-         for i,j in combinations(PAIRS,2)]
-TRUTH = (5,9)
-SCALE, D, TERMS = 10**14, 10*N*N, 16
-LCM = lcm(*range(1, TERMS+1))
-COEFF = [(LCM//j) * (-1)**(j+1) * D**(TERMS-j) for j in range(TERMS, 0, -1)]
-
-
-def retained():
-    # Weight is 1 or 18 on every nonempty legal mask other than ac and ad;
-    # all elementary channel transitions have common denominator 10**4.
-    nums = [sum((1 + 17*(x == 11))*9**(4-(x^y).bit_count())
-                for x in range(1,16) if x not in TRUTH) for y in range(16)]
-    need(sum(nums) == 30*10000)
-    nums[0] = nums[15] = 0
-    return np.asarray([float(Q(n,sum(nums))) for n in nums], dtype=np.float64)
-
-
-def draws():
-    rng = lambda seed: np.random.Generator(np.random.PCG64(seed))
-    a = rng(42017001).binomial(N,0.1,size=B)
-    b = rng(42017002).binomial(N,0.1,size=B)
-    m = rng(42017003).multinomial(N,retained(),size=B)
-    need(m.shape == (B,16) and (m[:,(0,15)] == 0).all() and (m.sum(1)==N).all())
-    digest = sha256()
-    for data in (a,b,m):
-        digest.update(np.asarray(data, dtype="<i8", order="C").tobytes())
-    return a,b,m,digest.hexdigest()
-
-
-@lru_cache(None)
-def logfactor(z):
-    # z is a Python integer, |z/D| <= .1. Alternating polynomial with
-    # absolute Taylor remainder <= .1**17/(17*.9) < 1/SCALE. Returning
-    # floor of the scaled polynomial incurs < 2 integer units total error.
-    need(abs(z) <= D//10)
-    r = 0
-    for c in COEFF:
-        r = (r*z + c)
-    return r*z*SCALE//(LCM*D**TERMS)
-
-
-def log360():
-    # log 360 = 8 log 2 + log(45/32), using t=(x-1)/(x+1).
-    def expansion(t):
-        value = sum(2*t**k/k for k in range(1,60,2))
-        tail = 2*t**61/(61*(1-t*t))
-        return value, tail
-    a,u = expansion(Q(1,3))
-    b,v = expansion(Q(13,77))
-    need((8*u+v)*SCALE < 1)
-    return int((8*a+b)*SCALE)
-
-
-def survivors(a,b,m):
-    # For each direction, order the eight nonzero mask positions by
-    # sign of the first factor, observed shared bit, and remaining bit.
-    categories = list(product((1,-1), (0,1), (0,1)))
-    cells = []
-    for i,j in ARCS:
-        d,k = i&j, 15^(i|j)
-        cells.append([((i if s==1 else j)^d) | x*d | y*k for s,x,y in categories])
-    counts = m[:,np.array(cells)]
-    need(counts.shape == (B,24,8))
-    threshold = log360()
-    active = np.ones((B,24), dtype=bool)
-    smallest = 2**62
-    for sign_a, sign_b in product((-1,1), repeat=2):
-        u,v = np.clip(a+sign_a*WIDTH,0,N),np.clip(b+sign_b*WIDTH,0,N)
-        coeff = np.array([[logfactor(s*(x*N-int(vv))*((1-y)*N-int(uu)))
-                           for s,x,y in categories] for uu,vv in zip(u,v)],dtype=np.int64)
-        need(int(np.abs(coeff).max())*N+threshold < 2**63)
-        diff = (counts*coeff[:,None,:]).sum(axis=2)-threshold
-        smallest = min(smallest,int(np.abs(diff).min()))
-        active &= diff > 2*(N+1)
-    # No indeterminate corner in the test. The gap bound scales with n.
-    need(smallest > 2*(N+1))
-    keep = np.array([2*active[:, [i in f for i,j in ARCS]].sum(1) < len(f)
-                     for f in TREES]).T
-    return keep,smallest
-
-
-def wilson(k):
-    z = 1.959963984540054
-    p = k/B
-    m = (p+z*z/(2*B))/(1+z*z/B)
-    r = z*sqrt((p*(1-p)+z*z/(4*B))/B)/(1+z*z/B)
-    return max(0.,m-r),min(1.,m+r)
-
-
-def main():
-    need(sha256(Path(__file__).with_name("HOLDOUT-LOCK.md").read_bytes()).hexdigest()==LOCK)
-    need(len(TREES)==len(set(TREES))==15 and len(ARCS)==24)
-    a,b,m,digest = draws()
-    keep,gap = survivors(a,b,m)
-    n = keep.sum(1)
-    truth = keep[:,TREES.index(TRUTH)]
-    categories = [((n==1)&truth), ((n==1)&~truth), ((n>1)&truth),
-                  ((n>1)&~truth), (n==0)]
-    counts = [int(x.sum()) for x in categories]
-    need(sum(counts)==B and all(sum(x)==1 for x in zip(*categories)))
-    excluded = int((~truth).sum())
-    misses = int(((np.abs(a-1000)>WIDTH)|(np.abs(b-1000)>WIDTH)).sum())
-    print("Protocol SHA-256:",LOCK)
-    print("NumPy",np.__version__,"draws SHA-256:",digest)
-    print("True only, wrong only, multiple with truth, multiple without truth, empty, computation error:",counts+[0])
-    print("Box misses:",misses,"/",B)
-    print("False exclusions:",excluded,"/",B,"Wilson 95%:",wilson(excluded))
-    print("Smallest abs log gap * 1e14:",gap,"vs certified error bound:",2*(N+1))
-
-
-if __name__=="__main__":
-    main()
-```
-
-</details>
-
-<details>
-<summary>Copy replay_holdout_finite.py</summary>
-
-```python
-"""Alternative check of the locked experiment. Uses no score code from holdout_finite.py."""
-from fractions import Fraction as Q
-from functools import lru_cache
-from hashlib import sha256
-from itertools import permutations
-from pathlib import Path
-import runpy
-import numpy as np
-
-
-def need(x):
-    if not x:
-        raise ArithmeticError("independent holdout replay mismatch")
-
-
-@lru_cache(None)
-def trees(t):
-    if t & (t-1)==0:
-        return [{t}]
-    out=[]
-    for i in range(1,t):
-        if i < (t^i) and i & t == i:
-            out.extend(a | b | {t} for a in trees(i) for b in trees(t^i))
-    return out
-
-
-def replay():
-    p = [Q(1,30) if i not in (0,5,9) else Q(0) for i in range(16)]
-    p[11] += Q(17,30)
-    for k in (8,4,2,1):
-        p = [Q(9,10)*p[i]+Q(1,10)*p[i^k] for i in range(16)]
-    p[0] = p[15] = 0
-    p = np.array([float(x/sum(p)) for x in p])
-    a,b = [np.random.default_rng(s).binomial(10000,0.1,4096)
-           for s in (42017001,42017002)]
-    m = np.random.default_rng(42017003).multinomial(10000,p,4096)
-    digest = sha256(b''.join(x.astype('<i8').tobytes() for x in (a,b,m))).hexdigest()
-    need(digest=="88e9be5731a30d14e7a89859ea89c9d576c05eec1e34f20c55e4ed3553a32427")
-    y = ((np.arange(16)[:,None]>>np.arange(4)[None,:])&1)[None,:,:]
-    calls = {}
-    gap = 999
-    for i,j,h,k in permutations(range(4)):
-        marked = np.ones(4096, dtype=bool)
-        for sign1 in (-1,1):
-            for sign2 in (-1,1):
-                u = np.clip(a/1e4+sign1*.02,0,1)[:,None]
-                v = np.clip(b/1e4+sign2*.02,0,1)[:,None]
-                g = (y[:,:,i]-y[:,:,j])*(y[:,:,h]-v)*(1-u-y[:,:,k])
-                logval = (m*np.log1p(g*.1)).sum(axis=1)-np.log(360)
-                gap = min(gap,np.abs(logval).min())
-                marked &= logval > 0
-        calls[((1<<i)|(1<<h),(1<<j)|(1<<h))] = marked
-    keep = {}
-    for tr in trees(15):
-        lang = tr|{i^j for i in tr for j in tr if i!=j and i&j==i}
-        f = tuple(sorted(set(range(1,16))-lang))
-        keep[f] = sum(v for (i,j),v in calls.items() if i in f)*2 < len(f)
-    need(len(keep)==15 and len(calls)==24)
-    return keep, gap, a,b,m
-
-
-if __name__=="__main__":
-    keep, gap, a,b,m = replay()
-    ref = Path(__file__).with_name("holdout_finite.py")
-    need(sha256(ref.read_bytes()).hexdigest()=="d75b98e8ed96e990e3b110a41a2f37fbb1b82415ec2fd8c65aba2fcfa461c558")
-    s = runpy.run_path(str(ref))
-    k = np.stack([keep[f] for f in s['TREES']],axis=1)
-    need(np.array_equal(k,s['survivors'](a,b,m)[0]))
-    sig = sha256(k.astype('u1').tobytes()).hexdigest()
-    need(sig=="fc2af3062fc31f0388152bca8afa9e15e0eff14ac4816e79557762750c7224dc")
-    need(keep[(5,9)].all() and (k.sum(axis=1)==1).sum()==4069)
-    print("All",k.size,"tree decisions independently match; min log gap",gap)
-    print("Survivor cardinalities",np.unique(k.sum(axis=1), return_counts=True))
-    print("SHA256 uint8 survivors",sig)
-```
-
-</details>
+Frozen sources (save the exact indicated lines, UTF-8 with final LF; hashes above): [HOLDOUT-LOCK.md](https://github.com/j-a-martins/left-to-solve-biology/blob/74adb7b816734777d00a8caa347577bfd57fb7c3/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md?plain=1#L1554-L1563), [holdout_finite.py](https://github.com/j-a-martins/left-to-solve-biology/blob/74adb7b816734777d00a8caa347577bfd57fb7c3/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md?plain=1#L1572-L1704), [replay_holdout_finite.py](https://github.com/j-a-martins/left-to-solve-biology/blob/74adb7b816734777d00a8caa347577bfd57fb7c3/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md?plain=1#L1713-L1786).
 
 
 ## Which constant observation was removed matters
@@ -2090,335 +1620,10 @@ Run **python3 -IBS check_one_filter.py** (standard library). It uses rational lo
 
 </details>
 
-<details>
-<summary>Copy check_width_moments.py</summary>
+Frozen replay sources, UTF-8 with final LF:
 
-```python
-"""Exact finite replays for the moment/omission boundary (Python 3.10+)."""
-from fractions import Fraction as F
-from itertools import permutations
-
-MASKS = range(16)
-BITS = (1, 2, 4, 8)
-PAIRS = tuple(i for i in MASKS if i.bit_count() == 2)
-TRIPLES = tuple(i for i in MASKS if i.bit_count() == 3)
-BALANCED = frozenset((5, 6, 9, 10))
-LEFT = frozenset((5, 9))
-RIGHT = frozenset((10, 12))
-RAW = ()
-ZERO = (0,)
-ONES = (15,)
-BOTH = (0, 15)
-
-
-def need(condition):
-    if not condition:
-        raise ArithmeticError("moment-boundary fixture failed")
-
-
-def normalise(v):
-    need(min(v) >= 0 and sum(v) > 0)
-    return tuple(F(x)/sum(v) for x in v)
-
-
-def restrict(v, omitted):
-    return normalise([v[i] for i in MASKS if i not in omitted])
-
-
-def check_trees():
-    table = {}
-    for a, b, c, d in permutations(BITS):
-        for inner in ((a+b, c+d), (b+c+d, c+d)):
-            clades = frozenset((0, 15, *BITS, *inner))
-            allowed = {u-v for u in clades for v in clades if not (v & ~u)}
-            f = frozenset(set(MASKS) - allowed)
-            need(f.issubset(PAIRS))
-            splits = {min(i, 15-i) for i in PAIRS if i not in f and 15-i not in f}
-            need(splits == {min(a+b, c+d)})
-            for i in set(PAIRS)-f:
-                need(any(i & j for j in f))
-            need(table.setdefault(f, splits) == splits)
-    need(len(table) == 15)
-    for f in table:
-        for h in table:
-            if table[f] != table[h]:
-                need(f-h and h-f)
-    need(table[LEFT] == table[BALANCED] != table[RIGHT])
-    return table
-
-
-def forward(p, nodes, weights):
-    # Direct per-coordinate channel updates, without using the inverse formula.
-    law = [F(0)]*16
-    for r, mass in zip(nodes, weights):
-        current = list(p)
-        for k in BITS:
-            for i in MASKS:
-                if i & k:
-                    current[i-k] += (1-r)*current[i]
-                    current[i] *= r
-        for i in MASKS:
-            law[i] += current[i]*mass
-    need(sum(law) == sum(p) and min(law) >= 0)
-    return law
-
-
-def survival(m, z, order, swap=False):
-    if order == 1:
-        t = z**2
-        r = m/(1-z*t)
-        nodes = (r*(1-t), r, r*(1+t))
-        high = (F(1,2), z, F(1,2)-z)
-        low = (2*z, 1-3*z, z)
-    else:
-        nodes = tuple(m*(1+z*y/2) for y in (-1, F(-1,2), F(1,2), 1))
-        high = tuple((1-z)*F(u,3)+z/4 for u in (0,2,0,1))
-        low = tuple((1-z)*F(u,3)+z/4 for u in (1,0,2,0))
-    need(0 < min(nodes) <= max(nodes) < 1 and min(high+low)>0)
-    need(sum(high) == sum(low) == 1)
-    mu, nu = (low, high) if swap else (high, low)
-    def moments(v):
-        return [sum(a*r**j for a,r in zip(v,nodes)) for j in range(5)]
-    M, N = moments(mu), moments(nu)
-    need(M[1] == N[1] == m and M[order] == N[order])
-    w = (max(nodes)-min(nodes))/m
-    D = [u/v for u,v in zip(M,N)]
-    if order == 1:
-        need(D[2]-1 == (1-4*z)*z**4*r**2/N[2])
-        need(D[3]-1 == (D[2]-1)*3*r*N[2]/N[3])
-        need(D[4]-1 == (D[2]-1)*(6+z**4)*r**2*N[2]/N[4])
-    else:
-        need(abs(M[3]-N[3]) == (1-z)*m**3*w**3/16)
-        need(M[4]-N[4] == 4*m*(M[3]-N[3]))
-        center = sum(nodes[::3])/2
-        half = (nodes[-1]-nodes[0])/2
-        for v in (M,N):
-            quadratic = 3*center*v[2]-3*center**2*v[1]+center**3
-            quadratic += 3*half**2*(v[1]-center)/4
-            need(abs(v[3]-quadratic) <= (m*w)**3/32)
-    return nodes,mu,nu,N,D,w
-
-
-def transformed(P,D,N,eta=F(0)):
-    # Upward sums followed by the inverse transform, ignoring the empty input.
-    Q = [D[i.bit_count()]*sum(P[j] for j in MASKS if j & i == i)
-         + eta/N[i.bit_count()] for i in MASKS]
-    for k in BITS:
-        for i in MASKS:
-            if not (i & k):
-                Q[i] -= Q[i+k]
-    return Q
-
-
-def verify(P,Q,nodes,mu,nu,eta,omitted,f,g):
-    if omitted in (RAW, ONES):
-        need(Q[0] == 0 and sum(P) == sum(Q))
-    Q[0] = F(0)
-    for law,forbidden in ((P,f),(Q,g)):
-        need({i for i in MASKS if law[i] <= 0} == set(forbidden) | {0})
-        need(all(law[i]==0 for i in set(forbidden) | {0}))
-    raw_p,raw_q = forward(P,nodes,mu),forward(Q,nodes,nu)
-    need(raw_p[1:15] == raw_q[1:15] and raw_q[15]-raw_p[15] == eta)
-    need(restrict(raw_p,omitted) == restrict(raw_q,omitted))
-    return min(law[i] for law in (normalise(P),normalise(Q)) for i in PAIRS if law[i])
-
-
-def split(m,z,order,omitted):
-    nodes,mu,nu,N,D,w = survival(m,z,order)
-    a = D[3]-D[2]
-    kap = D[4]-2*D[3]+D[2]
-    need(a > 0 and kap > 0)
-    P = [F(0)]*16
-    for i in (*BITS,7,11,13):
-        P[i] = z
-    P[14] = F(1)
-    P[15] = z if omitted==BOTH else F(1, 1 if order==1 else 4)
-    C = a/2 - kap*P[15] if omitted==BOTH else F(0)
-    P[10] = P[12] = (a*(1+z) - kap*P[15] - C)/D[2]
-    if order == 1 and omitted != BOTH:
-        k,h = [(D[j]-1)/(D[2]-1) for j in (3,4)]
-        B = (k-3)*(1+3*z)+(4*k-6-h)
-        P[3] = P[6] = B/2 - P[10]
-    else:
-        P[3] = P[6] = z
-    L = 1/N[2] - 2/N[3] + 1/N[4]
-    eta = C/L
-    need(L>0 and (omitted != BOTH or eta>0))
-    Q = transformed(P,D,N,eta)
-    need(Q[5] == Q[9] == kap*P[15]+C-2*a*z)
-    need(Q[10] == Q[12] == 0)
-    val = verify(P,Q,nodes,mu,nu,eta,omitted,LEFT,RIGHT)
-    need(val == min(P[10]/sum(P),Q[5]/sum(Q)))
-    return val/w**(order+1)
-
-
-def root(m,z):
-    nodes,mu,nu,N,D,w = survival(m,z,2,True)
-    a = D[3]-1
-    b = (D[4]-1)/a - 2
-    P = [F(0)]*16
-    for i in (*BITS,3,12,15):
-        P[i] = z
-    P[7] = P[11] = P[13] = b*z/2
-    P[14] = F(1)
-    Q = transformed(P,D,N)
-    need(Q[5] == Q[9] == 0 and Q[6] == Q[10] == -a*(1-b*z/2))
-    val = verify(P,Q,nodes,mu,nu,F(0),ZERO,BALANCED,LEFT)
-    need(val == Q[6]/sum(Q))
-    return val/w**3
-
-
-if __name__ == "__main__":
-    check_trees()
-    means = F(1,10), F(1,2), F(9,10)
-    print("z : mean split raw; mean split both; two-moment root zero;"
-          " two-moment split zero; two-moment split both")
-    for denominator in (32,100,1000,10000,10**6):
-        z = F(1,denominator)
-        values = []
-        for m in means:
-            raw = split(m,z,1,RAW)
-            need(split(m,z,1,ZERO) == split(m,z,1,ONES) == raw)
-            row = (raw,split(m,z,1,BOTH),root(m,z),split(m,z,2,ZERO),split(m,z,2,BOTH))
-            if denominator == 10**6:
-                limits = (F(1,8), F(1,4), F(1,16), F(1,40), F(1,32))
-                need(all(abs(v-l) < F(1,10000) for v,l in zip(row,limits)))
-            values.append(row)
-        print(f"1/{denominator}: " + " ".join(f"{float(v):.8f}" for v in values[1]))
-    print("All 15 signatures and 105 rational channel/filter checks passed.")
-```
-
-</details>
-
-<details>
-<summary>Copy check_one_filter.py</summary>
-
-```python
-"""Sharp quartic collision with only 1111 deleted. Exact arithmetic, stdlib 3.10+."""
-from fractions import Fraction as Q
-from math import isqrt
-
-MASK = range(16)
-BITS = (1, 2, 4, 8)
-PAIRS = (3, 5, 6, 9, 10, 12)
-
-
-def require(b):
-    if not b:
-        raise ArithmeticError("one-filter check failed")
-
-
-def normalise(p):
-    require(min(p) >= 0 and sum(p) > 0)
-    return tuple(Q(x, sum(p)) for x in p)
-
-
-def sqrt_floor(x, D):
-    return Q(isqrt((x.numerator * D * D) // x.denominator), D)
-
-
-def moments(nodes, weights):
-    return [sum(r**j * p for r,p in zip(nodes,weights)) for j in range(5)]
-
-
-def forward(p, nodes, weights):
-    # Direct summation over rates, latent masks and retained bits.
-    out = [sum(w*p[x]*(r**y.bit_count())*((1-r)**(x^y).bit_count())
-               for r,w in zip(nodes,weights) for x in MASK if y & x == y) for y in MASK]
-    require(sum(out)==1 and min(out) >= 0)
-    return out
-
-
-def invert_up(v):
-    out = list(v)
-    for k in BITS:
-        for i in MASK:
-            if not (i & k):
-                out[i] -= out[i|k]
-    return out
-
-
-def certificate(m, index, split):
-    # Rational approximants of two limiting positive square roots.
-    z = Q(1,index)
-    w = z*z
-    b = sqrt_floor(Q(1,8), index*index)
-    t = Q(1,4)-b*b
-    a0 = (1-m)**(-2)-1
-    F = sqrt_floor((a0+Q(split,2))/2, index*index)
-    d = Q(1,2) if split else 2*z
-    require(0 < b < Q(1,2) and F>0 and z<Q(1,4))
-    offsets = (-Q(1,2),-b,Q(0),b,Q(1,2))
-    nodes = [m*(1+w*x) for x in offsets]
-    require(0 < min(nodes) < max(nodes) < 1 and max(nodes)-min(nodes)==w*m)
-    hi = [2*b*b, 0, 1-4*b*b, 0, 2*b*b]
-    lo = [0, Q(1,2), 0, Q(1,2), 0]
-    nu = [z*h+(1-z)*l for h,l in zip(hi,lo)]
-    N = moments(nodes,nu)
-    n3, n4 = N[3]/m**3,N[4]/m**4
-    H = invert_up([1/N[j.bit_count()] for j in MASK])
-    require(H[0]>0 and all(H[i]==H[3] for i in PAIRS))
-    a = H[3]/H[0]-1
-    require(a>0)
-    h = (1-2*z)*b*b*t
-    u = a*F*h*w**4 / (n4*(a+2*F+d) + 4*a*F*(n4-n3))
-    s = u*n3/(t*w**3)
-    odd = [-1,1/(2*b),0,-1/(2*b),1]
-    mu = [(1-z)*j + z*k + s*e for j,k,e in zip(hi,lo,odd)]
-    M = moments(nodes,mu)
-    require(min(mu+nu)>0 and M[:3]==N[:3] and M[0]==1 and M[1]==m)
-    require(M[3]/N[3]-1==u>0)
-    v = M[4]/N[4]-1
-    require((v-4*u)*a*F == u*(a+2*F+d))
-    require(moments(offsets,mu)[4]-moments(offsets,nu)[4] == h)
-    p = [Q(0)]*16
-    for bit in BITS:
-        p[bit]=p[15^bit]=z
-    p[15]=F
-    p[14 if split else 13]=1-3*z
-    if split:
-        p[3]=p[10]=z
-        p[6]=p[12]=u*(d-2*z)
-        f1,f2 = {5,9},{6,12}
-    else:
-        p[3]=p[12]=z
-        f1,f2 = {5,6,9,10},{5,9}
-    up = [sum(p[j] for j in MASK if j&i==i) for i in MASK]
-    ratios = [x/y for x,y in zip(M,N)]
-    R = invert_up([ratios[i.bit_count()]*up[i] for i in MASK])
-    q = [x-R[0]*h0/H[0] for x,h0 in zip(R,H)]
-    for i in PAIRS:
-        C = sum(p[15^k] for k in BITS if i&k)
-        require(q[i]-p[i]==u*(C-d))
-    p,q = normalise(p),normalise(q)
-    require({i for i in MASK if p[i]==0}==f1|{0})
-    require({i for i in MASK if q[i]==0}==f2|{0})
-    split1 = {i for i in PAIRS if i not in f1 and (15^i) not in f1}
-    split2 = {i for i in PAIRS if i not in f2 and (15^i) not in f2}
-    require(len(split1)==len(split2)==2 and (split1!=split2)==split)
-    y1=forward(p,nodes,mu)
-    y2=forward(q,nodes,nu)
-    require(y1[15]!=y2[15] and normalise(y1[:15])==normalise(y2[:15]))
-    floor = min(r[i] for r in (p,q) for i in PAIRS if r[i])
-    return floor/w**4
-
-
-def main():
-    for m in (Q(1,5),Q(1,2),Q(3,4),Q(9,10)):
-        a0=(1-m)**(-2)-1
-        for split in (False,True):
-            vals=[certificate(m,k,split) for k in (64,256,1024,4096)]
-            lim=float(a0)/(64*(1+int(split))*(float(a0+Q(split,2))**.5+2**.5)**2)
-            print(m, "split" if split else "root",
-                  [round(float(v),10) for v in vals],"limit",round(lim,10))
-    print("32 collisions: exact first two moments, full support and 15-mask conditional laws.")
-
-
-if __name__=="__main__":
-    main()
-```
-
-</details>
+* [check_width_moments.py](https://github.com/j-a-martins/left-to-solve-biology/blob/74adb7b816734777d00a8caa347577bfd57fb7c3/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md?plain=1#L2097-L2288), SHA-256 `42f8ef0b4b0563848653598942ccd3332e0f0fc46e6909e3f500294e80e2cd22`.
+* [check_one_filter.py](https://github.com/j-a-martins/left-to-solve-biology/blob/74adb7b816734777d00a8caa347577bfd57fb7c3/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md?plain=1#L2297-L2418), SHA-256 `0b640de3dec0af091294ec1b4438d3fc58be2982f54b87899230dcb78f706648`.
 
 
 ### More leaves can remove the rare-singleton obstacle: seven-coordinate validation
@@ -7688,3 +6893,419 @@ For any illegal quartet with i,j positive and k,l absent, relabel so i,k lie in 
 **Sharp stability order.** For nonempty laws let δ be the largest error of an exact cell through triples. Each F costs at most (n−1)δ, so every forbidden quartet event under Q has probability at most 2(n−1)δ. At a cherry deletion, fix a mismatch orientation i positive and k absent. List the m outside bits in successive sibling levels toward the root. On a legal mismatch they form a prefix of ones. The interpolation vector (1−y₁,y₁−y₂,…,y_m) is one-hot for prefixes. Its distance from the true unit vector is at most four times the number of rises 0→1; each rise with this mismatch is a forbidden quartet. Comparing expectations of the mismatch-weighted interpolation costs at most 2mδ (differences of triple cells), plus 8(m−1)(n−1)δ for the residual. Copy k to reconstruct i by default and correct the two mismatch measures. Summing both orientations over deletions yields TV(P,Q)≤8n³δ.
 
 For sharpness let root sides A,B have sizes a,b≥2 and full set F. Normalize by 2ab. P puts units on A−i and B−j, plus b−1 units on each F−i (i∈A) and a−1 on each F−j (j∈B). Q puts units on all cross-hole F−{i,j}, a−1 at A, b−1 at B, (a−1)(b−1) at F and one unit spread uniformly over positive singletons. Replacing the latter unit by an empty atom makes all triple moments identical by inclusion–exclusion; with singletons instead, the max cell error is 3/(2ab n). A candidate tree can permit at most n−1 of the cross-hole pairs (the omitted leaves are a cherry or include a singleton child of the root). Q is at least (ab−n+1)/(2ab) from every legal law. For balanced A,B the ratio is of order n³. This is a deterministic modulus, not a population survey, runtime claim or finite-sample minimax bound. The general facial criterion is prior work ([Montúfar 2013, Lemma 7](https://www.kybernetika.cz/content/2013/1/23/paper.pdf#page=7)); this is the tree-specific cubic witness.
+
+## Sharp constants for triple comparisons
+
+There are three different comparisons. With exact triples the excess empty mass bounds distance to the **given** law. With inexact triples and nonempty words, distance to that law has worst-case leading coefficient 1/2 on the cubic scale; distance to the **nearest** one-tree law has coefficient 1/4. Requiring both laws on the **same** tree gives a smaller, shape-dependent order. These are deterministic probability inequalities, not clinical or sampling guarantees.
+
+The [pruning score above](#when-raw-triples-exclude-a-non-tree-rival) is a cherry-tree union bound: reverse the deletion order and attach each new leaf to the pair used to charge it ([Bukszár and Prékopa, Theorem 2, (9)](https://doi.org/10.1287/moor.26.1.174.10596)). Here we use equality on compatible words and average those scores to control a signed interpolant. See also the [earlier interpolation and identifiability comparisons](#latent-law-recovery-from-raw-triples).
+
+### Exact triples and empty mass
+
+Here n counts leaves. A legal set of ones is empty, a clade, or a clade minus one proper subclade. For a law P supported on one rooted binary tree T and any Boolean law Q matching its labelled marginals through triples, put γ=Q(∅)−P(∅). For any T on n≥4 leaves the **exact** maximum of TV(P,Q)/γ for γ>0 is k(T), the maximum of:
+
+* 2ab at any subtree whose two children have a,b≥2 leaves;
+* 4(m−2) at any subtree of size m≥4 with a singleton child and a second child itself having a singleton child.
+
+Set an empty maximum to 0. The universal maximum is 2⌊n²/4⌋. Moreover γ≥0, with equality only if P=Q. For n≤3 the input marginals already determine the law.
+
+**Attainment.** For the first score take the two child sets A,B; for the second take A to be the two singleton side branches, B the remaining m−2 leaves. Set all external bits to zero. Write
+
+    ν_A = Σ_{i∈A} δ_{A\{i}} − (a−1)δ_A − δ_∅.
+
+Define ν_B analogously. The product ν_A⊗ν_B kills all moments through three since each factor kills constants and linear moments. Its positive and negative parts both have mass 2ab. Normalize them as Q and P respectively. The negative atoms are A or B minus one leaf (singletons for a size-two group), and the whole subtree minus one leaf; all are legal. Thus TV=1 and γ=1/(2ab).
+
+**Upper bound.** Write ||·|| for half ℓ₁; a zero-mass signed measure has norm its positive mass. Denote empty/full point masses by 0_A,1_A and H_A=1_A−0_A. At a node T=A∨B, let the restricted patterns be u,v with fractions of ones p,q, fractions of zeros r,s and sizes a,b. At a leaf put M=R=δ_x. Recursively define mass-one signed interpolants:
+
+    M_T = M_A⊗1_B + 1_A⊗M_B − 1_T + rs H_A⊗H_B,
+    R_T = R_A⊗0_B + 0_A⊗R_B − 0_T
+          + q(M_A−0_A)⊗H_B + p H_A⊗(M_B−0_B) − pq H_A⊗H_B.
+
+M has degree ≤2 and equals δ_x for empty or single-clade zeros. R has degree ≤3 and is exact on all legal words: an empty child reduces to the other child, while meeting both children requires full gain. Define
+
+    L=δ_x−R, E=δ_x−M, D=R−M, g=1_{x empty}−R(∅), b_T=M_T(∅).
+
+Here b_T=rs (zero bit on leaves). If one child is empty, g_T equals g on the other; otherwise g_T=g_A+g_B+rs+q b_A+p b_B. In particular g≥0. Write h(T)=k(leaf∨T); then k(T)≥h(A),h(B), since the extra potential score 4(a−1) is realized for a singleton sibling or dominated by 2ab otherwise. Prove simultaneously
+
+    ||L_T||≤k(T)g_T,       ||E_T||+||D_T||≤h(T)(g_T+b_T).            (*)
+
+Set S_A=δ_u−0_A−pH_A, C_A=M_A−0_A−pH_A, c_A=||C_A||. For z=ar≥1 zeros,
+
+    c_A ≤ min(2z−1,a−1−b_A),     b_A≤(z−1)/(a−1)  (a≥2).
+
+Indeed M_A(A\G)=b_G−b_parent(G) for clades G (root parent contribution zero). Its full coefficient 1−z+Σ_internal b_G≤p by induction using b_G≤either child zero fraction. Its empty coefficient b_A≤r. Thus positive C_A coefficients can occur only on complements of proper clades: at most z zero leaves and z−1 splits spanning zeros. At a sibling pair with zero fractions t₁,t₂ the total positive contribution is ≤t₁+t₂−2t₁t₂≤1−t₁t₂. Finally if both child zero counts z₁,z₂ are positive, z−a b_A=z₁(1−t₂)+z₂(1−t₁)≥1−b_A; otherwise b_A=0.
+
+For the first bound of (*) use
+
+    L_T = L_A⊗0_B + 0_A⊗L_B + q E_A⊗H_B + p H_A⊗E_B + S_A⊗S_B.
+
+The induction starts with zero errors at leaves. The A terms cost ≤(1−q)k(A)g_A+q h(A)(g_A+b_A) by grouping L_A−qE_A=(1−q)L_A−qD_A; similarly B. If both children are partial (neither empty nor full), the last tensor costs 2≤k(T)rs; otherwise zero. Empty-child reduction is immediate.
+
+For the second bound use
+
+    D_T = D_A⊗0_B + 0_A⊗D_B − s C_A⊗H_B − r H_A⊗C_B,
+    E_T = E_A⊗1_B + 1_A⊗E_B + (δ_u−1_A)⊗(δ_v−1_B) − rsH_A⊗H_B.
+
+If A is full and B nonempty, E_T=1_A⊗E_B and D_T=0_A⊗D_B, while g_T+b_T=g_B+b_B. If A is empty and B partial, M_T(full)≤0 and its positive mass is ≤1+c_B≤2bs: coefficients at ∅,B,A are s,1−s,b_B−s, and other positives come from B's proper clades. Hence 2||E_T||+||L_T||≤4bs+k(B)g_B≤h(T)(s+g_B); h(T)≥4b by either score. Constant children together give zero error.
+
+When both are partial, the last two E terms together cost 2+rs. Set a≥b by symmetry, K=h(T), h_a=h(A), h_b=h(B), z=ar. Since K≥h_a,h_b, subtracting the child bounds in (*) leaves the following sufficient inequality J≤W (for a=b=2 use cancellation instead):
+
+    J = 2+rs+2s c_A+2r c_B,
+    W = 2Krs−(h_a−K(1−s))₊ b_A−(h_b−K(1−r))₊ b_B.                (1)
+
+**Case b≥3.**
+
+Set X=1/r∈[1,a], Y=1/s∈[1,b]. Since (h_a−K(1−s))_+ ≤s h_a, (1) gives
+
+    W/(rs) ≥ 2K − h_a(a−X)/(a−1) − h_b(b−Y)/(b−1).
+    J/(rs) ≤ 2XY−2X−2Y+4(a+b)+1,
+
+using the base bound c_A≤2z−1 and its analogue. Their difference is bilinear, hence it suffices to check corners. On X=1 or Y=1 the right-hand expression is constant while the left-hand expression is increasing, so only (1,1) and (a,b) matter. At (a,b) use 2K≥4ab≥2ab+2(a+b)+1.
+
+At (1,1) it is enough to check
+
+    2K−h_a−h_b ≥4(a+b)−1.
+
+For t≥3 put U(t)=max(4(t−1),t²/2), so h_a≤U(a), h_b≤U(b)≤b². If a≥4b, then 2K−h_a−h_b ≥2ab−b² and the claimed inequality follows from 7b²−20b+1≥0. For b≤a≤4b, the lower bound 4ab−U(a)−U(b)−4(a+b)+1 is concave in a; at a=4b it is again ≥7b²−20b+1, and at a=b it is nonnegative for b≥4. For b=3 on [4,12] it is ≥0 at both endpoints as well. If a=b=3, the actual rectangle is [3/2,3]² with K≥18 and h_a,h_b≤8: at its four corners the differences are at least 1/2,5,5,5 respectively.
+
+**Case b=2.**
+
+Here h_b=0, s=1/2, c_B=1. The target J≤W is implied by
+
+    2 + (5/2)r + c_A ≤ 4z − 2a b_A,                          (2)
+
+using K≥4a, h_a≤K. For a≥3 the following verifies (2) except two small cases where the stronger (1) is used.
+
+* If b_A=0, use c_A≤2z−1; for z=1 use a≥3, and for z≥2 the result is immediate.
+* If 2z−a≥2, use c_A≤a−1−b_A and z−a b_A≥1−b_A. It is enough that 2z−a+1≥(7/2)r. This is immediate when 2z−a≥3, and for difference 2 use r=1/2+1/a≤3/4.
+* Otherwise b_A>0, 2z−a≤1. Since the root split spans zeros, the count of candidate positive proper clades is ≤2z−2. If neither child of A is entirely zero, z_i≥1 and 1−t_i≥1/(z_i+1); hence
+      z−a b_A ≥ z₁/(z₂+1)+z₂/(z₁+1) ≥ 2z/(z+2) ≥ 2r,
+  using a≥z+2. This suffices with c_A≤2z−2.
+* If a child is entirely zero, its corresponding proper-clade coefficient is 1−b_A, so c_A≤2z−2−b_A. With z−a b_A≥1−b_A, (2) follows for r≤4/7. The remaining possibilities are (a,z)=(3,2) or (5,3): h_a≤4a−2 by U(a), so (1) gives the right-hand side 4z−(2a−2)b_A instead; (a−1)b_A≤z−1 and (5/2)r≤2 finish the check.
+
+Finally if a=b=2, then b_A=b_B=g_A=g_B=0, C_A=S_A, C_B=S_B. In the D identity the two terms cancel at (A,∅),(∅,B), giving ||D_T||=3/2; ||E_T||=9/4. The sum 15/4 is ≤ K·2rs=4. This finishes the induction.
+
+Taking expectations, E_Q R=E_P R=P since R is cubic and exact on the legal support. Thus E_Q g=γ and TV(P,Q)≤E_Q||L||≤k(T)γ. The construction above proves sharpness.
+
+### Inexact triples and distance to a given law
+
+P is supported on legal words of one rooted binary tree T, Q need not be supported on any tree. Let δ be the maximum absolute discrepancy of any cell of any labelled marginal through order three, γ=Q(∅)−P(∅), and n≥4.
+
+**Theorem.** With k(T) the exact empty-gap constant of the preceding proof, put
+
+    J(T) = n + 6 Σ_{internal v} (|v|−1) ≤ 3n²−2n.
+
+Then
+
+    TV(P,Q) ≤ k(T)[γ+(n−2)δ] + J(T)δ.
+
+For nonempty laws (zero empty mass) let Λ(T)=sup TV(P,Q)/δ over δ>0. Then
+
+    (n−2)k(T) ≤ Λ(T) ≤ (n−2)k(T)+J(T).
+
+In particular for the supremum Λ_n over all trees, for n≥6,
+
+    (n−2)·2⌊n²/4⌋ + n ≤ Λ_n ≤ (n−2)·2⌊n²/4⌋ +3n²−2n.
+
+Thus Λ_n/n³ → 1/2. Under a known common nonsingular binary channel, with raw marginal cells through three and conditional product structure through three, the same displayed bounds for Λ(T),Λ_n hold after division by |λ|³. No recovery of unlogged tables is assumed.
+
+#### Cost of the empty score
+
+Let r_v be the fraction of zeros in the subtree at v. For leaves put b_v=r_v; at internal v put b_v=r_left r_right. Let sib(v) be the sibling of v. From the R recursion, including empty inputs,
+
+    R_T(∅) = R_A(∅)+R_B(∅)−rs−q b_A−p b_B
+           = b_T − Σ_{internal v≠root}(r_v−b_v) r_sib(v).
+
+The second identity follows by telescoping downward (r_leaf−b_leaf=0). Equivalently assign a representative to each node, bottom-up, choosing a child’s representative independently with probability proportional to the child size. Every representative is uniform in its subtree. When merging a non-root internal node v by a cherry deletion, keep its chosen representative and take the sibling subtree’s chosen representative as witness. This leaf is still present in bottom-up order. Charge 1 if the dropped representative is positive and the kept one and witness are zero. The expected charge is (r_v−b_v)r_sib(v), because the kept zero probability is r_v, both child representatives are zero with probability b_v, and sibling choices are independent. Finish with the OR of the last two representatives, of mean 1−b_T. If F is this random total,
+
+    g_T(x) = E_orders F(x) − 1_{x nonempty}.
+
+Each order uses n−2 triple cells and one minus a pair-zero cell. Combining its last charge with the final OR gives a three-bit OR; for n≥3 the cost even drops to (n−2)δ. As g_T is zero on P's support, 0≤E_Q g_T≤γ+(n−2)δ. This expectation is for the original laws; no assumption on projected empty masses is needed.
+
+#### Cost of the interpolant
+
+Both R and M are signed mass-one measures; use half ℓ₁ even before applying expectations. Write Δf=E_Q f−E_P f. At a leaf ||ΔR||≤δ. At an internal node the child terms R_A⊗0_B and 0_A⊗R_B preserve the child norms. Combine the other pattern-dependent terms as
+
+    (1−rs)H_A⊗H_B + q(M_A−1_A)⊗H_B + p H_A⊗(M_B−1_B).
+
+The first costs ≤2δ because rs is an average of pair-zero cells and ||H_A⊗H_B||=2. Expanding M_A−1_A down the tree gives one negative zero-bit term multiplied by H_i per leaf i, and one b_G H_left⊗H_right per internal G; outside the corresponding subtree tensor all factors with full-pattern point masses. The factor q uses only B, so each scalar coefficient after multiplication is an average of marginal cells of order ≤3. Thus the second term costs at most [2a+4(a−1)]δ; the third costs [2b+4(b−1)]δ. Local total 6(a+b−1)δ. Summing proves ||ΔR_T||≤J(T)δ. The bound Σ(|v|−1)≤n(n−1)/2 follows by induction, with slack (a−1)(b−1) at a root split.
+
+As E_P R=P and ||δ_x−R(x)||≤k(T)g_T(x), the triangle inequality gives TV(P,Q)≤k(T)E_Q g_T+||ΔR_T||. This proves the upper bound.
+
+#### Removing the empty atom
+
+Take the maximizing local trade ν_A⊗ν_B of the exact theorem, extended by zeros to all n coordinates. Write U=A∪B, m=|U|, a=|A|, b=|B|, and F for the full ambient set of n coordinates. The unnormalized positive and negative parts Q′,P′ each have mass k(T)=2ab; Q′ has one empty unit. Subtract this unit from Q′ and add instead to Q′ the positive part of
+
+    C = δ_F + [Σ_{i∈F} δ_{ {i} } − Σ_{i∈F} δ_{F\{i}}]/(n−2).
+
+Add the negative part (taken positively) to P′. All added P′ atoms are legal; both measures are now nonempty with common mass D=k(T)+n/(n−2). Normalize. The repair C has mass 1. Its inclusion moment on t distinct coordinates, 1≤t≤3, is 1+[1_{t=1}−(n−t)]/(n−2), hence 0,0,1/(n−2), respectively. Consequently all cells of order one and two still agree; all triple-cell differences have alternating sign and common absolute value
+
+    δ = 1/[(n−2)D].
+
+The original Jordan parts were disjoint. The only possible overlaps after repair are local size-two-side one-hole atoms (singletons), and the atom U if m=n−1, which equals one added ambient complement. Each overlap has mass 1/(n−2) before normalization. Thus with d=2·1_{a=2}+2·1_{b=2}+1_{m=n−1}≤min(n,5),
+
+    TV(P,Q)=1−d/[(n−2)D],    TV(P,Q)/δ=(n−2)k(T)+n−d.
+
+For a balanced root with n≥6 both sides have ≥3 leaves and m=n, so d=0 and TV=1 exactly. This is separation from the prescribed reference law; it is not the distance to the nearest tree-supported law.
+
+#### Raw-cell transfer
+
+Suppose α=Pr(Y=0|X=1), β=Pr(Y=1|X=0), λ=1−α−β≠0, with these same rates and conditional products through triples given the whole input, and no loss of raw-table information. In bit order 0,1 the inverse-channel rows are ((1−α),−α)/λ and (−β,1−β)/λ. Each has ℓ₁ norm 1/|λ|. Tensoring through triples gives latent δ≤δ_raw/|λ|³, with no additional cell-to-TV factor. On the repair, all lower signed moments vanish. The sole triple contrast therefore multiplies by λ³, giving δ_raw=|λ|³δ exactly. The condition-number limit 1/2 holds after scaling by |λ|³, uniformly across all such common nonsingular rates.
+
+### Distance to the nearest model
+
+For nonempty laws put d(Q)=min_S Q(illegal on S), over all rooted binary trees. This is the least TV distance to a nonempty one-tree law: move each illegal atom onto a legal word. Put H=⌊n²/4⌋. Then
+
+    d(Q) ≤ (n−2)Hδ,     with optimal coefficient for n≥6.
+
+Indeed every illegal word pays g_T≥1/H. An illegal child passes on its bound by the recursion. Two partial children contribute rs≥1/(ab). With one full child and a legal partial child B, illegality requires the missing leaves of B to span B. Otherwise its positives meet both sides of B, forcing its missing set to be one loss clade. Thus b_B≥1/H by the child split, and likewise on the other side. The averaged score gives the claim.
+
+For equality take the balanced repaired example, a,b≥3. Mix both P,Q with the same uniform distribution on the n anchors A minus i and B minus j, retaining fraction t=1/(n+1) of each original law. The displayed tree misses exactly t ab/D in cross-holes; all its other atoms are legal. Any tree admitting even one F minus {i,j}, i in A and j in B, has a cherry i,j or a singleton root child i or j: either the gain spans the root and the missing pair is a clade, or an entire root side lies in the pair. In the cherry case each admitted anchor A minus u with u≠i forces gain (A minus u)∪{j}, since the loss removing j must spare i. With singleton root child i it forces loss B∪{u}. Two choices of u give crossing clades in either case; j is symmetric. Such a tree misses an anchor of mass at least (1−t)/n=t, which is more than t ab/D. The cell error is t/[(n−2)D], so the ratio equals (n−2)H. The same raw-cell scaling applies. If ρ is the infimum of raw cell discrepancies to nonempty one-tree laws under that channel, then ρ≤d(Q)≤(n−2)Hρ/|λ|³. The first inequality follows by contracting event probabilities under the common channel. The same example forces equality in the upper bound. This asserts neither efficient search nor sampling coverage.
+
+### Two laws on the same tree
+
+For n≥2 let S=Σ_internal v (|v|−1), W=Σ_internal v (depth(v)−2)₊, with root depth 0. For the supremum of TV/δ over nonempty laws on the very same T,
+
+    max(3W,⌊n/2⌋/3) ≤ Λ_same(T) ≤ n+6S ≤ 6W+19n−18.
+
+The interpolant has no residual on either support, and S=Σ_internal v (depth(v)+1) counts internal ancestor–descendant pairs including equality, hence S≤W+3(n−1). Balanced signs on 2⌊n/2⌋ singleton words give half ℓ₁ equal to ⌊n/2⌋ with cell discrepancies at most three before normalizing the two parts.
+
+For each of the W internal pairs V,D with D at least three edges below V, let A be the child of V containing D, B the other child, and I,J the children of D. Fix A minus D positive and everything outside V zero. Toggle whole blocks B,I,J. Give each word sign (−1) to the power depth(V)+depth(D)+number of omitted blocks. All eight words are legal: A minus D spans A, so the gain G is A or V, and the loss L is empty, D, I or J. The six nonempty-loss contributions have sign (−1) to the power depth(G)+depth(L). Both G and nonempty L are intrinsic to the word, so overlaps reinforce. The signed sum has half ℓ₁ at least 3W. Marginals through pairs vanish, and a triple contrast requires one leaf from each block; its two LCAs identify V,D, giving absolute cell discrepancy at most one. Normalization preserves the ratio. This proves uniform order Θ(S): Θ(n log n) for balanced trees versus Θ(n²) for combs. It does not settle two different promised trees.
+
+### Finite checks for the sharp bounds
+
+These checks exercise the interpolants and the repaired tensors on synthetic Boolean words. The third replay enumerates every labelled rooted binary tree on six, seven and eight leaves. The proofs, including the same-tree corollary, do not rely on these finite ranges.
+
+<details>
+<summary>Fixed-tree induction</summary>
+
+Save as `face_sharp_tree_replay.cjs` and run `node face_sharp_tree_replay.cjs` (Node 24, no packages). Expect 192 shapes, 131,726 words, 874,826 recursive checks and 2,873 tight illegal words.
+
+```js
+let shapes=[[],["x"]];for(let n=2;n<=10;n++){let r=[];for(let i=1;i<=n/2;i++)for(let a of shapes[i])for(let b of shapes[n-i])if(2*i<n||a<=b)r.push("["+a+","+b+"]");shapes.push(r)}
+function assert(x,reason="?"){if(!x)throw new Error(reason)}
+const lb=m=>m&-m, one=m=>m>0&&(m&(m-1))===0, has=(m,b)=>(m&b)===b
+function* bits(m){for(;m;m^=lb(m))yield lb(m)}
+function* pairs(m){while(m){const i=lb(m);m^=i;for(const j of bits(m))yield [i,j]}}
+
+let totals={shapes:0,lawful:0,unlawful:0,words:0,interval_checks:0,degree:0,lowSlack:1e10,tight:0}
+const K=n=>2*Math.floor(n*n/4),scale=2520**3;
+let singles=[];
+let Mmap=(A,x,w)=>{if(!w)return;assert(Number.isSafeInteger(w),"not integer");const v=(A.get(x)||0)+w;if(v)A.set(x,v);else A.delete(x)};
+let norm=A=>{let s=0,pos=0;for(let v of A.values()){s+=v;if(v>0)pos+=v}assert(s===0,"sum");return pos};
+for(let n=1;n<=10;n++){
+ let F=(1<<n)-1;
+ for(let expr of shapes[n]){
+  totals.shapes++;
+  let idx=0,M=JSON.parse(expr.replaceAll("x",()=>1<<idx++));
+  let c=new Map(),D=[],legal=new Set([0]); 
+  function parse(t){if(typeof t==="number"){D.push(t);return t}let a=parse(t[0]),b=parse(t[1]),m=a|b;c.set(m,[a,b]);D.push(m);return m}
+  parse(M);
+  for(const a of D){legal.add(a);for(const b of D)if(has(a,b))legal.add(a^b)}
+  
+  let caps=new Map();
+  function cap(V){if(caps.has(V))return caps.get(V);
+    if(one(V))return [0,0];let [A,B]=c.get(V),a=[...bits(A)].length,b=[...bits(B)].length;
+    let K=Math.max(cap(A)[1],cap(B)[1],a>1&&b>1?2*a*b:0);
+    let Kp=Math.max(K,a+b>=3&&Math.min(a,b)===1?4*(a+b-1):0);caps.set(V,[K,Kp]);return [K,Kp]
+  }
+  function solve(V,x){
+    let vm=new Map(),vr=new Map();
+    if(x===0||x===V){vm.set(x,scale);vr.set(x,scale);return {V,x,a:[...bits(V)].length,i:[...bits(x)].length,vm,vr,g:0,b:x?0:scale}}
+    let [A,B]=c.get(V),l=solve(A,x&A),r=solve(B,x&B),a=l.a,b=r.a,m=a+b,i=l.i,j=r.i;
+    for(let [k,v]of l.vm)Mmap(vm,k|B,v);
+    for(let [k,v]of r.vm)Mmap(vm,k|A,v);
+    Mmap(vm,V,-scale);
+    let z=scale/(a*b)*(a-i)*(b-j);
+    for(let [k,v]of [[0,z],[A,-z],[B,-z],[V,z]])Mmap(vm,k,v);
+    for(let [k,v]of l.vr)Mmap(vr,k,v);
+    for(let [k,v]of r.vr)Mmap(vr,k,v);
+    Mmap(vr,0,-scale);
+    for(let [k,v]of [...l.vm,[0,-scale]]){Mmap(vr,k|B,v/b*j);Mmap(vr,k,-v/b*j)}
+    for(let [k,v]of [...r.vm,[0,-scale]]){Mmap(vr,k|A,v/a*i);Mmap(vr,k,-v/a*i)}
+    let pq=scale/(a*b)*i*j;
+    for(let [k,v]of [[0,-pq],[A,pq],[B,pq],[V,-pq]])Mmap(vr,k,v);
+    let g=-(vr.get(0)||0),e0=(vm.get(0)||0);
+    assert(e0===z,"b");
+    let formula=(i&&j)?l.g+r.g+z+l.b/b*j+r.b/a*i:l.g+r.g;assert(g===formula&&g>=0,"g");
+    let L=new Map(vr),E=new Map(vm),Diff=new Map(vr),C=new Map(vm);
+    Mmap(L,x,-scale);Mmap(E,x,-scale);for(let [k,v]of vm)Mmap(Diff,k,-v);
+    Mmap(C,0,-scale/m*(m-i-j));Mmap(C,V,-scale/m*(i+j));
+    assert(norm(C)<=(2*(m-i-j)-1)*scale,"C");
+    let L1=norm(L),E1=norm(E),D1=norm(Diff);
+    let [Ka,Kb]=cap(V); assert(L1<=Ka*g,"TV"+expr+" "+V+" "+x);assert(E1+D1<=Kb*(g+z),"ED"+expr+" "+V+" "+x);
+    if(V===F&&g>0){totals.lowSlack=Math.min(totals.lowSlack,(Ka*g-L1)/scale);if(Ka*g===L1)totals.tight++}
+    totals.interval_checks++;
+    return {V,x,a:m,i:i+j,vm,vr,g,b:z}
+  }
+  let arm=[];
+  for(let row=0;row<=F;row++){
+    totals.words++;let rep=solve(F,row);
+    let exact=rep.vr.size===1&&rep.vr.get(row)===scale;
+    assert(legal.has(row)===exact,"identity");
+    if(exact)totals.lawful++;else totals.unlawful++;
+    if(n<=8)arm.push(rep);
+  }
+  if(n<=8){
+   for(let p of ["vm","vr"])for(let j of legal){
+      let poly=new Float64Array(F+1);
+      for(let i=0;i<=F;i++)poly[i]=arm[i][p].get(j)||0;
+      for(let b=1;b<=F;b*=2)for(let r=0;r<=F;r+=2*b)for(let i=r;i<r+b;i++)poly[i+b]-=poly[i];
+      for(let i=0;i<=F;i++)if(poly[i])assert([...bits(i)].length<=(p==="vm"?2:3),"poly");
+      totals.degree++;
+    }
+  }
+ }
+}
+console.log(totals)
+```
+
+</details>
+
+<details>
+<summary>Averaged score and repaired examples</summary>
+
+Save as `face_sharp_approx_replay.cjs` and run `node face_sharp_approx_replay.cjs` (Node 24, no packages). Expect 131,712 words, 616 local trades, 195 maximizers and 91,100 moment checks.
+
+```js
+let shapes=[[],["x"]];for(let n=2;n<=10;n++){let r=[];for(let i=1;i<=n/2;i++)for(let a of shapes[i])for(let b of shapes[n-i])if(2*i<n||a<=b)r.push("["+a+","+b+"]");shapes.push(r)}
+function assert(x,reason="?"){if(!x)throw new Error(reason)}
+const lb=m=>m&-m, one=m=>m>0&&(m&(m-1))===0, has=(m,b)=>(m&b)===b
+function* bits(m){for(;m;m^=lb(m))yield lb(m)}
+function* pairs(m){while(m){const i=lb(m);m^=i;for(const j of bits(m))yield [i,j]}}
+
+let totals={shapes:0,orderIdentity:0,localTrades:0,maximizers:0,disjointBalanced:0,momentChecks:0,channelChecks:0}
+const scale=2520**3, size=m=>{let n=0;while(m){m^=lb(m);n++}return n};
+for(let n=4;n<=10;n++){
+ let F=(1<<n)-1;
+ for(let expr of shapes[n]){
+  totals.shapes++;
+  let idx=0,M=JSON.parse(expr.replaceAll("x",()=>1<<idx++));
+  let c=new Map(),D=[],legal=new Set([0]),trades=[];
+  function parse(t){
+   if(typeof t==="number"){D.push(t);return t}
+   let a=parse(t[0]),b=parse(t[1]),m=a|b;c.set(m,[a,b]);D.push(m);
+   if(!one(a)&&!one(b))trades.push([a,b]);
+   else if(size(m)>=4){
+    let u=one(a)?a:b,R=m^u,[s,d]=c.get(R);
+    if(one(s)||one(d)){let x=u|(one(s)?s:d);trades.push([x,m^x])}
+   }
+   return m
+  }
+  parse(M);
+  for(const a of D){legal.add(a);for(const b of D)if(has(a,b))legal.add(a^b)}
+  let J=n+6*D.reduce((acc,t)=>acc+size(t)-1,0); assert(J<=3*n*n-2*n,"path length")
+  function cert(V,x){
+    let a=size(V),z=size(V&~x),f=scale/a*z;
+    if(one(V))return {a,z,f,b:f,R:f,charges:0};
+    let [A,B]=c.get(V),L=cert(A,x),R=cert(B,x);
+    let b=scale/(L.a*R.a)*L.z*R.z;
+    let r0=L.R+R.R-b-L.b/R.a*(R.a-R.z)-R.b/L.a*(L.a-L.z);
+    let charges=L.charges+R.charges+(L.f-L.b)/R.a*R.z+(R.f-R.b)/L.a*L.z;
+    assert(Number.isSafeInteger(r0)&&Number.isSafeInteger(charges)&&r0===b-charges,"averaged order identity");
+    return {a,z,f,b,R:r0,charges}
+  }
+  for(let x=0;x<=F;x++){
+   let t=cert(F,x),g=(x===0?scale:0)-t.R;
+   assert(g>=0&&(g===0)===legal.has(x),"separation");
+   totals.orderIdentity++;
+  }
+  let maxk=Math.max(...trades.map(([A,B])=>2*size(A)*size(B)));
+  for(let [A,B]of trades){
+    totals.localTrades++;
+    let a=size(A),b=size(B),U=A|B,m=a+b,k=2*a*b;
+    assert(a>=2&&b>=2&&k<=2*Math.floor(n*n/4),"local score");
+    if(k===maxk)totals.maximizers++;
+    const nu=A=>[...[...bits(A)].map(i=>[A^i,1]),[A,1-size(A)],[0,-1]];
+    let N=new Int32Array(F+1),P=new Int32Array(F+1);
+    for(let [i,u]of nu(A))for(let [j,v]of nu(B)){let val=u*v*(n-2);if(val<0)N[i|j]-=val;else P[i|j]+=val}
+    assert(P[0]===n-2&&!N[0],"empty amount");P[0]=0;
+    for(let i of bits(F)){P[i]++;N[F^i]++}P[F]+=n-2;
+    let delta=new Int32Array(F+1),tn=0,tp=0,overlap=0;
+    for(let x=0;x<=F;x++){
+      if(N[x])assert(legal.has(x)&&x,"lawful source");
+      delta[x]=P[x]-N[x];tn+=N[x];tp+=P[x];overlap+=Math.min(N[x],P[x]);
+    }
+    assert(tp===tn&&tn===(n-2)*k+n,"mass");
+    let d=2*(+(a===2)+ +(b===2))+(m===n-1);
+    assert(overlap===d&&d<=Math.min(n,5),"overlap");
+    if(n>=6&&m===n&&Math.abs(a-b)<=1){assert(overlap===0,"balanced");totals.disjointBalanced++}
+    for(let bit=1;bit<=F;bit*=2)for(let y=0;y<=F;y+=2*bit)for(let x=y;x<y+bit;x++)delta[x]+=delta[x+bit];
+    for(let s=0;s<=F;s++)if(size(s)<=3){assert(delta[s]===+(size(s)===3),"moments");totals.momentChecks++}
+    for(let [alpha,beta]of [[2,1],[8,7]])for(let y=0;y<8;y++){
+      let total=0;
+      for(let x=0;x<8;x++){
+        let weight=(-1)**(3-size(x));
+        for(let i of [1,2,4])weight*=x&i?(y&i?10-alpha:alpha):(y&i?beta:10-beta);
+        total+=weight
+      }
+      assert(total===(-1)**(3-size(y))*(10-alpha-beta)**3,"channel");
+      totals.channelChecks++;
+    }
+  }
+ }
+}
+console.log(totals)
+```
+
+</details>
+
+<details>
+<summary>Nearest model over all labelled trees</summary>
+
+Save as `nearest_anchor_replay.py` and run `python3 -IBS nearest_anchor_replay.py` (Python 3.10+ standard library). Expected best excluded integer masses for 6, 7 and 8 leaves: 36, 60 and 96.
+
+```python
+from functools import lru_cache
+from itertools import combinations
+@lru_cache(None)
+def trees(D):
+    if D.bit_count()==1: return ((D,),)
+    out=[]; L=D&-D; t=(D-1)&D
+    while t:
+        if t&L:
+            for a in trees(t):
+                for b in trees(D^t): out.append((D,)+a+b)
+        t=(t-1)&D
+    return tuple(out)
+def build(n):
+    a=n//2; b=n-a; F=(1<<n)-1; A=(1<<a)-1; B=F^A; I=[1<<i for i in range(a)]; J=[1<<j for j in range(a,n)]
+    M=(n-2)*2*a*b+n
+    P=[0]*(F+1); Q=[0]*(F+1)
+    def fac(C,U): return [(C^i,1) for i in U]+[(C,1-len(U)),(0,-1)]
+    for x,c in fac(A,I):
+        for y,d in fac(B,J):
+            (P if c*d<0 else Q)[x|y]+=abs(c*d)*(n-2)
+    Q[0]-=n-2
+    for i in I+J: Q[i]+=1;P[F^i]+=1
+    Q[F]+=n-2
+    assert min(Q)==min(P)==0 and not P[0] and not Q[0] and sum(P)==sum(Q)==M
+    anchors={A^i for i in I}|{B^j for j in J}; holes={F^i^j for i in I for j in J}
+    for x in anchors: P[x]+=M;Q[x]+=M
+    assert sum(P)==sum(Q)==M*(n+1)
+    # full cell replay, no moment transform
+    for k in (1,2,3):
+        for coords in combinations(range(n),k):
+            mask=sum(1<<j for j in coords); C={}
+            for x in range(F+1): C[x&mask]=C.get(x&mask,0)+Q[x]-P[x]
+            assert all(abs(v)==(k==3) for v in C.values())
+    nc=0; best=sum(Q); best2=sum(Q); nt=0; opp=0; worst=0
+    reach={x for x,v in enumerate(P) if v}
+    for clades in trees(F):
+        nt+=1
+        legal=set(clades)|{u^v for u in clades for v in clades if not v&~u}
+        nc+=reach<=legal
+        extra=len(holes&legal)
+        if extra:
+            assert anchors-legal
+            worst=max(worst,extra)
+            opp+=1
+        cost=sum(Q[x] for x in range(F+1) if Q[x] and x not in legal)
+        if extra: best2=min(cost,best2)
+        best=min(cost,best)
+    assert nc and best==(n-2)*a*b and best2>=M and worst<=n-1
+    print(n,nt,nc,opp,worst,best,best2,M,flush=True)
+for n in (6,7,8): build(n)
+```
+
+</details>
