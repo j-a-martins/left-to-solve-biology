@@ -7241,3 +7241,412 @@ if __name__ == "__main__":
     for n in range(9, 16):
         comb_lower(n)
 ```
+
+
+## Finite calibration and ambiguity
+
+**Statistical supplement, 14 December 2026.** An output word and a trial measuring an error rate are different observations. In the three-wise model, replacing a known rate by an independent estimate can cost fewer trials than the tree itself needs output words. An exact [five-leaf example](#one-law-three-splits) also distinguishes missing calibration from a false independence assumption.
+
+### What one pilot buys
+
+Take the [individual-rate models](#which-individual-error-rate-is-known) above. The nonempty inputs on a rooted binary tree are clades or clades minus proper subclades. Given the entire input $X$, any three bits of $Y$ have product law with means $\beta+\lambda X_i$, where $\lambda=1-\alpha-\beta\ge\kappa>0$. A floor $\varepsilon$ applies to **each legal projected exact pair** on every indicated restriction before error. In addition to $L$ iid outputs, observe $M$ independent uncensored Bernoulli trials of either $\alpha$ or $\beta$, preselected and independent of the outputs. Neither individual probability nor their sum is otherwise supplied.
+
+For fixed admissible $n$, $0<\kappa<1$, small $\varepsilon$ and error $0<\xi\le1/4$, the following are the simultaneous worst-case **orders for rooted recovery**, each count multiplied by $\log(1/\xi)$. Each is necessary even if the other count is unlimited.
+
+| Pilot | Other assumptions | $L$ | $M$ |
+|---|---|---:|---:|
+| Deletion $\alpha$ | $n\ge5$, raw outputs, no empty input, quartet floors | $\varepsilon^{-2}$ | $\varepsilon^{-2}$ |
+| Addition $\beta$ | $n\ge9$, empty allowed, four- and five-leaf floors, all nonconstant outputs retained, any fixed retention fractions for each global constant; $L$ counts retained draws | $\varepsilon^{-4}$ | $\varepsilon^{-2}$ |
+
+In particular, addition calibration need not match the quadratic output separation in absolute accuracy. We give sufficient constants, not practical minima. The fourth-power lower bound is for rooting and permits dependence beyond triples.
+
+#### 1. Intervals from calibration
+
+Obtain a lower endpoint $b$ with true target probability in $[b,b+\zeta]$. For example, clip the calibration mean minus $\zeta/2$ to $[0,1-\kappa]$. Hoeffding gives failure probability at most $\xi/2$ for
+$$
+ M\ge 2\zeta^{-2}\log(4/\xi).
+$$
+For the respective output tolerance $\tau$, all empirical triple tables differ from population by at most $\tau$ in total variation with failure probability at most $\xi/2$ if
+$$
+ L\ge (2\tau^2)^{-1}\log\!\left(2^9\binom n3/\xi\right).
+$$
+Use one-sided Hoeffding on every event of every triple, including complements. The following arguments are deterministic on these two events.
+
+For deletion calibration use $\tau=\kappa^3\varepsilon/(12n)$ and $\zeta=\tau/3$. Compute the centered pair and triple products at $b$ in place of $\alpha$. Each population moment changes by at most $3\zeta$ by telescoping factors of magnitude at most one. Each empirical moment at $b$ adds at most $\tau$, since its oscillation is at most one. Thus the input to the [polygon decoder](#known-deletion-probability) is within its allowed moment box $\kappa^3\varepsilon/(6n)$ at the true moments. The decoder's slope search includes the true $\lambda$; the proxy center need not be the true deletion probability.
+
+#### 2. Addition calibration: preserve the leading slot
+
+Use the notation and integer templates of the [fixed-addition result](#known-addition-probability). A template term has signed weight $a_{I,r}=\pm1$, $k=|I|\in\{2,3\}$ and $0\le r\le4-k$. A marked word is the only legal extension, on the template labels, of a legal exact pair on four or five labels. It therefore has input mass at least $\varepsilon$. The certificate gives two lists of nonnegative coefficients on the two trees' respective legal words, and selects one positive coefficient at index $j=3$ or $4$ on a marked word. We strengthen the selection rule:
+
+* A mark at $j=4$ always suffices.
+* A mark at $j=3$ is allowed only if for every $J$ of size at most two,
+$$
+                \sum_{I\supseteq J,\ r+|I|=4}a_{I,r}=0.                 \tag{1}
+$$
+
+The [pilot replay](#finite-calibration-replay) applies this stronger rule in the original exhaustive enumeration. In one-based order among the eleven six-label templates followed by the seven-label template, (1) holds for 2, 3, 4, 5, 8, 9, 10. The numbers of ordered classes before and after the strengthened checks are still $1503\to43$, $15\to13$, $2\to2$, $0\to0$ at sizes six through nine. Thus every ordered differing pair at $n\ge9$ admits a certificate. No numerical optimization is part of this replay.
+
+Here is the reason for (1). At proxy slope $s=1-\alpha-b$ the expression
+$$
+   \sum_{r+k=4} a_{I,r}s^{3-k}\prod_{i\in I}(Y_i-b)
+$$
+is **independent of $b$** when $\alpha$ is held fixed. Substitute $Y_i-b=s-(1-\alpha-Y_i)$. All monomials of degree below three in the parenthesized variables vanish by (1); the terms left have no power of $s$. This is a pointwise identity, hence valid on the retained law without knowing retention. This expression and its negative are exactly the two index-four slots below.
+
+#### 3. Affine tests with a calibration allowance
+
+Set
+$$
+ \tau=\kappa^6\varepsilon^2/2048,\qquad
+ \zeta=\kappa^7\varepsilon/16384,\qquad
+ g=\kappa^3\varepsilon/2 .
+$$
+Sweep $s\in[\kappa,1-b]$. Test adjacent quartet pairs $ik,jk$ with the empirical average of
+$$
+ (Y_i-Y_j)(Y_k-b)(s+b-Y_l).
+$$
+At the true proxy slope $s=1-\alpha-b$, the last factor is exactly $1-\alpha-Y_l$. Replacing $b$ by the true $\beta$ in the middle factor costs at most $\zeta$. Sampling costs at most $2\tau$ because the score is the difference of two triple products. As in the fixed-addition decoder, use threshold $g$ to generate trees at the affine breakpoints and between them. Require value at least $2g-(2\tau+\zeta)$ for legal versus forbidden and at most $2\tau+\zeta$ for forbidden versus any. The true tree passes: the true centered expectation is $\lambda^3$ times the difference of the latent pair probabilities divided by retention. Distinct survivors at slopes $\ell,\ell+u$ must have $u\ge2g-2(2\tau+\zeta)>g$, using a differing quartet and the empirical score's slope of magnitude at most one.
+
+Test each pair of distinct generated trees in both possible slope orders. Choose a strengthened certificate for each order. Let $\widehat M_I$ be the empirical average of $\prod_{i\in I}(Y_i-b)$. At each candidate's own $s$ use
+$$
+ A_j^P(s)=\sum_{r+k=j}a_{I,r}s^{3-k}\widehat M_I,\qquad
+ A_j^Q(s)=-\sum_{I,r}a_{I,r}\binom{k}{j-r}s^{3-k}\widehat M_I ,
+ \quad j=0,\ldots,4 ,
+$$
+where out-of-range binomials are zero. Require each slot to be nonnegative up to a tolerance obtained by summing its absolute multiplicities (including binomials) times
+$$
+                 \tau s^{3-k}+3\zeta .
+$$
+Omit the $3\zeta$ for **both** index-four slots if (1) holds. In the chosen marked slot additionally require a margin $s\kappa^2\varepsilon/2$ before tolerances. These tests are affine; return the unique surviving tree or abstain.
+
+To see necessity, at true $\beta,\lambda$ the population slots are $\lambda^3$ times the corresponding expected certificate coefficients divided by retention; all constant corrections cancel at each $(k,r)$. In particular the marked slot is at least $\lambda^3\varepsilon\ge s\kappa^2\varepsilon/2$, since $s=\lambda+(\beta-b)\le2\lambda$. The calibration change in each term is at most $3\zeta$ by telescoping three factors, including the possible slope factor, or zero in the invariant slots by (1) after summing. The sampling bound follows from product oscillation.
+
+For uniqueness multiply slot $j$ on each side by $\ell^j u^{4-j}/s^3$ at its own slope and sum. The left sides cancel exactly by the binomial theorem. Sampling tolerances contribute at most $56\tau$: each of at most 28 terms per side contributes $\tau\ell^r u^{4-r-k}\le\tau$. Let $v=u$ for an invariant template and $v=1$ otherwise. Calibration tolerances contribute at most
+$$
+                  28\cdot3\zeta(1/\kappa+8)v\le756\zeta v/\kappa .
+$$
+Indeed on the first side $j=r+k\ge2$: the factor is $\ell$ at $j=4$, $u$ at $j=3$, or $u^2/\ell$ at $j=2$. On the second side the factor is at most $u$ if $j\le3$ since $\ell,u\le s$, or at most one otherwise, and the binomials sum to at most eight. Invariant index-four slots have no calibration cost.
+
+The selected margin contributes at least
+$$
+              D=\kappa^2\varepsilon\ell^3
+              \frac{\min(\ell,v)}{2(\ell+u)^2}.
+$$
+For noninvariant templates the slot is necessarily four, so $D\ge\kappa^6\varepsilon/2$. For invariant templates with $u\ge\ell$ the same is true; with $u\le\ell$ we have $D\ge\kappa^3\varepsilon u/8$. Hence always $D\ge\kappa^6\varepsilon^2/16$ and $D\ge\kappa^6\varepsilon v/8$. The combined tolerance is at most
+$$
+          (56\cdot16/2048 +756\cdot8/16384)D <D ,
+$$
+a contradiction. Thus the correct topology is uniquely retained. No fitted slope is claimed to equal the true rate.
+
+### Combining pilots in the common raw model
+
+For the lower bounds use three pairs of alternatives from the preceding proofs. The table bounds the one-observation KL divergence in either direction up to factors depending only on $n,\kappa$. A zero is exact equality. The pooled pilot $p$ records only a mismatch on a fresh, hidden, independent fair reference bit, so $p=(\alpha+\beta)/2$.
+
+| Alternatives | Raw | $\alpha$ | $\beta$ | $p$ |
+|---|---:|---:|---:|---:|
+| Distinct trees, same interior product channel | $\varepsilon^2$ | 0 | 0 | 0 |
+| [Different splits, same slope](#known-sum-of-the-error-rates) | 0 | $\varepsilon^2$ | $\varepsilon^2$ | 0 |
+| [Opposite combs, same addition](#known-addition-probability), $n\ge9$ | $\varepsilon^4$ | $\varepsilon^2$ | 0 | $\varepsilon^2$ |
+
+In row one put $\varepsilon$ on each legal nonempty word, the remainder on a common singleton. In the other rows use the constructions above with shift a sufficiently large constant times $\varepsilon$ so all legal nonempty words meet the floor, and choose fixed interior limiting rates. The nonzero raw differences per cell have orders at most $\varepsilon,\varepsilon^2$ in rows one and three respectively. All changing laws have strictly positive limits, so use $\mathrm{KL}(P\Vert Q)\le\sum(P-Q)^2/Q$. Row two already works at five leaves. Each lower example uses no filtering.
+
+For the separate arms take rows one and two for deletion, two and three for addition. If both testing errors are at most $\xi$, total KL is at least $\mathrm{kl}(1-\xi,\xi)\gtrsim\log(1/\xi)$ by grouping outcomes by the first topology. This proves the pilot and output lower bounds.
+
+Now impose the common raw assumptions: $n\ge9$, no latent empty word and both floors. For fixed counts $L,A,B,D$ of independent outputs, deletion, addition and pooled trials, the minimax probability of failing to return the true rooted topology satisfies
+$$
+ \tfrac14 e^{-CE}\le R\le C'e^{-cE},\qquad
+ E=\min\{\varepsilon^2 L,\varepsilon^2(A+B),\varepsilon^2(A+D)+\varepsilon^4 L\}.
+$$
+Constants depend only on $n,\kappa$. For the lower bound KL adds. For any pair with total KL $K$, affinity is at least $e^{-K/2}$ by Jensen, hence TV at most $\sqrt{1-e^{-K}}$ and maximum error at least $e^{-K}/4$.
+
+For the upper bound put $z=E/\varepsilon^2$. The upper bound is trivial at $z=0$. Otherwise use deletion if $A\ge z/3$. Otherwise $B\ge2z/3$ and $\max(D,\varepsilon^2 L)\ge z/3$. If $D\ge z/3$, use deletion with estimate $2\widehat p-\widehat\beta$: both means within $\zeta_\alpha/6$ suffice for error $\zeta_\alpha/2$, where $\zeta_\alpha$ is the deletion interval width above. Otherwise use addition. In every case $L\ge z$, so the previous bounds and Hoeffding give the exponent. Choose the route by counts, not observed values.
+
+### One law, three splits
+
+On five leaves without empty inputs or filtering, the following three trees have **identical complete raw output laws** under conditional three-wise products. Every legal nonempty input has mass at least $1/600$; $\lambda\ge1/5$.
+
+| Tree | Split on 0123 | $a=256\alpha$ | $b=256\beta$ | $256\lambda$ |
+|---|---|---:|---:|---:|
+| $(0,(1,(2,(3,4))))$ | 01 vs 23 | 104 | 96 | 56 |
+| $(1,((0,2),(3,4)))$ | 02 vs 13 | 96 | 96 | 64 |
+| $(2,(1,(0,(3,4))))$ | 03 vs 12 | 111 | 89 | 56 |
+
+Divide the verifier's vectors by 670208 in increasing legal mask order, leaf 0 the low bit. For $u_i=(2y_i-1)[(128-a)x_i+(b-128)(1-x_i)]$, put
+$$
+ K(y\mid x)=\frac{\sum_{|I|\le3}128^{3-|I|}\prod_{i\in I}u_i}{32\cdot128^3}.
+$$
+Marginalization to a triple leaves its product law. Positivity is not automatic. The verifier checks every used conditional cell, every triple and all 32 mixed cells. The weights were found by linear feasibility and integer lattice reduction; no solver is needed to check them.
+
+Without rates, forced equal-prior error is at least $2/3$. Knowing $b=96$ still leaves the first two explanations; knowing $256\lambda=56$ leaves the first and third. Knowing $a$ for each row identifies its rooted tree under the [deletion theorem](#known-deletion-probability). The verifier maximizes the ratio over pentagon fans and checks all 105 trees.
+
+**Incompatible, not ambiguous, under conditional four-wise products**, even after refitting both common rates with $\lambda>0$. Let $v_y$ be the common output weights reduced as below, $V=\sum v_y$, $F=\{0,\ldots,4\}$ and $M_H(t)=\sum_y v_y\prod_{i\in H}(t+1-2y_i)$. At $t=1-2\alpha$, $|H|\le4$ implies $M_H=V(2\lambda)^{|H|}\Pr(X\cap H=\varnothing)$. Each absent global exact pair $p=ij$ therefore forces
+$$
+  2\lambda D_p=N_p,\qquad D_p=M_{F\setminus p},\qquad N_p=M_{F\setminus\{i\}}+M_{F\setminus\{j\}},
+$$
+since nonempty inputs inside $p$ can only be its singletons. At least five of the ten pairs are absent. A $2+3$ root split allows at most four within-child pairs and no crossing pair; a $1+4$ split allows at most four within the quartet and one more by removing a three-leaf clade. Each polynomial pair $(N,D)$ occurs at most twice, so at least three distinct forms are forced. For every three distinct forms $f,g,h$ the verifier checks that $N_fD_g-N_gD_f$ and $N_fD_h-N_hD_f$ have gcd $t$ over the rationals up to scale. But $\mathbb E Y_3=6385920/12255232>1/2$ and $\mathbb E Y_3\le1-\alpha$ force $t>0$. This is a population contradiction, not a zero-tolerance test on finite samples.
+
+### Finite calibration replay
+
+Python 3.10+, standard library. The switch certificate is standalone. The pilot certificate strengthens the [earlier exhaustive templates](#recognition-and-calibration-replay), with the same residual counts. Extract as follows, inspect, then run each file with `python3 -IBS`.
+
+```sh
+python3 -IBS - j-a-martins-1.md <<'PY'
+from pathlib import Path
+import re, sys
+s = Path(sys.argv[1]).read_text(encoding='utf-8')
+names = {'check_fixed_beta.py','check_noisy_calibration.py','check_switch.py'}
+pat = r'^#### (?:Clocks and rates|Pilot) replay: (check_\w+\.py)\n\n```python\n(.*?)^```$'
+a = [(k,v) for k,v in re.findall(pat,s,re.M|re.S) if k in names]
+if len(a) != len(names) or {k for k,_ in a} != names:
+    raise ValueError('missing or repeated certificate')
+folder = Path('pilot-replay')
+folder.mkdir()
+for k,v in a:
+    (folder/k).write_bytes(v.encode('utf-8'))
+PY
+```
+
+#### Pilot replay: check_noisy_calibration.py
+
+```python
+"""Replay the robust calibration lemma. Needs sibling check_fixed_beta.py.
+Run: python3 -IBS check_noisy_calibration.py   (standard library, 3.10+).
+"""
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_fixed_beta as cert
+
+
+def invariant(row):
+    """All coefficients of monomials of degree <3 in the leading slot vanish."""
+    lead = []
+    for code in row:
+        mask, r = divmod(abs(code), 4)
+        if mask.bit_count() + r == 4:
+            lead.append((mask, 1 if code > 0 else -1))
+    return all(sum(a for m, a in lead if m & J == J) == 0
+               for J in range(128) if J.bit_count() < 3)
+
+
+def leading_masks(n, row):
+    """Masks contributing positively to j=4, with the sign of each side."""
+    p, q = [], []
+    for x in range(1 << n):
+        score = 0
+        for code in row:
+            mask, r = divmod(abs(code), 4)
+            if mask.bit_count()+r == 4 and x & mask == mask:
+                score += 1 if code > 0 else -1
+        if score > 0:
+            p.append(x)
+        if score < 0:
+            q.append(x)
+    return p,q
+
+
+def replay():
+    allowed = [i for i,row in enumerate(cert.SIX+cert.SEVEN, 1) if invariant(row)]
+    cert.check(allowed == [2,3,4,5,8,9,10])
+    print('Calibration-invariant leading slot on templates:', *allowed)
+    ordinary = cert.signatures
+
+    def robust(n, row):
+        bad_p,bad_q,pos_p,pos_q = ordinary(n,row)
+        if not invariant(row):
+            p,q = leading_masks(n,row)
+            cert.check(set(p) <= set(pos_p) and set(q) <= set(pos_q))
+            pos_p,pos_q = p,q
+        return bad_p,bad_q,pos_p,pos_q
+
+    # Keep the exact same exhaustive graft, deletion and relabelling logic.
+    # Only the marked-word acceptance criterion is strengthened.
+    cert.signatures = robust
+    try:
+        cert.prove_upper()
+    finally:
+        cert.signatures = ordinary
+
+
+if __name__ == '__main__':
+    replay()
+```
+
+#### Pilot replay: check_switch.py
+
+```python
+"""One five-label population table. Python 3.10+, standard library only."""
+from fractions import Fraction as F
+from itertools import combinations, permutations
+from math import gcd, prod
+
+
+def check(condition):
+    if not condition:
+        raise ArithmeticError("switch check failed")
+
+
+def sub(h, k):
+    return tuple(map(sum, combinations(
+        (1 << i for i in range(h.bit_length()) if h >> i & 1), k)))
+
+
+def trees(h):
+    # Generate each rooted topology once by requiring the lowest leaf on the left.
+    if not h & (h-1):
+        yield frozenset([h])
+    for s in range(1, h):
+        if s & h == s and s & (h & -h):
+            for x in trees(s):
+                for y in trees(h ^ s):
+                    yield x | y | {h}
+
+
+def words(C):
+    return sorted(C | {x ^ y for x in C for y in C if x != y and x & y == y})
+
+
+def signature(C):
+    return tuple(frozenset(x & h for x in words(C) if (x & h).bit_count() == 2)
+                 for h in sub(31, 4))
+
+
+# All nonempty legal masks, in increasing integer order; first label is bit 0.
+DATA = [
+    ((24, 28, 30), 104, 96,
+     [120896,27584,1152,12288,2368,10752,18368,1216,1216,26816,18368,
+      1216,1216,26816,61120,85696,32448,1216,150720,11776,56960]),
+    ((5, 24, 29), 96, 96,
+     [117656,43890,23954,6272,1421,41895,4165,39347,41895,4165,39347,
+      48706,9947,62377,37338,9947,112406,24304,1176]),
+    ((24, 25, 27), 111, 89,
+     [83280,1202,12632,1503,11351,19880,1168,1281,5373,1210,1168,
+      1281,5373,1210,41793,5373,100117,21815,164785,1570,186843])
+]
+
+
+def kernel(x, a, b):
+    def cell(y):
+        z = [(1 if y & i else -1)*(128-a if x & i else b-128) for i in sub(31, 1)]
+        return sum(128**(3-k)*sum(map(prod, combinations(z, k))) for k in range(4))
+
+    w = list(map(cell, range(32)))
+    check(min(w) > 0 and sum(w) == 32*128**3)
+    for D in sub(31, 3):
+        for J in range(32):
+            if J & D != J:
+                continue
+            expected = prod((256-a if x & i else b) if J & i else
+                            (a if x & i else 256-b) for i in sub(D, 1))
+            check(sum(w[y] for y in range(32) if y & D == J)*256**3
+                  == sum(w)*expected)
+    return w
+
+
+def deletion_only(v, alpha):
+    # An independent population decoder: every pentagon triangulation is a fan.
+    z = {d: sum(w*prod(1-alpha-int(bool(y & i)) for i in sub(d, 1))
+                for y, w in enumerate(v)) for k in (2, 3) for d in sub(31, k)}
+    check(min(z[d] for d in sub(31, 2)) > 0)
+    slope = max((z[i|j|k] + z[i|k|l] + z[i|l|m]) / (z[i|k] + z[i|l])
+                for i, j, k, l, m in permutations(sub(31, 1)))
+    sig = []
+    for h in sub(31, 4):
+        accepted = set()
+        for p, q in permutations(sub(h, 2), 2):
+            if p & q:
+                k, l = p & q, h ^ (p | q)
+                if slope*(z[(q^k)|l] - z[(p^k)|l]) > z[q|l] - z[p|l]:
+                    accepted.add(p)
+        sig.append(frozenset(accepted))
+    fits = [t for t in trees(31) if signature(t) == tuple(sig)]
+    check(len(fits) == 1)
+    return fits[0], slope
+
+
+def switch():
+    rows = []
+    check(len(set(trees(31))) == 105)
+    for (extra, a, b, weights), split in zip(DATA, [(3,12), (5,10), (6,9)]):
+        C = frozenset((31, *sub(31, 1), *extra))
+        check(C in set(trees(31)))
+        masks = words(C)
+        check(len(masks) == len(weights) and sum(weights) == 670208)
+        check(min(weights)*600 >= 670208 and 5*(256-a-b) >= 256)
+        legal = signature(C)[0]
+        check(sorted(x for x in legal if (15 ^ x) in legal) == list(split))
+        v = [0]*32
+        for x, mass in zip(masks, weights):
+            for y, num in enumerate(kernel(x, a, b)):
+                v[y] += mass*num
+        rows.append(v)
+    check(rows[0] == rows[1] == rows[2])
+    v = rows[0]
+    check(sum(v) == 670208*32*128**3 and all(x % 3670016 == 0 for x in v))
+    check([b for _, _, b, _ in DATA] == [96, 96, 89])
+    check([256-a-b for _, a, b, _ in DATA] == [56, 64, 56])
+    for extra, a, b, _ in DATA:
+        fit, slope = deletion_only(v, F(a, 256))
+        check(fit == frozenset((31, *sub(31, 1), *extra)))
+        check(slope == F(256-a-b, 256))
+    print("One raw law; three splits; deletion-only recovery 3/3.")
+    return tuple(z//3670016 for z in v)
+
+
+# Coefficients in increasing order. Remove only trailing zeros and nonzero scalar factors.
+def primitive(a):
+    while a and not a[-1]:
+        a.pop()
+    if not a:
+        return []
+    g = gcd(*a) * (1 if a[-1] > 0 else -1)
+    return [x//g for x in a]
+
+
+def pgcd(a, b):
+    while b:
+        while len(a) >= len(b):
+            c = [0]*(len(a)-len(b)) + b
+            a = primitive([u*b[-1]-w*a[-1] for u, w in zip(a,c)])
+        a, b = b, a
+    return a
+
+
+def mul(a,b):
+    c = [0]*(len(a)+len(b)-1)
+    for j,x in enumerate(a):
+        for k,y in enumerate(b):
+            c[j+k] += x*y
+    return c
+
+
+def moment(H, v):
+    # M_H(t) = sum_y v_y prod_{i in H}(t + 1 - 2 y_i), t = 1-2 alpha.
+    return [sum(w * sum(prod(-1 if y & i else 1 for i in J)
+                         for J in combinations(H,len(H)-k))
+                for y,w in enumerate(v)) for k in range(len(H)+1)]
+
+
+def audit(v):
+    F = frozenset([1,2,4,8,16])
+    check(sum(v) == 12255232 and sum(w for y,w in enumerate(v) if y & 8) == 6385920)
+    N,D = {},{}
+    for i,j in combinations(sorted(F),2):
+        N[i|j] = [a+b for a,b in zip(moment(F-{i}, v),moment(F-{j}, v))]
+        D[i|j] = moment(F-{i,j}, v)
+    # D,N agree on each orbit interchanging the last two labels.
+    forms = sorted({(tuple(N[p]), tuple(D[p])) for p in N})
+    check(len(forms) == 7 and max(sum((tuple(N[p]),tuple(D[p]))==f for p in N)
+                                  for f in forms) == 2)
+    def cross(f, g):
+        return primitive([a-b for a,b in zip(mul(f[0],g[1]),mul(g[0],f[1]))])
+    count = 0
+    for f,g,h in combinations(forms,3):
+        check(pgcd(cross(f,g), cross(f,h)) == [0,1])
+        count += 1
+    check(count == 35)
+    print("Common-rate four-wise products excluded: 35 triple gcds equal t.")
+
+
+if __name__ == "__main__":
+    audit(switch())
+```
