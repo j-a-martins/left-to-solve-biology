@@ -3455,260 +3455,7 @@ The first replay is part of a finite proof. The later two verify exact synthetic
 
 #### Observation replay: check_seven_four.py
 
-```python
-"""Degree-four finite sign certificate on seven labels and exact six-label collision.
-
-Python 3.10+, standard library. No numerical tolerances, solvers, or data.
-Run as: python3 -IBS check_seven_four.py
-"""
-from functools import cache
-from itertools import permutations, product
-from math import prod
-
-
-def check(condition):
-    if not condition:
-        raise AssertionError("inconsistent certificate")
-
-
-@cache
-def trees(mask):
-    """All rooted binary trees as frozensets of clade bit masks."""
-    if mask.bit_count() == 1:
-        return (frozenset([mask]),)
-    return tuple(left | right | {mask}
-                 for side in range(1, mask)
-                 if side & mask == side and side < (mask ^ side)
-                 for left in trees(side) for right in trees(mask ^ side))
-
-
-def shape(t):
-    def visit(clade):
-        if clade.bit_count() == 1:
-            return "*"
-        # The numerically greatest proper subclade is maximal by inclusion.
-        child = max(x for x in t if x != clade and x & clade == x)
-        return "(" + "".join(sorted((visit(child), visit(clade ^ child)))) + ")"
-    return visit(max(t))
-
-
-def language(t):
-    # Includes empty (equal clades), even if the full law forbids it.
-    return t | {a ^ b for a in t for b in t if a & b == b}
-
-
-def packed(masks):
-    return sum(1 << x for x in set(masks))
-
-
-def forced(legal):
-    """Six-bit words forced by the value of an exact pair on 4 or 5 bits."""
-    result = set()
-    for keep in range(64):
-        if keep.bit_count() not in (4, 5):
-            continue
-        for x in legal:
-            pair = x & keep
-            if pair.bit_count() == 2 and all(
-                    y == x or y & keep != pair for y in legal):
-                result.add(x)
-    return packed(result)
-
-
-def matchings(bits, free=()):
-    if not bits:
-        yield (), free
-        return
-    yield from matchings(bits[1:], free + bits[:1])
-    for j in range(1, len(bits)):
-        for previous, remainder in matchings(bits[1:j] + bits[j+1:], free):
-            yield ((bits[0], bits[j]),) + previous, remainder
-
-
-def certificates(da, db, a, b):
-    """Bitsets (positive, negative, strong) for each law.
-
-    +1/-1 mean allowed weak signs, and +2/-2 guarantee strength.
-    """
-    selectors = (
-        ((2, 2), (2, 2)),        # no selector
-        ((0, 2), (-db, b)),      # Y - beta_P
-        ((db, a), (0, 2)),       # Y - beta_Q
-        ((2, 0), (a, -da)),      # 1 - alpha_P - Y
-        ((b, da), (2, 0)),       # 1 - alpha_Q - Y
-    )
-    all_words = (1 << 64) - 1
-    bits = tuple(1 << i for i in range(6))
-    ones = {i: packed(x for x in range(64) if x & i) for i in bits}
-    for pairs, rest in matchings(bits):
-        if not pairs:
-            continue
-        positive, negative = all_words, 0
-        for i, j in pairs:
-            plus, minus = ones[i] & ~ones[j], ones[j] & ~ones[i]
-            positive, negative = ((positive & plus) | (negative & minus),
-                                  (positive & minus) | (negative & plus))
-        for choices in product(selectors, repeat=len(rest)):
-            degree = len(pairs) + sum(x != selectors[0] for x in choices)
-            if degree > 4:
-                continue
-            certificate = []
-            for law in range(2):
-                p, n, s = positive, negative, positive | negative
-                for bit, choice in zip(rest, choices):
-                    x, y = choice[law]
-                    one, zero = ones[bit], all_words ^ ones[bit]
-                    plus = (zero if x > 0 else 0) | (one if y > 0 else 0)
-                    minus = (zero if x < 0 else 0) | (one if y < 0 else 0)
-                    strong = ((zero if abs(x) == 2 else 0) |
-                              (one if abs(y) == 2 else 0))
-                    p, n = (p & plus) | (n & minus), (p & minus) | (n & plus)
-                    s &= strong
-                check(s and not (s & ~(p | n)) and not (p & n))
-                certificate.extend((p, n, s))
-            yield tuple(certificate)
-
-
-def rename(t, perm):
-    return packed(sum(1 << j for i, j in enumerate(perm) if x & (1 << i))
-                  for x in t)
-
-
-@cache
-def restrictions(t):
-    """Delete each label and compress the higher bit indices by one."""
-    return tuple(packed({(x & ((1 << j) - 1)) | ((x >> (j + 1)) << j)
-                         for x in t} - {0}) for j in range(7))
-
-
-def unresolved(six, representatives, regime):
-    certs = list(certificates(*regime))
-    check(len(certs) == 15 * (5**4 - 4**4) + 45 * 5**2 + 15)
-    data = {t: (packed(language(t)), forced(language(t))) for t in six}
-    missing = []
-    for t in representatives:
-        legal, witnesses = data[t]
-        choices = set()
-        for pp, pn, ps, qp, qn, qs in certs:
-            # ban is the forbidden sign on Q. If P already has a forced
-            # strong word, Q need not have one. Otherwise require it on Q.
-            demand = None if witnesses & ps else qs
-            if not legal & pn:
-                choices.add((qp, demand))
-            if not legal & pp:
-                choices.add((qn, demand))
-        for u, (other, marked) in data.items():
-            if u != t and not any(not (other & ban) and
-                                  (need is None or marked & need)
-                                  for ban, need in choices):
-                missing.append((t, u))
-    return {(rename(t, perm), rename(u, perm))
-            for perm in permutations(range(6)) for t, u in missing}
-
-
-def comb(order, root_cherry):
-    t = {1 << i for i in order}
-    t.update(sum(1 << i for i in order[j:]) for j in range(6))
-    if root_cherry:
-        t.remove(127 ^ (1 << order[0]))
-        t.add((1 << order[0]) | (1 << order[1]))
-    return frozenset(t)
-
-
-def reverse_certificate(seven):
-    """Check the extra degree-four sign proof on all four templates."""
-    valid = set(seven)
-    for c in (False, True):
-        left = comb(tuple(range(7)), c)
-        right = comb(tuple(reversed(range(7))), c)
-        check(left in valid and right in valid)
-        nonzero = {}
-        for word in language(left):
-            x = [(word >> i) & 1 for i in range(7)]
-            value = (x[2] - x[5]) * (x[0]*(1-x[1]) - x[3]*(1-x[4]))
-            if value:
-                nonzero[word] = value
-        expected = {104: 1, 12: -1, 15: -1}
-        if not c:
-            expected[14] = -1
-        check(nonzero == expected)
-        check({x for x in language(left) if x & 60 == 40} == {104})
-        active = set()
-        for word in language(right):
-            x = [(word >> i) & 1 for i in range(7)]
-            if x[6] and x[2] != x[5]:
-                active.add(word)
-                if word in (112, 120):
-                    check(x[2] - x[5] == -1 and x[:2] == [0, 0] and x[4])
-                else:
-                    check(x[:2] == x[3:5])
-        check(active == {95, 96, 112, 120, 123})
-    orbit = {(comb(p, c), comb(p[::-1], e))
-             for p in permutations(range(7))
-             for c, e in product((False, True), repeat=2)}
-    check(len(orbit) == 11340)
-    return orbit
-
-
-def exhaust():
-    six, seven = trees(63), trees(127)
-    reps6 = tuple({shape(t): t for t in six}.values())
-    reps7 = tuple({shape(t): t for t in seven}.values())
-    check(len(set(six)) == len(six) == 945 and len(reps6) == 6)
-    check(len(set(seven)) == len(seven) == 10395 and len(reps7) == 11)
-    check({x for t in seven for x in restrictions(t)} ==
-          {packed(t) for t in six})
-    orbit = reverse_certificate(seven)
-    for regime, expected, extra in [
-            ((1, 1, 2, 2), 900, 0), ((1, -1, 2, 2), 3870, 6),
-            ((2, -2, 1, 2), 1170, 0), ((2, -2, -1, 2), 0, 0)]:
-        missed = unresolved(six, reps6, regime)
-        check(len(missed) == expected)
-        number = rescued = 0
-        for t in reps7:
-            for u in seven:
-                if u != t:
-                    if not any(x != y and (x, y) not in missed
-                               for x, y in zip(restrictions(t), restrictions(u))):
-                        check(regime == (1, -1, 2, 2) and (t, u) in orbit)
-                        rescued += 1
-                    number += 1
-        check(number == 11 * 10394 and rescued == extra)
-        print(regime, "unresolved six-label ordered pairs:", len(missed),
-              "certified seven-label comparisons:", number, "rescued:", rescued)
-
-
-def channel(a, b, weights):
-    """Integer channel tensor application by direct summation."""
-    matrix = ((10 - b, a), (b, 10 - a))
-    return [sum(w * prod(matrix[(y >> i) & 1][(x >> i) & 1]
-                         for i in range(6)) for x, w in weights.items())
-            for y in range(64)]
-
-
-def collision():
-    base = {1, 2, 4, 8, 16, 32, 3, 12, 48, 63}
-    t, u = frozenset(base | {15}), frozenset(base | {51})
-    check(t != u and t in trees(63) and u in trees(63))
-    p = dict(zip(sorted(language(t)),
-                 [27, 21, 21, 93, 9, 6, 9, 6, 151, 16, 16, 77, 9,
-                  8, 9, 8, 153, 252, 16, 16, 204, 8, 8, 229], strict=True))
-    q = dict(zip(sorted(language(u)),
-                 [229, 16, 16, 124, 8, 8, 204, 57, 8, 16, 21, 8, 16,
-                  21, 205, 6, 6, 187, 9, 9, 153, 9, 9, 27], strict=True))
-    check(sum(p.values()) == sum(q.values()) == 1372)
-    check(min(p.values()) == min(q.values()) == 6)
-    r, s = channel(2, 1, p), channel(1, 2, q)
-    check(sum(r) == sum(s) == 1372000000)
-    check([x - y for x, y in zip(r, s)] == [-29400000] + 62 * [0] + [29400000])
-    check(sum(r[1:-1]) == sum(s[1:-1]) == 1272680234)
-    print("Six-label collision: 62 equal retained coordinates, common retention.")
-
-
-if __name__ == "__main__":
-    collision()
-    exhaust()
-```
+Unchanged standalone replay: [extract lines 3459–3710 inclusive, without fences](https://github.com/j-a-martins/left-to-solve-biology/blob/25fd714c5116b35aa1080d73500a355eda06d552/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md#L3459-L3710). SHA-256 of the Python source (LF, final LF): 8d195fd7135b1e8db6ef3815fa07e76090009c7250bc80a73f3273d7d139971a.
 
 #### Observation replay: check_independence.py
 
@@ -3811,189 +3558,7 @@ if __name__ == "__main__":
 
 #### Observation replay: check_robust_moments.py
 
-```python
-"""Exact finite controls for ROBUST-MOMENTS.md; synthetic binary tables only."""
-from fractions import Fraction as F
-from itertools import combinations, permutations
-from math import factorial, lcm, prod
-
-def need(ok):
-    if not ok:
-        raise ArithmeticError("robustness control failed")
-
-def words(tree):
-    clades = set()
-    def down(t):
-        if isinstance(t, int):
-            mask = t
-        else:
-            mask = down(t[0]) | down(t[1])
-        clades.add(mask)
-        return mask
-    down(tree)
-    return clades | {x ^ y for x in clades for y in clades if x != y and x & y == y}
-
-def pair(w):
-    return frozenset(x for x in w if x.bit_count() == 2)
-
-def signatures():
-    sig = {pair(words(t))
-           for a,b,c,d in permutations((1,2,4,8))
-           for t in (((a,b),(c,d)),(a,(b,(c,d))))}
-    need(len(sig) == 15)
-    return sig
-
-def control():
-    # Unit of probability for the perturbed four-bit XOR noise: 1/16384.
-    noisy = [64*3**(4-y.bit_count()) + (-1)**((y & 7).bit_count()) for y in range(16)]
-    den = sum(noisy)
-    need(min(noisy) > 0 and den == 16384)
-    leaves = (1,2,4,8)
-    M, lam, eps, eta3, t = F(9,16), F(1,2), F(1,16), F(1,8192), F(1,512)
-    b, s, rho = 2*eta3, lam**3*eps, F(19,32)
-    need(s-b-b/rho > 2*t)
-    # An exact upper bound on log(480) from a positive exponential partial sum.
-    need(sum(F(25,4)**j/factorial(j) for j in range(20)) > 480)
-    need(2*M**2*F(25,4) < 2**20*t**2)
-    target = words(((1,2),(4,8)))
-    need(len(target) == 11)
-    data = [sum(noisy[x ^ y] for x in target) for y in range(16)]
-    comparisons = {}
-    for i,j,k,l in permutations(leaves):
-        # Numerator of 16*g, since beta=1/4=alpha.
-        g = [(int(bool(y&i))-int(bool(y&j))) *
-             (4*bool(y&k)-1)*(3-4*bool(y&l)) for y in range(16)]
-        need(g[0] == g[-1] == 0 and max(map(abs,g)) <= 16*M)
-        for x in range(16):
-            obs = F(sum(noisy[x ^ y]*g[y] for y in range(16)),16*den)
-            ideal = lam**3*(int(x == i|k)-int(x == j|k))
-            need(abs(obs-ideal) <= b)
-        comparisons.setdefault(i|k,[]).append(g)
-    need(len(comparisons) == 6 and all(len(a) == 4 for a in comparisons.values()))
-    for x in range(16):
-        for j in (1,2,3):
-            for sel in combinations(leaves,j):
-                residual = sum(noisy[x ^ y]*prod(4*bool(y&i)-1-2*bool(x&i)
-                                                  for i in sel) for y in range(16))
-                exact = F(abs(residual),den*4**j)
-                need(exact == (eta3 if sum(sel) == 7 else 0))
-    for r0,r1 in ((0,0),(0,9),(9,0),(9,9),(2,7)):
-        w = [r0*data[0], *(9*z for z in data[1:-1]), r1*data[-1]]
-        need(F(sum(w),9*sum(data)) >= rho)
-        V = {key:max(F(sum(u*v for u,v in zip(g,w)),16*sum(w)) for g in scores)
-             for key,scores in comparisons.items()}
-        def fits(candidate, slack):
-            return all(v >= s-b-slack if key in candidate else v <= b/rho+slack
-                       for key,v in V.items())
-        need([sig for sig in signatures() if fits(sig,t)] == [pair(target)])
-        # At error t in either direction: true always passes, rivals always fail.
-        need(fits(pair(target),0))
-        need([sig for sig in signatures() if fits(sig,2*t)] == [pair(target)])
-    print("Positive: 384 conditional scores, 224 residual moments, 5 filters, unique tree")
-
-def walsh(v):
-    w = list(v)
-    bit = 1
-    while bit < len(w):
-        for x in range(len(w)):
-            if x & bit:
-                continue
-            a,b = w[x],w[x+bit]
-            w[x],w[x+bit] = a+b,a-b
-        bit *= 2
-    return w
-
-def common_tree(leaves):
-    if len(leaves) == 1:
-        return leaves[0]
-    k = len(leaves)//2
-    return common_tree(leaves[:k]),common_tree(leaves[k:])
-
-def interior(n):
-    N = 2**n
-    H = 4**(n+1)  # epsilon=1/H
-    leaves = [1 << k for k in range(n)]
-    a,b,c = leaves[:3]
-    rest = common_tree(leaves[3:])
-    Z = sum(leaves[3:])
-    B = words((((a,b),c),rest))
-    C = words(((a,(b,c)),rest))
-    need(B-C == {c|Z} and C-B == {a|Z})
-    p = [int(x in B)+int(x in B & C) for x in range(N)]
-    p[-1] += H-sum(p)
-    q = p[:]
-    for x in (a|Z,a|b,c,b|c|Z):
-        q[x] += 1
-    for x in (a,a|b|Z,c|Z,b|c):
-        q[x] -= 1
-    for w,support in ((p,B),(q,C)):
-        need(sum(w) == H and min(w) >= 0 and {x for x,t in enumerate(w) if t} == support)
-    ph,qh = walsh(p),walsh(q)
-    need(min(abs(z) for z in ph) >= H//2)
-    G = [3**(n-x.bit_count()) for x in range(N)]
-    Gden = sum(G)
-    gh = walsh(G)
-    fh = [F(gv*qv,pv) for pv,qv,gv in zip(ph,qh,gh)]
-    for mask,z in enumerate(fh):
-        need(abs(z-gh[mask])*H <= 2*Gden)
-        if mask.bit_count() <= 2:
-            need(z == gh[mask])
-    base = lcm(*(z.denominator for z in fh))
-    Fw = walsh([int(z*base) for z in fh])
-    Fden = N*base*Gden
-    need(sum(Fw) == Fden and min(Fw)*2*Gden >= Fden)
-    # Verify all triple TVs and conditional centered moments using the raw masks.
-    # In an additive channel changing the input only changes the residual signs.
-    for triple in combinations(leaves,3):
-        mask = sum(triple)
-        diff = {}
-        for x in range(N):
-            y = x & mask
-            diff[y] = diff.get(y,0) + Fw[x]*Gden-G[x]*Fden
-        need(sum(abs(v) for v in diff.values())*H <= 2*Fden*Gden)
-        mu = sum(t*prod(4*bool(x&bit)-1 for bit in triple) for x,t in enumerate(Fw))
-        need(abs(mu)*4*H <= 64*Fden)
-    # Direct convolution, independently of spectral cancellation.
-    for y in range(N):
-        left = sum(p[x]*Fw[x ^ y] for x in B)
-        right = sum(q[x]*G[x ^ y] for x in C)
-        need(left*Gden == right*Fden)
-
-def boundary(n):
-    a,b,*z = [1 << k for k in range(n)]
-    Z = common_tree(z)
-    B = words(((a,b),Z))
-    C = words((a,(b,Z)))
-    full = 2**n-1
-    common,exclusive = B-{full},C-B
-    m,k = len(common),len(exclusive)
-    need(B < C and full in C and k)
-    for h in (2,11):
-        eps = F(1,h*(m+k+1))
-        theta = m*eps**2/(1-(m+k+1)*eps+m*k*eps**2)
-        need(0 < k*theta <= 2*m*k*eps**2 <= F(1,8))
-        p = {x:eps for x in common}
-        p[full] = 1-m*eps
-        q = {x:(1-(k+1)*eps)/m for x in common}
-        q.update({x:eps for x in exclusive | {full}})
-        def observe(w):
-            need(sum(w.values()) == 1 and min(w.values()) >= eps)
-            v = w.copy()
-            for x in exclusive:
-                v[x] = w.get(x,0)+theta*w[full]
-                v[full] -= theta*w[full]
-            need(sum(v.values()) == 1 and min(v.values()) > 0)
-            del v[full]
-            return {x:z/sum(v.values()) for x,z in v.items()}
-        need(observe(p) == observe(q))
-
-if __name__ == "__main__":
-    control()
-    for n in range(4,11):
-        interior(n)
-        boundary(n)
-    print("Negative: 7 interior collisions (2032 cells); 14 boundary collisions, n=4..10")
-```
+Unchanged standalone replay: [extract lines 3815–3995 inclusive, without fences](https://github.com/j-a-martins/left-to-solve-biology/blob/25fd714c5116b35aa1080d73500a355eda06d552/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md#L3815-L3995). SHA-256 of the Python source (LF, final LF): f1cbb29bfa5721619e4bf11adf8ea218084d8ce7512cd987c8217e9a4420e69b.
 
 
 ## What calibration and discard counts can change
@@ -4557,197 +4122,7 @@ The general-size proofs do not depend on extrapolating the finite checks. For th
 
 #### Decision replay: check_three_obstruction.py
 
-```python
-"""Exact control for THREE-OBSTRUCTION.md. Python 3.10+, stdlib only."""
-from fractions import Fraction as F
-from itertools import combinations
-from math import prod, lcm
-
-
-def check(condition):
-    if not condition:
-        raise AssertionError("inconsistent three-moment certificate")
-
-
-def interval(i, j):
-    return (1 << j) - (1 << (i-1))
-
-
-def bit(i):
-    return 1 << (i - 1)
-
-
-def language(n, reverse):
-    internal = ({interval(1, k) for k in range(2, n+1)} if reverse
-                else {interval(k, n) for k in range(1, n)})
-    clades = internal | {bit(i) for i in range(1, n+1)}
-    return clades | {a ^ b for a in clades for b in clades if a & b == b}
-
-
-def moments(p, n, t):
-    # Unnormalized virtual moments for w=1 on ones, -t on zeros.
-    return {s: sum(z * (-t)**sum(not x & bit(i) for i in s)
-                   for x, z in p.items()) for k in range(4)
-            for s in combinations(range(1, n+1), k)}
-
-
-def latent(n, t, empty):
-    full = (1 << n) - 1
-    q = {interval(i, j): F(1) for i in range(1, n+1) for j in range(i, n+1)}
-    for s in range(1, n+1):
-        q[bit(s)] += (n-s)*(n-s+1)//2
-    q[full] = F(4*n**3)
-    q[0] = F(int(empty))
-    for j in range(2, n):
-        for k in range(j+1, n+1):
-            q[interval(1, k) ^ bit(j)] = F(1) if k == n else t*(k-j)
-    check(set(q) == language(n, True))
-    M = moments(q, n, t)
-
-    def H(i, j, k):
-        return M[i, k] - M[i, j, k] if i else F(0)
-
-    p = {}
-    for i in range(1, n-1):
-        for j in range(i+1, n):
-            check(all(H(i, j, k) == H(i, j, n) for k in range(j+1, n+1)))
-            p[interval(i, n) ^ bit(j)] = H(i, j, n) - H(i-1, j, n)
-    R = {}
-    for i in range(1, n+1):
-        for j in range(i, n+1):
-            R[i, j] = (M[i, j] if i < j else M[i,]) - sum(
-                z for x, z in p.items() if x & bit(i) and x & bit(j))
-    for i, j in R:
-        p[interval(i, j)] = (R[i, j] - R.get((i-1, j), 0) -
-                              R.get((i, j+1), 0) + R.get((i-1, j+1), 0))
-    p[0] = M[()] - sum(p.values())
-    check(set(p) == language(n, False))
-    check(moments(p, n, F(0)) == M)
-    return ({x: z/M[()] for x, z in p.items()},
-            {x: z/M[()] for x, z in q.items()})
-
-
-def exchangeable(n, z):
-    p = {0: (1-z)**2*(1-(n-2)*z),
-         (1 << n)-1: z**2*((n-2)*z-(n-3))}
-    for j in range(1, n+1):
-        p[bit(j)] = z*(1-z)**2
-        p[((1 << n)-1) ^ bit(j)] = z**2*(1-z)
-    check(all(value == z**len(indices)
-              for indices, value in moments(p, n, F(0)).items()))
-    return p
-
-
-def walsh(w):
-    w = list(w)
-    h = 1
-    while h < len(w):
-        for i in range(len(w)):
-            if not i & h:
-                a, b = w[i], w[i+h]
-                w[i], w[i+h] = a+b, a-b
-        h *= 2
-    return w
-
-
-def ints(values):
-    d = lcm(*(z.denominator for z in values))
-    return [int(z*d) for z in values], d
-
-
-def product_observation(q, n, alpha, beta):
-    # Tensor application, one bit at a time.
-    p = [q.get(i, F(0)) for i in range(1 << n)]
-    for i in range(1, n+1):
-        for x in range(1 << n):
-            if not x & bit(i):
-                a, b = p[x], p[x | bit(i)]
-                p[x], p[x | bit(i)] = (1-beta)*a + alpha*b, beta*a + (1-alpha)*b
-    check(sum(p) == 1 and min(p) > 0)
-    return p
-
-
-def replay(n, empty):
-    t = F(1, 2**(2*n + 8) * n**2)
-    lam, e = F(1, 2), F(1, 4)
-    p, q = latent(n, t, empty)
-    target = product_observation(q, n, e, e-lam*t)
-    if not empty:
-        a, b = exchangeable(n, -e/lam), exchangeable(n, (1-e)/lam)
-        tau = -p[0]/(a[0]-b[0])
-        for i in a:
-            p[i] += tau*(a[i]-b[i])
-        target[0] += tau
-        target[-1] -= tau
-        check(tau and not p[0] and not q[0])
-    full = (1 << n) - 1
-    for law in (p, q):
-        check(sum(law.values()) == 1 and law[full] > F(1, 2))
-        check(all(value > 0 for i, value in law.items() if i or empty))
-    check(min(target) > 0 and sum(target) == 1)
-    baseline = product_observation(p, n, e, e)
-    # Low observed marginals equal via direct cell sums.
-    for triple in combinations(range(n), 3):
-        diff = {}
-        mask = sum(1 << i for i in triple)
-        for y, (a, b) in enumerate(zip(baseline, target)):
-            diff[y & mask] = diff.get(y & mask, 0) + a-b
-        check(all(v == 0 for v in diff.values()))
-    # Construct a single input-independent additive error law via Walsh division.
-    v = [p.get(x, F(0)) for x in range(1 << n)]
-    fh = [a/b for a, b in zip(walsh(target), walsh(v))]
-    check(all(z == lam**s.bit_count() for s, z in enumerate(fh) if s.bit_count() <= 3))
-    f_int, d = ints(fh)
-    f = walsh(f_int)
-    scale = d*(1 << n)
-    check(sum(f) == scale and min(f) > 0)
-    # Independently verify three-wise independence, then every joint cell.
-    for triple in combinations(range(n), 3):
-        mask = sum(1 << i for i in triple)
-        counts = {}
-        for x, count in enumerate(f):
-            counts[x & mask] = counts.get(x & mask, 0) + count
-        check(len(counts) == 8)
-        check(all(F(z, scale) == e**u.bit_count() * (1-e)**(3-u.bit_count())
-                  for u, z in counts.items()))
-    nums, den = ints(v)
-    for y in range(1 << n):
-        check(sum(nums[x]*f[x ^ y] for x in p) * target[y].denominator ==
-              den*scale*target[y].numerator)
-    return 1 << n
-
-
-def separating_identities(n):
-    # One-based indices. The two difference products isolate [3,5]
-    # and the prefix [1,5] with the second or third bit omitted.
-    hits = {}
-    for mask in language(n, True) - {0}:
-        x = [0] + [int(bool(mask & bit(i))) for i in range(1, n+1)]
-        v = (x[3]-x[2])*(x[5]-x[6])
-        if v:
-            check(x[4] == 1)
-            hits[mask] = v, x[1]
-    check(hits == {interval(3, 5): (1, 0),
-                   interval(1, 5)^bit(2): (1, 1),
-                   interval(1, 5)^bit(3): (-1, 1)})
-    keep = sum(bit(i) for i in (1, 2, 3, 5, 6))
-    check({x for x in language(n, True) if x & keep == bit(3)|bit(5)} ==
-          {interval(3, 5)})
-    for reverse in (False, True):
-        for mask in language(n, reverse):
-            w = [0] + [int(not mask & bit(i)) for i in range(1, n+1)]
-            f = (sum(w[i-1]*w[i]*w[i+1] for i in range(2, n)) -
-                 sum(w[i]*w[i+1] for i in range(2, n-1)))
-            check(f == int(mask == 0))
-
-
-if __name__ == "__main__":
-    total = sum(replay(n, empty) for n in range(4, 10) for empty in (False, True))
-    print("Exact XOR lift: 6 raw and 6 pooled collisions;", total, "joint cells")
-    for n in range(7, 14):
-        separating_identities(n)
-    print("No-empty raw distinction: structural identities at n=7..13")
-```
+Unchanged standalone replay: [extract lines 4561–4749 inclusive, without fences](https://github.com/j-a-martins/left-to-solve-biology/blob/25fd714c5116b35aa1080d73500a355eda06d552/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md#L4561-L4749). SHA-256 of the Python source (LF, final LF): e0d846f585bb2313628b279f64c97d67b34153468b0134d097e0ca5f5e05e892.
 
 #### Decision replay: check_shift_unrooted.py
 
@@ -4991,166 +4366,7 @@ if __name__=="__main__":
 
 #### Decision replay: check_retention_robust.py
 
-```python
-"""Exact controls for RETENTION-ROBUST.md, Python 3.10+, standard library."""
-from fractions import Fraction as F
-from itertools import combinations
-from math import ceil
-
-
-def check(value):
-    if not value:
-        raise AssertionError("invalid robustness control")
-
-
-def leaves(tree):
-    if isinstance(tree, int):
-        return {tree}
-    left, right = map(leaves, tree)
-    return left | right | {max(left) | max(right)}
-
-
-def legal(tree):
-    clades = leaves(tree)
-    return clades | {x ^ y for x in clades for y in clades if y != x and y & x == y}
-
-
-def shifted(p, full, exclusive, t):
-    result = p.copy()
-    for x in exclusive:
-        result[x] = p.get(x, 0) + p[full]*t
-        result[full] -= p[full]*t
-    check(min(result.values()) >= 0 and sum(result.values()) == 1)
-    return result
-
-
-def tv(p, q):
-    return sum(abs(p.get(x, 0)-q.get(x, 0)) for x in p.keys() | q.keys()) / 2
-
-
-def keep(p, full, a):
-    q = p.copy()
-    q[full] *= a
-    return q
-
-
-def filled(subprob):
-    return {**subprob, 0: 1 - sum(subprob.values())}
-
-
-def project(p, mask):
-    q = {}
-    for x, z in p.items():
-        q[x & mask] = q.get(x & mask, 0) + z
-    return q
-
-
-def validate_floor(p, legal_words, eps, subsets):
-    check(set(p) == legal_words and sum(p.values()) == 1 and min(p.values()) >= eps)
-    for mask in subsets:
-        projected = project(p, mask)
-        required = {x & mask for x in legal_words if (x & mask).bit_count() == 2}
-        check(required and all(projected[y] >= eps for y in required))
-
-
-def check_case(n, scale, rho):
-    bits = [1 << i for i in range(n)]
-    full = sum(bits)
-    a, b, *z = bits
-    while len(z) > 1:
-        z.append((z.pop(0), z.pop(0)))
-    B = legal(((a, b), z[0]))
-    C = legal((a, (b, z[0])))
-    check(B < C)
-    common, exclusive = B - {full}, C - B
-    m, k = len(common), len(exclusive)
-    eps = F(1, scale * (m+k+1))
-    check(eps <= F(1, 8*(m+k+1)))
-    subsets = [sum(c) for j in [4, 5] for c in combinations(bits, j)]
-
-    # Raw collision, hence also a pooled-count collision, with two kernels.
-    p = {x: eps for x in common}
-    p[full] = 1 - m*eps
-    q = {x: eps for x in C - {full}}
-    q[full] = 1 - (m+k)*eps
-    validate_floor(p, B, eps, subsets)
-    validate_floor(q, C, eps, subsets)
-    t = eps / p[full]
-    check(0 < k*t <= 2*k*eps < 1)
-    check(shifted(p, full, exclusive, t) == q)
-    if rho > F(1, 4):
-        check(k*t <= 8*k*eps*(rho+eps))
-        return 0
-
-    # Same near-identity kernel, two unknown constant-keeping probabilities.
-    c = max(2*rho, 4*m*eps)
-    v = (F(1, 2) - k*eps) / m
-    p = {x: c*v for x in common}
-    p[full] = 1 - c*m*v
-    q = {x: v for x in common}
-    q.update({x: eps for x in exclusive})
-    q[full] = F(1, 2)
-    validate_floor(p, B, eps, subsets)
-    validate_floor(q, C, eps, subsets)
-    t = c*eps / (p[full] - c*q[full])
-    keep_p = c*q[full] / p[full]
-    check(0 < c <= F(1, 2) and rho <= keep_p <= 1)
-    check(0 < k*t <= 2*k*c*eps <= 8*m*k*eps*(rho+eps))
-    rp, rq = (shifted(z0, full, exclusive, t) for z0 in (p, q))
-    wp, wq = keep(rp, full, keep_p), keep(rq, full, F(1))
-    check(all(wp[x] == c*wq[x] for x in C))
-    check(sum(wp.values()) == c and sum(wq.values()) == 1)
-    check(tv(filled(wp), filled(wq)) >= 1 - c)
-    # The signed corrections for filled and retained four-tables
-    # leave exactly the raw perturbation, unscaled and scaled.
-    for x, obs, w in [(p, rp, wp), (q, rq, wq)]:
-        omitted = 1 - sum(w.values())
-        model = x.copy()
-        model[full] -= omitted
-        model[0] = omitted
-        retained = x.copy()
-        retained[full] -= omitted
-        for D in subsets:
-            if D.bit_count() != 4:
-                continue
-            err = tv(project(x, D), project(obs, D))
-            check(err <= k*t)
-            check(tv(project(model, D), project(filled(w), D)) == err)
-            r = 1 - omitted
-            a0 = {key: mass/r for key, mass in retained.items()}
-            a1 = {key: mass/r for key, mass in w.items()}
-            check(tv(project(a0, D), project(a1, D)) == err/r)
-    return 1
-
-
-def margins():
-    count = 0
-    for kappa in (F(1), F(1, 2), F(1, 10)):
-        for eps in (F(1, 32), F(1, 128), F(1, 4096)):
-            for rho in (F(0), F(1, 65536), eps, F(1, 4), F(1)):
-                gap = kappa**4 * eps/16
-                for pooled in (False, True):
-                    a = F(1) if pooled else max(rho, eps*kappa**2/2)
-                    eta = a*gap/8
-                    step = F(1, ceil(32/(a*gap)))
-                    if not pooled:
-                        check(max(rho, eps*kappa**2 - eta) >= a)
-                    check(eta/a + 4*step/a + gap/4 <= gap/2)
-                    check(eta/a + gap/2 + gap/4 < gap)
-                    count += 1
-    return count
-
-
-if __name__ == "__main__":
-    totals = []
-    for n in range(7, 10):
-        for scale in (8, 32, 256):
-            for rho in (F(0), F(1, 65536), F(1, 16), F(1, 4), F(1, 2), F(1)):
-                totals.append(check_case(n, scale, rho))
-    print("Projection floors and common-channel retained collisions:", sum(totals))
-    print("Two-kernel raw collision checks (including repeated rho cases):", len(totals))
-    print("Rational grid and separation bounds:", margins())
-```
+Unchanged standalone replay: [extract lines 4995–5152 inclusive, without fences](https://github.com/j-a-martins/left-to-solve-biology/blob/25fd714c5116b35aa1080d73500a355eda06d552/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md#L4995-L5152). SHA-256 of the Python source (LF, final LF): 90ca5ae1fc720066cd2aaaa6064e1cd545bc85c479f7cb79e250cf52e2d8c75f.
 
 
 ## Recognition rounds and residuals
@@ -7309,3 +6525,398 @@ for n in (6,7,8): build(n)
 ```
 
 </details>
+
+## Certified fit, exclusion and abstention from raw triples
+
+This check is for abstract labelled Boolean laws; it is not a clinical or field claim.
+
+### Setting and a fixed-list certificate
+
+There are n≥1 named bits. A legal nonempty word on a rooted binary tree T is a clade or a clade minus one proper subclade. Fix the convention in advance: allow the empty word, or require the full latent law to be nonempty. An *e-fit* is a probability law P supported on one such tree whose predicted raw cells all differ from the supplied vector z by at most e≥0. Cells are every labelled 0/1 assignment on one, two or three distinct labels (up to n). Data, tolerance and the known common rates α=Pr(0|1), β=Pr(1|0) are rational; λ=1−α−β≠0. Conditional on the entire input word, the recorded bits have product marginals through triples. Use unfiltered or correctly restored raw cells. Above order three no product assumption is necessary. A law meeting these cell requirements can always be extended by the full product channel. The algorithm does not validate this assumption about a real observation process. The input z need not even have consistent overlaps.
+
+For row j=(I,y), define A[j,x]=∏_{i∈I} Pr(y_i|x_i). For any finite nonempty list S let
+
+    R(S) = min_{p≥0, Σp=1} ||z−A_S p||∞
+         = max_{||w||₁≤1} [w·z − max_{x∈S} w·A_x].
+
+Indeed apply ordinary finite LP duality to the game with rows (j,σ), σ=±1, columns x∈S, and payoffs σ(z_j−A[j,x]). A dual mixture on signed rows gives w by subtracting negative-row masses from positive-row masses; slack in the norm can be filled by cancelling signs. An optimal basic mixture has at most |S| nonzero signed rows: r positive weights and one free value need one normalization and at least r tight column constraints at a vertex. Thus a normalized rational p and a rational w of norm at most one with matching objective give a checkable upper and lower certificate. Any strict dual value > e excludes a fit **on S**. For fixed T take S to be all its legal words. All of this is polynomial in the rational input length.
+
+No single such linear separator can in general reject all trees. Any nonempty atom is a clade of some tree, so the convex hull of the union contains the raw images of *all* allowed Boolean laws. Mixing the trees is a different model. For example, on four leaves the uniform four-cycle pair law is not a one-tree fit at zero error although it belongs to that convex hull.
+
+### The screen
+
+On a quartet H and a pair p⊂H let r_p be the latent probability of **exactly** p positive on H. A balanced quartet permits only its two cherries as pairs; a comb (a,(b,(c,d))) permits ab, bc, bd, cd. Thus at least two pairs are forbidden. For any p at most one pair is disjoint from p. Consequently
+
+    r_p = max(0, max_{q sharing exactly one label with p} (r_p−r_q)).
+
+This holds also when p itself is forbidden. For p=ij and q=ik on ijkℓ the contrast equals the difference of the two three-bit cell probabilities Pr(i=j=1,ℓ=0) − Pr(i=k=1,ℓ=0); their common all-three-positive contribution with ℓ=0 cancels. Invert each raw triple table of z with the tensor power of the matrix with rows (1−α,−α)/λ and (−β,1−β)/λ, in bit order 0,1. Use these estimates in the maximum to obtain r̂_C for each event C=(H,p), without clipping individual inverted cells. Since each inverse row has ℓ₁ norm 1/|λ|, every e-fit gives
+
+    |r̂_C−Pr_P(C)| ≤ 2η,    η=e/|λ|³.
+
+A **blocked** event has r̂_C≤2η, including equality. A surviving word displays no blocked event. Every quartet pair a survivor displays has strictly positive probability under every e-fit, hence is legal on every fitting tree. Conversely, displaying a blocked event does not prove a word impossible when e>0: it only bounds its possible mass by 4η.
+
+Why quartet legality suffices on a *given* tree: restriction preserves clades or emptiness and commutes with set difference. For an illegal nonempty word take the minimal clade G containing its positives. The missing set Z within G must be nonempty and not a clade; otherwise it is legal. Let H′ be the minimal clade containing Z; choose two zeros spanning H′. Some positive i lies inside H′. If H′ is proper in G take a second positive j in the other child of G from i; if H′=G choose positives in opposite children of G. Such positives exist by minimality. The induced quartet cannot realize exactly i,j: a gain covering both must cover the four labels, and a loss removing both zeros removes at least one of i,j. This proves that every survivor is legal on every fitting tree, including on every restricted prefix (where empty is allowed).
+
+On a binary k-leaf tree the number of nonempty legal words is at most K(k)=k²−k+1. For a root split a|b, add the two child counts and 2k−3 spanning words: the full set, or delete a clade strictly inside either child. These choices are distinct. The gap between K(k) and K(a)+K(b)+2k−3 is 2(a−1)(b−1)≥0; at one leaf K=1. This agrees with the known shape count of Wicke–Fischer, Theorem 2. Hence at most k²−k+2 prefixes including empty can survive if a fit exists.
+
+### Pseudocode and exact decision
+
+    Screen(e):
+        L = {empty length-zero prefix}
+        for k = 1..n:
+            L = all extensions by 0 and 1 of L
+                except extensions displaying a blocked quartet ending at k
+            if |L| > K(k)+1: return FAIL_WIDTH(k,L)
+        S = L if empty allowed, otherwise L minus the all-zero word
+        return S
+
+The zero prefix is never removed early: a later one may make a nonempty word. The full word and each singleton always survive. For n≤3 there are no quartets and all words survive subject to the final empty convention. At each step generate at most twice the previous width and check only new quartets, so even off-promise inputs have polynomial running time. A width failure has a certificate of K(k)+2 distinct locally surviving prefixes.
+
+    Exact(z):
+        S = Screen(0); reject on width failure
+        solve [1; A_S] p = [1; z] by rational elimination
+        reject on rank deficiency, inconsistency, any negative p,
+            wrong normalization or failure to match any supplied raw cell
+        recognize supports {x∈S : p_x>0} together, as columns on n rows
+        reject if the recognition backend returns NO
+        otherwise return the fitted law (zero on all other words) and tree
+
+At e=0 every omitted atom has zero mass under any putative solution. Moreover, if any solution exists then all survivors are jointly legal. On such a list the augmented columns are linearly independent: a signed kernel vector has zero latent inclusion moments through three after inversion. For any larger coordinate set take a forbidden quartet pair and extend its two positives and two zeros by zeros on the other coordinates of the set. This cell is zero on every legal word, so inclusion-exclusion determines the full inclusion moment on this set from smaller ones with leading coefficient ±1. Induction and Boolean inversion annihilate every signed weight. Thus even a rank failure is a valid rejection. Conversely a normalized nonnegative law matching all raw cells with a common tree for its positive support is a witness by definition. Exact decision and reconstruction require no initial compatibility promise. Unknown-tree *uniqueness* is not asserted. Checking all survivors for joint legality first and then using the LP instead is equivalent. Use the complete Boolean-matrix recognition algorithm independently, allowing empty columns by convention. This is standard rational bit complexity conditional on a correct polynomial recognition backend, not a verified machine proof.
+
+### Positive tolerance: reject, fit or abstain
+
+    Gap(z,e):
+        S = Screen(e); reject on width failure
+        run complete recognition on ALL S as columns; reject on failure
+        compute R(S) with a primal/dual certificate
+        if R(S) ≤ e: return FIT with tree and weights
+        t = K(n) + [empty allowed] − |S|
+        if R(S) > e + D min(1, 4tη): return NO
+        otherwise return UNRESOLVED with the feasible enlarged radius R(S)
+
+Here D=max_j(max_x A[j,x]−min_x A[j,x])≤min(1,3|λ|), with extrema over all bit strings. For each row enumerate at most eight assignments, or use the product telescoping bound. Any e-fit must include S in the *legal family* of its tree (not necessarily in its positive support), so at most t positive atoms lie outside S. Each weighs at most 4η. Moving all that mass to a surviving singleton changes no raw cell by more than D min(1,4tη). This proves the cutoff. For a stricter dual rejection one may use any rational w: let M=max_{s∈S} w·A_s. For each blocked C, set b_C=r̂_C+2η and B_C=Σ_j max_{x displaying C}(w_j A[j,x]), taking maxima rowwise. Assign each omitted positive atom to one blocking C. Each assigned total is ≤b_C, their sum is ≤1, and at most t distinct C are used. Thus every e-fit needs
+
+    w·z−M ≤ e||w||₁ + min(max_C G_C, sum of t largest b_C G_C),
+    G_C=max(0,B_C−M), with empty maxima/sums zero.
+
+The screen and recognition are essential for this *global* inequality. With a fixed full list only the ordinary LP dual is needed. Passing necessary tests is not proof of feasibility.
+
+### One LP gives a polynomial approximation to the global minimum
+
+Let ρ be the actual minimum max-cell error over all one-tree laws. It is attained by compactness. Survivor sets shrink only at the O(n⁴) breakpoints 0 and |λ|³ r̂_C/2, including ties at the breakpoint. Viability (passes width, then all survivors jointly recognizable) is monotone as the threshold increases. Eventually all quartet pairs are blocked; only words with ≤1 ones or ≤1 zeros survive, subject to the empty convention. These are legal on every tree.
+
+Binary search for the first viable breakpoint b. Compute R=R(S_b) and a tree by one final LP and recognition. Every e-fit requires viability, so b≤ρ. By nesting S_b⊇S_ρ, and the bound above gives, writing t_R=K(n)+[empty allowed]−|S_R|,
+
+    b ≤ ρ ≤ R ≤ ρ + D min(1, 2t_R(b+ρ)/|λ|³)
+              ≤ ρ [1 + 4D max(0,n(n−3))/|λ|³].
+
+Indeed a minimizing tree contains S_ρ in its legal family and has at most t_R remaining legal words since S_R⊆S_ρ. Any atom omitted from S_b lies in an event blocked already at b, with mass at most 2(b+ρ)/|λ|³. Move such mass to a singleton of S_b. The last inequality uses the n singletons, n co-singletons and full set for n≥3 (all words for smaller n). In particular with c=2Dt_R/|λ|³ a checkable a posteriori interval is
+
+    max{b, R−D, (R−cb)/(1+c)} ≤ ρ ≤ R.
+
+At zero error this is exact. At positive error it is a deterministic approximation, not an exact solution of the unknown-tree minimization problem. The displayed constants are sufficient, not claimed optimal. Other certificate directions, a better feasible tree or a local lower bound may narrow the interval; fixed-T exclusion alone does not. No sampling assumptions, data-dependent confidence coverage, channel-estimation result or clinical inference is implied.
+
+Sources: [earlier prefix decoder and recognition](https://github.com/j-a-martins/left-to-solve-biology/blob/25fd714c5116b35aa1080d73500a355eda06d552/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md#latent-law-recovery-from-raw-triples); [Wicke–Fischer pattern count](https://arxiv.org/pdf/1802.02520#page=16). LP duality, prefix decoding, quartet obstructions, pattern counts and clean recognition are ingredients, not claimed new here.
+
+The reduction may use [constructive complete-matrix recognition, Algorithm 1 and Theorems 8 and 10](https://hexagonmath.org/pdf/2612.01566v1#page=6); for small cases exhaustive tree enumeration with exact per-tree LPs is an independent fallback. This does not certify the separate Lean machine-time claim. Related work on [ordinary marginal compatibility](https://doi.org/10.1214/22-AOS2250) addresses existence of an arbitrary joint law. Here all tables may come from one complete law; the restriction is that its compatibility witness must use one tree.
+
+Instead of fitting only S, one can refit the entire legal family of the tree returned by recognition. The residual can only improve, and the same bounds hold with the new residual and with t still computed from the screened list.
+
+### Two checks against false reassurance
+
+**The restricted LP can overstate the true error.** On four labels at identity calibration, give the cycle pairs ab, bc, cd, da equal weight. The adjacent estimates for these pairs are 1/4; no tree admits all four, so ρ≥1/8. The comb (a,(b,(c,d))) fits at 1/8: give a, ab, d, abd, cd, acd weight 1/8 each and bc weight 1/4. But at the first viable breakpoint b=1/8 the surviving list has residual 1/4. The equally weighted b, c, abd, acd attains it; the four-cell functional (Pr(b≠d)−Pr(a=c))/4 is nonpositive on that list and 1/4 on the target. Hence a naive restricted-LP rule falsely rejects right at the true boundary.
+
+**Even actual proper marginals can all fit while no common tree is close.** On six labels, take equal weights on masks 25, 42, 52 (bit 0 for label 1). The three-word support obstruction is an existing combinatorial seed, not a new minimality claim; see [#537's prior recognition note](https://github.com/j-a-martins/left-to-solve-biology/blob/25fd714c5116b35aa1080d73500a355eda06d552/notes/persistent-phylogeny-1-dollo-complexity/j-a-martins-1.md) and [the critical-support census #566](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/566). Here the added result is quantitative: the identity-channel radius is exactly 1/5. For a finite proof set a=(1,2,3), b=(6,5,4). The replay enumerates all 945 rooted binary labelled trees. For each tree there is a forbidden quartet event with positives a_i,b_j and negatives b_i,a_k, where j and k differ from i. The four triple projections of this event are pairwise disjoint on the legal words of that tree. They are also disjoint from the reversed pair a_i=0,b_i=1: each projection retains at least one of the opposite literals. All four triple cells have probability at least 1/3 in the target, and the pair probability is 2/3. Their sum has to move by at least 1, so some cell moves by at least 1/5. The comb with internal masks 17,21,53,61,63 and weights {10:2,17:2,29:2,42:5,52:2,57:2}/15 attains the bound. The replay verifies every proper projection separately against at least one tree. This establishes finite exact distances on synthetic laws; it does not establish that the calibration assumptions hold in observed data.
+
+The five-cell proof transfers to known nonsingular calibration: writing s=|λ|, the inverse-cell row norm is s^(-3) for the four triples and s^(-2) for the pair, so the raw radius is at least s³/(4+s). For an additional pair-only bound, on this tree the event (a_i=1,b_i=0) implies (a_i=1,b_j=0) or (a_i=1,a_k=1), by the same forbidden quartet. The target violates the resulting inequality by 1/3; the three inverse pair cells therefore give a raw lower bound s²/9. Take the larger bound. For all cells through order two the bound s²/9 is exact. Use internal masks 3,11,27,59,63 with weights {10:1,25:2,36:1,43:1,48:1,52:1,58:1,60:1}/9. The replay verifies exact singleton agreement, maximum pair error 1/9, and maximum triple error 2/9 before the channel. Decompose each channel application as a deterministic copy (flip when λ<0) with probability s and an input-independent output otherwise. In a pair cell, only the two-copy component sees any difference. In a triple cell, two copied bits contribute at most 3s²(1−s)/9 and three contribute at most 2s³/9. This gives bounds max(s³/(4+s),s²/9) ≤ ρ_raw ≤ s²(3−s)/9, with the separate exact 1/5 result at identity. In particular this obstruction remains of quadratic order as s tends to zero, not merely the generic cubic lower guarantee. No exact optimum is claimed for arbitrary nonidentity through-three calibration.
+
+[De–O’Donnell–Servedio](https://proceedings.mlr.press/v134/de21b/de21b.pdf#page=19) already combine prefix extension and LP fits for sparse permutation mixtures; [Chow–Liu++](https://arxiv.org/pdf/2106.03969#page=12) fits robust tree models for zero-field Ising laws. The certificate here is specific to the forced legal support and bounded omitted mass from 1-Dollo quartet contrasts.
+
+### Replays for fit and abstention
+
+For the screen, execute the first Python block with assertions enabled; the exhaustive small-tree routine stands in for recognition only in this replay. For the six-label finite certificate, execute the second block independently. No data downloads or numerical LP solver are required.
+
+```python
+"""Finite exact replay for abstain_lp_private.md; no data or LP package required.
+Independent exhaustive trees supply the small-instance recognition oracle here.
+Python 3.10+; run with assertions on. This is not a scalable solver.
+"""
+from functools import lru_cache
+from itertools import combinations
+from collections import Counter
+from math import prod
+from fractions import Fraction as F
+
+@lru_cache(None)
+def trees(f):
+    if f.bit_count() == 1:
+        return ((f,),)
+    out = []
+    a = (f - 1) & f
+    while a:
+        if a & -f & f:
+            for l in trees(a):
+                for r in trees(f ^ a):
+                    out.append((f,) + l + r)
+        a = (a - 1) & f
+    return tuple(out)
+
+def legal(T):
+    return {0, *T} | {u ^ v for u in T for v in T if u & v == v}
+
+def masks(f, k):
+    return [sum(c) for c in combinations([1 << i for i in range(f.bit_length())
+                                         if f & (1 << i)], k)]
+
+def events(f):
+    return [(h, p) for h in masks(f, 4) for p in masks(h, 2)]
+
+def screen(n, blocked, allow_empty):
+    words = {0}
+    for i in range(n):
+        ext = words | {w | (1 << i) for w in words}
+        for h, p in blocked:
+            if h.bit_length() == i+1:
+                ext = {w for w in ext if w & h != p}
+        if len(ext) > i*(i+1)+2:
+            return None
+        words = ext
+    return words if allow_empty else words - {0}
+
+def full_rank_mod2(words, n):
+    # Independent check: injectivity over GF(2) implies full rational rank.
+    all_tests = [0]+[k for k in range(1,1<<n) if k.bit_count() <= 3]
+    pivots = {}
+    for w in words:
+        col = sum(1 << i for i,k in enumerate(all_tests) if w & k == k)
+        while col:
+            i = col.bit_length()
+            if i not in pivots:
+                pivots[i] = col
+                break
+            col ^= pivots[i]
+        assert col
+
+def check_shapes():
+    tot = Counter()
+    for n in range(1,8):
+        f = (1 << n)-1
+        H = masks(f,4)
+        assert len(trees(f)) == prod(range(1,2*n-2,2))
+        for T in trees(f):
+            S = legal(T)
+            assert len(S) == 2*sum(u.bit_count()-1 for u in T)+2
+            assert len(S) <= n*(n-1)+2
+            tot['trees'] += 1
+            tot['words'] += 1<<n
+            tot['legal_columns'] += len(S)
+            blocked = []
+            for h in H:
+                # Clade restriction, independently of the original set of legal words.
+                restricted = legal(tuple({u & h for u in T if u & h}))
+                missing = set(masks(h,2)) - restricted
+                assert len(missing) in (2,4)
+                for p in masks(h,2):
+                    assert any((p&q).bit_count()==1 or p==q for q in missing)
+                blocked.extend((h,p) for p in missing)
+                tot['induced_quartets'] += 1
+            assert screen(n,blocked,True)==S
+            full_rank_mod2(S,n)
+    return dict(tot)
+
+@lru_cache(None)
+def channel(alpha, beta):
+    L = ((10-alpha,-alpha),(-beta,10-beta))
+    C = ((10-beta,alpha),(beta,10-alpha))
+    h = 10-alpha-beta
+    def tensor(A):
+        return [[prod(A[(i >> k) & 1][(j >> k) & 1] for k in range(3))
+                 for j in range(8)] for i in range(8)]
+    return tensor(C), tensor(L), h
+
+def raw_triples(f, w, a, b, delta):
+    # Each table has common denominator sum(w)*1000. Inverted cells have
+    # common denominator sum(w)*1000*abs(h)^3. z need not be consistent.
+    C, L, h = channel(a,b)
+    tab = {}
+    for t in masks(f,3):
+        slots = masks(t,1)
+        patterns = [sum(v for k,v in enumerate(slots) if (x >> k) & 1)
+                    for x in range(8)]
+        hist = Counter()
+        for x,m in w.items():
+            hist[x & t] += m
+        z = [sum(c*hist[p] for c,p in zip(row,patterns))
+             + (delta if (i+t)%3 else -delta) for i,row in enumerate(C)]
+        for p,row in zip(patterns,L):
+            tab[t,p] = (1 if h>0 else -1)*sum(y*c for y,c in zip(z,row))
+            assert abs(tab[t,p] - hist[p]*1000*abs(h)**3) <= 1000*delta
+    return tab,1000*abs(h)**3
+
+def estimates(E,tab):
+    result = {}
+    for h,p in E:
+        diffs = [0]
+        for q in masks(h,2):
+            if (p & q).bit_count()!=1:
+                continue
+            l = h ^ (p | q)
+            diffs.append(tab[p|l,p]-tab[q|l,q])
+        result[h,p] = max(diffs)
+    return result
+
+def check_screen():
+    tot = Counter()
+    for n in range(4,7):
+        f = (1 << n)-1
+        E = events(f)
+        for k,T in enumerate(trees(f)):
+            allow = bool(k%2)
+            S = legal(T) - (set() if allow else {0})
+            w = {x:(x*13+k*17)%7 for x in S}
+            assert sum(w.values()) > 0
+            counts = {C:sum(m for x,m in w.items() if x&C[0]==C[1]) for C in E}
+            for a,b in [(1,2),(8,7)]:
+                prev = None
+                for delta in [0,37,173]:
+                    tab,scale = raw_triples(f,w,a,b,delta)
+                    r = estimates(E,tab)
+                    assert all(abs(r[C]-m*scale)<=2000*delta for C,m in counts.items())
+                    blocked = {C for C in E if r[C]<=2000*delta}
+                    X = screen(n,blocked,allow)
+                    assert X is not None and X <= S and f in X
+                    assert all((1<<i) in X for i in range(n))
+                    if prev is not None:
+                        assert X <= prev
+                    prev = X
+                    t = n*(n-1)+1+int(allow)-len(X)
+                    missing = {x:m for x,m in w.items() if m and x not in X}
+                    assert len(missing) <= t
+                    assert all(m*scale<=4000*delta for m in missing.values())
+                    # Direction-specific omitted-mass check with a test linear score.
+                    # Exhaustive word evaluation only validates the rowwise envelope.
+                    if n<=5 and missing:
+                        rows = [(u,(k+5*i)&u,(-1)**i) for i,u in enumerate(masks(f,3)[:6])]
+                        def A(x,u,v):
+                            return prod((10-a if x&s else b) if v&s else
+                                        (a if x&s else 10-b) for s in masks(u,1))
+                        score = {x:sum(s*A(x,u,v) for u,v,s in rows) for x in range(f+1)}
+                        M = max(score[x] for x in X)
+                        pairs = []
+                        for h,p in blocked:
+                            B = sum(max(s*A(x,u,v) for x in range(f+1) if x&h==p)
+                                    for u,v,s in rows)
+                            pairs.append((max(0,B-M),r[h,p]+2000*delta))
+                        ub = min(sum(sorted((g*v for g,v in pairs), reverse=True)[:t]),
+                                 max(g for g,v in pairs)*sum(w.values())*scale)
+                        assert sum(m*(score[x]-M)*scale for x,m in w.items())<=ub
+                        tot['directional_checks'] += 1
+                    tot['instances'] += 1
+                    tot['events'] += len(E)
+                    tot['omissions'] += len(missing)
+    return dict(tot)
+
+def examples():
+    E = events(15)
+    cycle = {3:1,6:1,12:1,9:1}
+    z,_ = raw_triples(15,cycle,0,0,0)
+    est = {C:F(v,4*10**6) for C,v in estimates(E,z).items()}
+    assert set(est.values()) == {0,F(1,4)}
+    def survivors(th):
+        return screen(4,{C for C,v in est.items() if v<=2*th},False)
+    cl = [legal(T)-{0} for T in trees(15)]
+    assert not any(survivors(0)<=L for L in cl)
+    star = survivors(F(1,8))
+    assert all(star<=L for L in cl)
+    def prob(P,u,v):
+        return F(sum(m for x,m in P.items() if x&u==v),sum(P.values()))
+    def err(P):
+        return max(abs(prob(cycle,u,v)-prob(P,u,v)) for u in range(1,15)
+                   for v in range(16) if v&u==v)
+    comb = {1:1,3:1,8:1,11:1,12:1,13:1,6:2}
+    assert set(comb)<=legal((15,1,14,2,12,4,8))
+    assert err(comb)==F(1,8)
+    p = {2:1,4:1,11:1,13:1}
+    assert set(p)<=star and err(p)==F(1,4)
+    def dual(x):
+        return F(int(x&10 in (2,8))-int(x&5 in (0,5)),4)
+    assert max(map(dual,star))==0
+    assert sum(map(dual,cycle))/len(cycle)==F(1,4)
+    # Five supported pairs, one absent. Five clear the adjacent screen,
+    # leaving 15 prefixes, above the 14-word cap including empty.
+    wide = {3:1,6:1,9:1,10:2,12:1}
+    tab,_ = raw_triples(15,wide,0,0,0)
+    r = estimates(E,tab)
+    assert screen(4,{C for C,v in r.items() if v==0},False) is None
+    return "cycle b=rho=1/8, restricted R=1/4; width overflow 15>14"
+
+
+if __name__ == '__main__':
+    assert __debug__
+    print(examples(),flush=True)
+    print(check_screen(),flush=True)
+    print(check_shapes(),flush=True)
+```
+
+```python
+"""Finite six-label certificate, Python 3.10+ standard library."""
+from itertools import combinations
+from functools import lru_cache
+
+@lru_cache(None)
+def trees(f):
+    if f.bit_count() == 1: return ((f,),)
+    out = []
+    a = (f - 1) & f
+    while a:
+        if a & -f:
+            for l in trees(a):
+                for r in trees(f ^ a):
+                    out.append((f,) + l + r)
+        a = (a - 1) & f
+    return tuple(out)
+
+def legal(T):
+    return set(T) | {a ^ b for a in T for b in T if a != b and a & b == b}
+
+a,b=(1,2,4),(32,16,8)
+Q=(25,42,52)
+assert Q == tuple(a[i] | (56 ^ b[i]) for i in range(3))
+cover=[]
+for i in range(3):
+    for j in range(3):
+        for k in range(3):
+            if j==i or k==i: continue
+            one=a[i]+b[j]
+            H=one+b[i]+a[k]
+            score=[(H^z,one&~z) for z in (a[i],b[j],b[i],a[k])]
+            score.append((a[i]+b[i],b[i]))
+            assert sum(sum(x&u==v for u,v in score) for x in Q)>=6
+            cover.append((H,one,score))
+assert len(cover)==12
+for T in trees(63):
+    L=legal(T)
+    blocked=[score for H,one,score in cover if all(x&H!=one for x in L)]
+    assert blocked and all(max(sum(x&u==v for u,v in sc) for x in L)<=1 for sc in blocked)
+assert len(trees(63))==945
+for H in range(1,63):
+    X={x&H for x in Q}
+    assert any(X <= legal(T)|{0} for T in trees(H))
+A=legal((1,2,4,8,16,32,17,21,53,61,63))
+P={10:2,17:2,29:2,42:5,52:2,57:2}
+assert sum(P.values())==15 and set(P)<=A
+errors=[abs(5*sum(x&H==v for x in Q)-sum(w for x,w in P.items() if x&H==v))
+        for H in range(1,64) if H.bit_count()<=3 for v in range(64) if v&H==v]
+assert len(errors)==232 and max(errors)==3
+assert max(len(set(Q)&legal(T)) for T in trees(63))==2
+print("6 labels: 945 trees, 62 restrictions, 232 cells; exact radius=1/5, latent TV=1/3")
+
+V={10:1,25:2,36:1,43:1,48:1,52:1,58:1,60:1}
+assert len(V)==8 and sum(V.values())==9
+assert set(V)<=legal((1,2,4,8,16,32,3,11,27,59,63))
+orders=[max(abs(3*sum(x&H==v for x in Q)-sum(w for x,w in V.items() if x&H==v))
+            for H in range(1,64) if H.bit_count()==k for v in range(64) if v&H==v)
+        for k in (1,2,3)]
+assert orders==[0,1,2]
+print("Calibrated control: numerator maxima (0,1,2)/9; pair-only radius is s²/9")
+```
