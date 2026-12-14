@@ -1539,3 +1539,270 @@ For sufficiency, write `M_j=E[R^j]` and `c=M_3/M_2`. The identity
 and the interval variance bound give `m≤c≤min(1,m[1+(2+w)w²/4])`: use `M_2≥m²` and `R+m≤2m+mw`. For adjacent pairs `I={i,d},J={j,d}`, use the score `(Y_i−Y_j)Y_d(u−Y_k)` at both endpoints (u) of this interval for (c). At the true (u=c) its expectation is `M_3(p_I−p_J)`. If (I) is forbidden, at least one endpoint has nonpositive expectation for each comparator. If (I) is legal, select an adjacent forbidden comparator (one exists for every legal pair in a comb or balanced quartet). The shift from the true (c) changes that witness's expectation by at most `(a_1−a_0)M_2≤M_3(2+w)w²/4`. With the stated floor both endpoint means are therefore positive. Each constant mask has score zero, so filtering either or both only multiplies the mean by the same positive factor. The marked pair signature identifies the rooted quartet. For a fixed finite sample, if `η=ε−(2+w)w²/4>0`, require both means to exceed `m³η/2` for some comparator. A two-sided Hoeffding bound over the 12 undirected comparisons and their two endpoints gives total error at most `ξ` when `L≥8 log(48/ξ)/(m⁶η²)` retained draws. This is a sufficient bound, not a matching finite-sample asymptotic.
 
 Here is an exact family for the converse. Let (z>0) tend to zero, `t=z²`, `r=m/(1−zt)`, and use the same nodes `r(1−t),r,r(1+t)` in both models (inside `(0,1)` for small (z)). Give them weights `(2z,1−3z,z)` in the first model and `(1/2,z,1/2−z)` in the second. Both means are (m). Write the moment ratios first-to-second as `1,1,1+x,1+kx,1+hx`, where `x=−z⁴+O(z⁵)`, `k=3+3z³+O(z⁵)`, `h=6+12z³+O(z⁴)`. Put `b=(1−2k+h)/(k−1)` and `B=(k−3)(1+3bz/2)+(4k−6−h)z`. In the first, balanced, law take unnormalised mass (z) on each singleton, `B/2` on each of `ab,cd`, `bz/2` on each of `abc,abd,acd`, 1 on `bcd`, (z) on the full mask, zero elsewhere. The second law multiplies latent inclusion sums by the ratios and inverts. The choice of (B) makes its empty weight zero; the choice of (b) makes exactly `ac,ad` zero among its pairs. The new `bc,bd` masses equal `−(k−1)x(1−bz/2)∼2z⁴`. The retained positive pair masses `ab,cd` are asymptotic to `3z³/2`; singletons, the three small triples and the full mask are of order (z), with the remaining triple tending to 1. Both totals coincide and tend to 1. Independent symbolic inversion checked all 16 signed coefficients and leading orders. The observed inclusion sums agree by construction, hence so do all 16 observed frequencies and every defined constant-filtered law. Since `w=2z²/(1−z³)`, the minimum nonzero latent mass is `(1/2+o(1))w²`.
+
+## Fixed validation experiment with independent calibration
+
+A single synthetic 1-Dollo comb was evaluated with **both constant observations omitted**. For 4,096 independently generated replicates, the rule returned the true tree alone 4,069 times and retained it alongside rivals 27 times. The undecided sets had three members in 25 runs and seven in two runs. There were no false exclusions, no wrong singletons, no empty sets, no computation failures and no misses of the true rate pair by the control box. The two-sided 95% Wilson interval for false exclusion is 0–0.09370% in this simulation. It measures Monte Carlo uncertainty for this case; zero observed errors is not a zero-error guarantee.
+
+### Scope of the test
+
+The independent deletion and addition calibration samples each contained 10,000 synthetic Bernoulli observations, in addition to the 10,000 retained validation columns per replicate. Validation did not see the true rates, control labels for the retained columns or any discarded counts. The decisions used one fixed threshold at one fixed horizon. The protocol is a local pre-draw lock, not a third-party preregistration. The same channel and latent law were known from earlier population studies. No competing method was selected on these draws. The model-based false-exclusion bound (8/360 + 4 exp(−8) < .025) in the lock is distinct from this descriptive simulation.
+
+### Reproduction
+
+In the same directory, with unmodified UTF-8 files and LF line endings, use Python 3.12 and NumPy 2.3.5:
+
+    python3 -IB holdout_finite.py
+    python3 -IB replay_holdout_finite.py
+
+SHA-256:
+
+    5af9010a6eb929e22567d7f1099e03cb3c1f2dda9432e279328e6625e5b6a83a  HOLDOUT-LOCK.md
+    d75b98e8ed96e990e3b110a41a2f37fbb1b82415ec2fd8c65aba2fcfa461c558  holdout_finite.py
+    bc1c8178269afff9c313ed36233d81a253e611fff9b980d60ff60ed0e3603a28  replay_holdout_finite.py
+    88e9be5731a30d14e7a89859ea89c9d576c05eec1e34f20c55e4ed3553a32427  generated draws, per lock
+    fc2af3062fc31f0388152bca8afa9e15e0eff14ac4816e79557762750c7224dc  survivor matrix, uint8 row-major
+
+The primary calculation uses pseudo-random samples from the specified probability vectors converted to float64. Given the sampled integer counts, it certifies each of the 393,216 corner comparisons (4,096 × 24 × 4) using the degree-16 Taylor polynomial of log(1+x) for |x|≤0.1, exact rational arithmetic and a separately bounded expansion of log(360). The smallest absolute threshold gap was 2,271,179,795 in units of 10⁻¹⁴ versus a rounding and truncation bound of 20,002 in those units. An independently implemented replay constructs the observation law by four successive bit channels, enumerates trees from recursive bipartitions and evaluates 24 directions by direct log1p summation. It agrees on all 61,440 tree decisions. This is a second calculation on the same simulated observations, not a second independent experiment.
+
+<details>
+<summary>Copy HOLDOUT-LOCK.md</summary>
+
+```markdown
+# Frozen finite holdout specification
+
+One independent synthetic diagnostic. No observations, estimates or checkpoint weights were used to select this protocol from this experiment. Prior fixed-channel examples motivated the benchmark. The deterministic population suite and this sampling study are different tests.
+
+- Four binary coordinates with masks a,b,c,d=1,2,4,8. T forbids ac,ad. Put 1/30 on each of its 13 legal nonempty supports and add 17/30 on abd. In each original i.i.d. column the true common deletion and addition rates are both 1/10. Errors are independent given the latent bits. Drop observed constants 0 and 15 and sample 10,000 retained columns per replicate, without access to the discarded counts.
+- Neither rate is disclosed to the rule. Use 10,000 Bernoulli deletion-control and 10,000 Bernoulli addition-control observations, each independent of the retained sample and of each other and governed by the same true rates; clip each empirical rate ±1/50 to [0,1]. No recalibration using retained observations; no search for a proposal.
+- For each of 24 ordered adjacent pair comparisons I=id, J=jd, k remaining, use raw score g=(Y_i−Y_j)(Y_d−v)(1−u−Y_k) and fixed stake 1/10. Mark when the product of 1+g/10 exceeds 360 at all four calibration-box corners; an uncertain numerical comparison never marks. Reject each of the 15 trees with forbidden pair set F if at least |F|/2 marked directions start in F. Evaluate the survivor set exactly once, at 10,000 retained columns. No method ranking, optional stopping, checkpoint averaging or tuning after these results.
+- Primary diagnostic: unconditional probability the true tree is excluded, conservatively charging computation failures as exclusions. Report the two-sided 95% Wilson interval as a descriptive Monte Carlo uncertainty estimate, not the mathematical bound. Secondary outcomes over all 4,096 independent replicates: true singleton, wrong singleton, multiple containing truth, multiple excluding truth, empty, computation error, and empirical calibration-box misses. Report all, including zeros.
+- Reproducibility: Python 3.12, NumPy 2.3.5, Generator(PCG64(seed)). Draw one vector of 4,096 binomial counts for each of the two independent calibrations, seeds 42017001 and 42017002 (deletion, addition). Draw one (4096,16) array by multinomial at n=10,000 with seed 42017003, probabilities formed by converting each exact conditional mask probability separately to float64 in mask order. No other draws. Keep one fixed digest of these three arrays, in that order, little-endian contiguous signed 64-bit integers. Do not retry for different results.
+- Predicted guarantee, not an empirical pass target: both true rates are in the box except with probability ≤4 exp(−8). For any fixed empirical table the log product is concave in either nominal rate separately, so a marked direction exceeds threshold at the true rates on that event. A true forbidden starting pair gives a nonpositive expected score at the true rates (omitted constant scores vanish), hence unconditional expected product ≤1. Counting at most 4|F| tested directions from F, Markov gives false exclusion ≤8/360+4 exp(−8)<0.025. No inference conditional on seeing a singleton and no uniform power prediction.
+```
+
+</details>
+
+<details>
+<summary>Copy holdout_finite.py</summary>
+
+```python
+"""One predeclared synthetic check. See HOLDOUT-LOCK.md. Python 3.12, NumPy 2.3.5."""
+from fractions import Fraction as Q
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations, product
+from math import lcm, sqrt
+from pathlib import Path
+import numpy as np
+
+
+def need(x):
+    if not x:
+        raise ArithmeticError("fixture consistency check failed")
+
+
+LOCK = "5af9010a6eb929e22567d7f1099e03cb3c1f2dda9432e279328e6625e5b6a83a"
+N, B, WIDTH = 10000, 4096, 200
+BITS = (1, 2, 4, 8)
+PAIRS = (3, 5, 6, 9, 10, 12)
+ARCS = [(i,j) for i in PAIRS for j in PAIRS if i != j and i & j]
+TREES = [(i,j) if i & j else tuple(k for k in PAIRS if k not in (i,j))
+         for i,j in combinations(PAIRS,2)]
+TRUTH = (5,9)
+SCALE, D, TERMS = 10**14, 10*N*N, 16
+LCM = lcm(*range(1, TERMS+1))
+COEFF = [(LCM//j) * (-1)**(j+1) * D**(TERMS-j) for j in range(TERMS, 0, -1)]
+
+
+def retained():
+    # Weight is 1 or 18 on every nonempty legal mask other than ac and ad;
+    # all elementary channel transitions have common denominator 10**4.
+    nums = [sum((1 + 17*(x == 11))*9**(4-(x^y).bit_count())
+                for x in range(1,16) if x not in TRUTH) for y in range(16)]
+    need(sum(nums) == 30*10000)
+    nums[0] = nums[15] = 0
+    return np.asarray([float(Q(n,sum(nums))) for n in nums], dtype=np.float64)
+
+
+def draws():
+    rng = lambda seed: np.random.Generator(np.random.PCG64(seed))
+    a = rng(42017001).binomial(N,0.1,size=B)
+    b = rng(42017002).binomial(N,0.1,size=B)
+    m = rng(42017003).multinomial(N,retained(),size=B)
+    need(m.shape == (B,16) and (m[:,(0,15)] == 0).all() and (m.sum(1)==N).all())
+    digest = sha256()
+    for data in (a,b,m):
+        digest.update(np.asarray(data, dtype="<i8", order="C").tobytes())
+    return a,b,m,digest.hexdigest()
+
+
+@lru_cache(None)
+def logfactor(z):
+    # z is a Python integer, |z/D| <= .1. Alternating polynomial with
+    # absolute Taylor remainder <= .1**17/(17*.9) < 1/SCALE. Returning
+    # floor of the scaled polynomial incurs < 2 integer units total error.
+    need(abs(z) <= D//10)
+    r = 0
+    for c in COEFF:
+        r = (r*z + c)
+    return r*z*SCALE//(LCM*D**TERMS)
+
+
+def log360():
+    # log 360 = 8 log 2 + log(45/32), using t=(x-1)/(x+1).
+    def expansion(t):
+        value = sum(2*t**k/k for k in range(1,60,2))
+        tail = 2*t**61/(61*(1-t*t))
+        return value, tail
+    a,u = expansion(Q(1,3))
+    b,v = expansion(Q(13,77))
+    need((8*u+v)*SCALE < 1)
+    return int((8*a+b)*SCALE)
+
+
+def survivors(a,b,m):
+    # For each direction, order the eight nonzero mask positions by
+    # sign of the first factor, observed shared bit, and remaining bit.
+    categories = list(product((1,-1), (0,1), (0,1)))
+    cells = []
+    for i,j in ARCS:
+        d,k = i&j, 15^(i|j)
+        cells.append([((i if s==1 else j)^d) | x*d | y*k for s,x,y in categories])
+    counts = m[:,np.array(cells)]
+    need(counts.shape == (B,24,8))
+    threshold = log360()
+    active = np.ones((B,24), dtype=bool)
+    smallest = 2**62
+    for sign_a, sign_b in product((-1,1), repeat=2):
+        u,v = np.clip(a+sign_a*WIDTH,0,N),np.clip(b+sign_b*WIDTH,0,N)
+        coeff = np.array([[logfactor(s*(x*N-int(vv))*((1-y)*N-int(uu)))
+                           for s,x,y in categories] for uu,vv in zip(u,v)],dtype=np.int64)
+        need(int(np.abs(coeff).max())*N+threshold < 2**63)
+        diff = (counts*coeff[:,None,:]).sum(axis=2)-threshold
+        smallest = min(smallest,int(np.abs(diff).min()))
+        active &= diff > 2*(N+1)
+    # No indeterminate corner in the test. The gap bound scales with n.
+    need(smallest > 2*(N+1))
+    keep = np.array([2*active[:, [i in f for i,j in ARCS]].sum(1) < len(f)
+                     for f in TREES]).T
+    return keep,smallest
+
+
+def wilson(k):
+    z = 1.959963984540054
+    p = k/B
+    m = (p+z*z/(2*B))/(1+z*z/B)
+    r = z*sqrt((p*(1-p)+z*z/(4*B))/B)/(1+z*z/B)
+    return max(0.,m-r),min(1.,m+r)
+
+
+def main():
+    need(sha256(Path(__file__).with_name("HOLDOUT-LOCK.md").read_bytes()).hexdigest()==LOCK)
+    need(len(TREES)==len(set(TREES))==15 and len(ARCS)==24)
+    a,b,m,digest = draws()
+    keep,gap = survivors(a,b,m)
+    n = keep.sum(1)
+    truth = keep[:,TREES.index(TRUTH)]
+    categories = [((n==1)&truth), ((n==1)&~truth), ((n>1)&truth),
+                  ((n>1)&~truth), (n==0)]
+    counts = [int(x.sum()) for x in categories]
+    need(sum(counts)==B and all(sum(x)==1 for x in zip(*categories)))
+    excluded = int((~truth).sum())
+    misses = int(((np.abs(a-1000)>WIDTH)|(np.abs(b-1000)>WIDTH)).sum())
+    print("Protocol SHA-256:",LOCK)
+    print("NumPy",np.__version__,"draws SHA-256:",digest)
+    print("True only, wrong only, multiple with truth, multiple without truth, empty, computation error:",counts+[0])
+    print("Box misses:",misses,"/",B)
+    print("False exclusions:",excluded,"/",B,"Wilson 95%:",wilson(excluded))
+    print("Smallest abs log gap * 1e14:",gap,"vs certified error bound:",2*(N+1))
+
+
+if __name__=="__main__":
+    main()
+```
+
+</details>
+
+<details>
+<summary>Copy replay_holdout_finite.py</summary>
+
+```python
+"""Alternative check of the locked experiment. Uses no score code from holdout_finite.py."""
+from fractions import Fraction as Q
+from functools import lru_cache
+from hashlib import sha256
+from itertools import permutations
+from pathlib import Path
+import runpy
+import numpy as np
+
+
+def need(x):
+    if not x:
+        raise ArithmeticError("independent holdout replay mismatch")
+
+
+@lru_cache(None)
+def trees(t):
+    if t & (t-1)==0:
+        return [{t}]
+    out=[]
+    for i in range(1,t):
+        if i < (t^i) and i & t == i:
+            out.extend(a | b | {t} for a in trees(i) for b in trees(t^i))
+    return out
+
+
+def replay():
+    p = [Q(1,30) if i not in (0,5,9) else Q(0) for i in range(16)]
+    p[11] += Q(17,30)
+    for k in (8,4,2,1):
+        p = [Q(9,10)*p[i]+Q(1,10)*p[i^k] for i in range(16)]
+    p[0] = p[15] = 0
+    p = np.array([float(x/sum(p)) for x in p])
+    a,b = [np.random.default_rng(s).binomial(10000,0.1,4096)
+           for s in (42017001,42017002)]
+    m = np.random.default_rng(42017003).multinomial(10000,p,4096)
+    digest = sha256(b''.join(x.astype('<i8').tobytes() for x in (a,b,m))).hexdigest()
+    need(digest=="88e9be5731a30d14e7a89859ea89c9d576c05eec1e34f20c55e4ed3553a32427")
+    y = ((np.arange(16)[:,None]>>np.arange(4)[None,:])&1)[None,:,:]
+    calls = {}
+    gap = 999
+    for i,j,h,k in permutations(range(4)):
+        marked = np.ones(4096, dtype=bool)
+        for sign1 in (-1,1):
+            for sign2 in (-1,1):
+                u = np.clip(a/1e4+sign1*.02,0,1)[:,None]
+                v = np.clip(b/1e4+sign2*.02,0,1)[:,None]
+                g = (y[:,:,i]-y[:,:,j])*(y[:,:,h]-v)*(1-u-y[:,:,k])
+                logval = (m*np.log1p(g*.1)).sum(axis=1)-np.log(360)
+                gap = min(gap,np.abs(logval).min())
+                marked &= logval > 0
+        calls[((1<<i)|(1<<h),(1<<j)|(1<<h))] = marked
+    keep = {}
+    for tr in trees(15):
+        lang = tr|{i^j for i in tr for j in tr if i!=j and i&j==i}
+        f = tuple(sorted(set(range(1,16))-lang))
+        keep[f] = sum(v for (i,j),v in calls.items() if i in f)*2 < len(f)
+    need(len(keep)==15 and len(calls)==24)
+    return keep, gap, a,b,m
+
+
+if __name__=="__main__":
+    keep, gap, a,b,m = replay()
+    ref = Path(__file__).with_name("holdout_finite.py")
+    need(sha256(ref.read_bytes()).hexdigest()=="d75b98e8ed96e990e3b110a41a2f37fbb1b82415ec2fd8c65aba2fcfa461c558")
+    s = runpy.run_path(str(ref))
+    k = np.stack([keep[f] for f in s['TREES']],axis=1)
+    need(np.array_equal(k,s['survivors'](a,b,m)[0]))
+    sig = sha256(k.astype('u1').tobytes()).hexdigest()
+    need(sig=="fc2af3062fc31f0388152bca8afa9e15e0eff14ac4816e79557762750c7224dc")
+    need(keep[(5,9)].all() and (k.sum(axis=1)==1).sum()==4069)
+    print("All",k.size,"tree decisions independently match; min log gap",gap)
+    print("Survivor cardinalities",np.unique(k.sum(axis=1), return_counts=True))
+    print("SHA256 uint8 survivors",sig)
+```
+
+</details>
+
