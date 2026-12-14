@@ -399,25 +399,10 @@ if __name__ == '__main__':
 
 ## Small critical matrices
 
-Supplement to the row-splitting note. This is a finite combinatorial computation, not a claim that such matrices exhaust obstructions of arbitrary size.
 
-For nonempty rectangular instances, call a NO matrix **critical** if deleting any single column or any single row yields YES. A critical matrix with at least two rows has no duplicated rows or columns and no empty, singleton, full or co-singleton supports: those rows or columns could otherwise be deleted without removing infeasibility. Work with unordered sets of column supports. Row relabellings are identified, but **not** complements of columns, because the all-zero root is fixed.
+A matrix is **critical** when it is NO but every single row or column deletion is YES. Use unordered distinct nontrivial supports, up to row permutations but not column complement (the root is fixed). The exhaustive four- and five-row checks report 3 and 1,919 labelled critical families in 1 and 26 orbits. By hereditary feasibility and deletion to a minimal NO restriction, these 27 representatives characterize NO through five rows, not for larger inputs.
 
-The exhaustive binary-tree computation finds:
-
-| Rows | Labelled critical families | Up to permutations of rows | By number of columns |
-|---|---:|---:|---|
-| 4 | 3 | 1 | one with 4 |
-| 5 | 1,919 | 26 | four with 4; twenty-two with 5 |
-
-Every input of at most five rows, with at least one row and a valid shape, is NO precisely if it contains a row-and-column restriction equivalent to one of these 27 representatives. Indeed, repeatedly remove a row or column while preserving infeasibility, which must terminate at a critical restriction. No such restriction has fewer than four rows: all supports would be trivial. Conversely, feasibility is hereditary on nonempty row and arbitrary column restrictions. The list supplies sufficient rejection tests for larger matrices, but makes no completeness claim there.
-
-**Replay.** Run `python3 obstruction_check.py` in the same folder as `verify.py`. The output is recorded in `obstruction_data.txt`: a string such as 235 denotes a column positive exactly on rows 2, 3 and 5. The first number in each line is the number of row-labelled families in that orbit. The row-minimal and column-minimal counts in the output, unlike the simultaneous critical count, refer to the reduced universe of nontrivial supports only.
-
-For each family, a bit records whether any enumerated binary tree covers all its supports. Parallel bit operations test whether all single-row deletions and all single-column deletions are feasible while the original is not. The latter uses a shift by 2ⁱ places in the truth vector when support i is present. For each survivor the lexicographically least list of sorted support masks over all row permutations is its canonical key. For each representative the program checks the orbit size, the scalar row-deletion test, every single deletion, and failure of every proper nonsingleton seed. No tree enumeration is needed by the scalar test.
-
-
-Save the original verifier above as `verify.py` and the following block as `obstruction_check.py` in the same directory. Run `python3 obstruction_check.py` (assertions enabled, not Python isolated mode so it can import the adjacent file).
+Replay: save the original verifier as `verify.py` and the next block as `obstruction_check.py` beside it. Run `python3 obstruction_check.py` with assertions enabled and no isolated mode so the adjacent import works. Row-only and column-only minimal counts refer to the reduced universe of nontrivial supports; the simultaneous counts identify critical families.
 
 ```python
 """Enumerate minimal infeasible matrices on 4 and 5 rows up to row relabelling."""
@@ -535,15 +520,12 @@ Orbit size | Positive supports, by row index
 
 ## Critical complete 1-Dollo matrices through six rows
 
-**Supplementary finite result, 13 December 2026.** This note extends the five-row check in [PR 537](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/537). It also gives an elementary characterization for at most three columns, with **arbitrarily many rows**. It is not a priority claim for the recognition problem or a verified Turing-machine proof. All arrays are abstract Boolean matrices.
+
+This extends the finite check to six rows and gives a separate three-column characterization for arbitrarily many rows. It is not a recognition-priority or verified machine-time claim.
 
 ### 1. Statement
 
-Use the proposed [PR 69](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/69) convention. A nonempty rectangular list of Boolean rows is feasible if some finite rooted tree with zero root has those leaf states, gaining each coordinate exactly once and losing it at most once in total. Unchanged edges and simultaneous changes of different coordinates are allowed. A matrix is **critical** if infeasible but feasible after deleting any one row or any one column.
-
-A column is its positive support. A rooted tree's clades are its descendant leaf sets. A nonempty support is feasible on this tree if it is a clade, or a clade minus one proper subclade; the two boundaries are precisely the gain and optional loss. Different columns can share boundaries. This characterization and unrestricted recognition are discussed in [PR 340](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/340), [PR 481](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/481) and [the December 2026 preprint](https://hexagonmath.org/pdf/2612.01566v1). For a required empty column insert an extra vertex above the clade tree and below a zero root, gaining the empty columns there and immediately losing them on entry to the clade tree. A root stem also permits full-support gains. Branches may be resolved into binary forks without removing any clade. Projecting each clade onto any nonempty row subset preserves feasibility, since intersection commutes with set difference; newly empty columns use the same stem construction.
-
-Repeated columns and repeated rows are never required for a critical obstruction: a repeated column can reuse its cover and a repeated row an unchanged sibling. Empty, singleton, full and co-singleton supports are always coverable and thus absent from a critical obstruction. There are no critical matrices below four rows. Count unordered families of **distinct** column supports, with row labels either fixed or identified up to permutation. Do **not** quotient by complementing columns, because the root is fixed.
+Use the fixed-zero-root feasibility and criticality conventions above, following [#69](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/69). Empty columns use a common gain/loss stem, binary refinement preserves clades, and restrictions to nonempty sets of rows preserve legality.
 
 | Rows | Columns | Row-labelled families | Orbits under row permutations |
 |---:|---:|---:|---:|
@@ -7694,3 +7676,15 @@ for altered in (False,True):
 ```
 
 **What to log.** Record the attempted total and retained total, plus how many discarded observations were all zero (the all-one count follows if these are the only discards). This restores raw triples: multiply the retained tables by the retained fraction and add each dropped mass to its own constant cell. With a nonzero pooled count, restoration from counts alone is guaranteed if only one discard type was possible. Restoring raw tables is not a finite-sample certificate or a test of the assumed error channel.
+
+## When raw triples exclude a non-tree rival
+
+Let P be a law on persistent words of one rooted binary tree T (clades, clade differences and optionally the empty word). Let Q be any Boolean law. Matching latent marginals through triples imply Q(empty)≥P(empty), with equality only if Q=P. In particular a nonempty rival forces equality without itself assuming a tree. This tests a different question from estimating within the promised model. Known common nonsingular error rates and conditional products through triples transfer exact raw recorded tables to latent tables; the pooled-count example above explains why this need not extend to retained-only tables.
+
+**A cubic certificate.** At each cherry i,k in the current restricted tree choose l in its parent node's sibling subtree, charge x_i(1−x_k)(1−x_l), and delete i. Finish with the OR of the last two bits. The sum F is at least the nonempty indicator: the last positive is charged. On legal words it equals that indicator. After pruning, if i and another surviving leaf are positive while k is absent, any gain contains l and the loss deleting k but not i can delete only k, so l cannot also be absent.
+
+For any illegal quartet with i,j positive and k,l absent, relabel so i,k lie in one child G of LCA(k,l), l in the other, j outside G. This follows by inspecting the balanced and comb quartet: every forbidden pair is a cross of two cherries or joins the outermost leaf of a comb to an innermost leaf. If i,k span G, prune G's children to i,k and then charge i; j survives, causing overcount. If i,k lie in the same child, fix u in G's other child; the two orders based on the pairs i,u and u,k catch u=0 and u=1 respectively. An illegal word displays a forbidden quartet: its missing leaves inside the LCA of its positives do not form a clade, so choose missing leaves spanning their LCA and a positive under it; complete the quartet with a second positive spanning the gain clade. Equal triple expectations of F give the empty-mass inequality. Equality excludes every illegal word and then the raw inversion above gives Q=P. Four-bit odd and even parity show why the empty mass matters.
+
+**Sharp stability order.** For nonempty laws let δ be the largest error of an exact cell through triples. Each F costs at most (n−1)δ, so every forbidden quartet event under Q has probability at most 2(n−1)δ. At a cherry deletion, fix a mismatch orientation i positive and k absent. List the m outside bits in successive sibling levels toward the root. On a legal mismatch they form a prefix of ones. The interpolation vector (1−y₁,y₁−y₂,…,y_m) is one-hot for prefixes. Its distance from the true unit vector is at most four times the number of rises 0→1; each rise with this mismatch is a forbidden quartet. Comparing expectations of the mismatch-weighted interpolation costs at most 2mδ (differences of triple cells), plus 8(m−1)(n−1)δ for the residual. Copy k to reconstruct i by default and correct the two mismatch measures. Summing both orientations over deletions yields TV(P,Q)≤8n³δ.
+
+For sharpness let root sides A,B have sizes a,b≥2 and full set F. Normalize by 2ab. P puts units on A−i and B−j, plus b−1 units on each F−i (i∈A) and a−1 on each F−j (j∈B). Q puts units on all cross-hole F−{i,j}, a−1 at A, b−1 at B, (a−1)(b−1) at F and one unit spread uniformly over positive singletons. Replacing the latter unit by an empty atom makes all triple moments identical by inclusion–exclusion; with singletons instead, the max cell error is 3/(2ab n). A candidate tree can permit at most n−1 of the cross-hole pairs (the omitted leaves are a cherry or include a singleton child of the root). Q is at least (ab−n+1)/(2ab) from every legal law. For balanced A,B the ratio is of order n³. This is a deterministic modulus, not a population survey, runtime claim or finite-sample minimax bound. The general facial criterion is prior work ([Montúfar 2013, Lemma 7](https://www.kybernetika.cz/content/2013/1/23/paper.pdf#page=7)); this is the tree-specific cubic witness.
