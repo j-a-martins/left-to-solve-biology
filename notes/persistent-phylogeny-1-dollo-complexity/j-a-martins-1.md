@@ -7664,3 +7664,33 @@ Only the four-label version of that shift is needed for an efficient algorithm. 
 Two small boundary controls: on four labels, the uniform law on the 12 legal balanced-tree words (empty included) fits that rooted tree and its four external rerootings; recovering the law does not distinguish them. Conversely the uniform law on the four cycle pairs `ab,bc,cd,da` has missing quartet pairs but fits no rooted tree. Successful moment inversion is not a test of the single-tree promise. Degree two can fail even with a fixed tree and nonempty words: in `(a,(b,(c,d)))`, hold b present and put equal mass on either parity class of a,c,d. All eight words containing b are legal. The two distributions have the same pair tables and different triple tables.
 
 For comparison, fixed-support injectivity follows from the interpolation bound in [Moran–Rashtchian, MFCS 2016, Theorem 7](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.MFCS.2016.70). Here the zero-pair and prefix arguments handle an unknown support tree. The generic sparse-marginal bounds in [De–O'Donnell–Servedio, COLT 2021, Theorem 13](https://proceedings.mlr.press/v134/de21b/de21b.pdf#page=16) do not impose one-tree support. [Han–Molloy, Lemma 3](https://link.springer.com/article/10.1186/s13015-023-00248-w) establishes a distinct quartet contrast under asymmetric flips. No claim is made here about unknown error rates, retained-only marginals, real-data validity, or the complexity of the clean recognition problem.
+
+## Pooled constant counts do not test the tree promise
+
+In this synthetic example the nonempty latent law P is uniform on the 13 legal words of the comb (a,(b,(c,d))). For Q add the signed per-word amounts (0,-9,15,-21,30)/312 on Hamming weights 0 through 4. Q is a probability law, positive on all 15 nonempty words; no single tree can support it, since every rooted quartet forbids an exact pair.
+
+Use the same symmetric one-third bit-error channel on both laws. In P discard unconditional masses (2,2)/312 at the all-zero and all-one *observed* words; in Q discard (1,3)/312. These are valid, possibly different constant-retention fractions, not fixed known fractions. Observed nonconstants are not discarded. Both retain 77/78. The difference of their unnormalized retained tables is 15/25272 times the four-bit parity sign, which has zero marginal sums through triples. Thus retained triples and a pooled count cannot tell the single-tree law from the non-tree mixture, even though the two rates are known.
+
+A stronger version assumes conditional products only through triples: replace the common channel by K(x,y) = (16*2^(4-d)-(-1)^d)/1296, where d is the Hamming distance. It is positive, stochastic, and differs from the product channel by a parity term invisible through triples. Under this common channel the *entire* retained laws and pooled count coincide. Replay with exact integer numerators:
+
+```python
+w = int.bit_count
+P = [24 if x and x not in (5,9) else 0 for x in range(16)]
+Q = [p+(0,-9,15,-21,30)[w(x)] for x,p in enumerate(P)]
+assert sum(P)==sum(Q)==312 and min(Q[1:])>0
+for altered in (False,True):
+    def retained(A, drop):
+        out = []
+        for y in range(16):
+            raw = sum(v*(16*2**(4-w(x^y))-altered*(-1)**w(x^y))
+                      for x,v in enumerate(A))
+            assert raw >= 1296*drop.get(y,0)
+            out.append(raw-1296*drop.get(y,0))
+        assert sum(out)==308*1296
+        return out
+    diff = [q-p for p,q in zip(retained(P,{0:2,15:2}),
+                               retained(Q,{0:1,15:3}))]
+    assert diff == [(not altered)*240*(-1)**w(y) for y in range(16)]
+```
+
+**What to log.** Record the attempted total and retained total, plus how many discarded observations were all zero (the all-one count follows if these are the only discards). This restores raw triples: multiply the retained tables by the retained fraction and add each dropped mass to its own constant cell. With a nonzero pooled count, restoration from counts alone is guaranteed if only one discard type was possible. Restoring raw tables is not a finite-sample certificate or a test of the assumed error channel.
